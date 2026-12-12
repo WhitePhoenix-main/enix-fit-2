@@ -15,7 +15,11 @@ public sealed record ActivityDay(DateOnly Date, int Sessions, long DurationMs, i
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record ActivitySession(Guid SessionId, int Revision, DateOnly Date, string Title, long DurationMs,
-    int WorkSets, int WarmupSets, int? Recovery, bool Deload);
+    int WorkSets, int WarmupSets, int? Recovery, bool Deload)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DurationUnknown { get; init; }
+}
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record VolumeRow(string Load, string Unit, decimal? Work, decimal? Warmup, int WorkSets, int WarmupSets,

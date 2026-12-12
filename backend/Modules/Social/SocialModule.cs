@@ -17,6 +17,7 @@ public static class SocialModule
         });
         services.AddSharing();
         services.AddScoped<ISocialService, SocialService>();
+        services.AddScoped<ISocialData, SocialData>();
         services.AddHealthChecks().AddCheck<SocialReadiness>("social", timeout: TimeSpan.FromSeconds(4));
     }
 

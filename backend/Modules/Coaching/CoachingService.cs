@@ -16,7 +16,8 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
     private DbTransaction Transaction => db.Database.CurrentTransaction!.GetDbTransaction();
 
     private IQueryable<CoachingLink> Links(Guid owner) =>
-        db.Links.Where(link => link.FirstId == owner || link.SecondId == owner);
+        db.Links.Where(link => (link.FirstId == owner || link.SecondId == owner) &&
+            !db.States.Any(s => s.Suspended && (s.OwnerId == link.FirstId || s.OwnerId == link.SecondId)));
 
     private IQueryable<NoticeRow> Notices(Guid owner) =>
         from n in db.Notices
@@ -39,7 +40,8 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
     private async Task<CoachBook> BookAsync(Guid owner, CancellationToken token)
     {
         var revision = await RevisionAsync(owner, token);
-        if (revision == 0) return new(owner, 0, null, [], []);
+        if (revision == 0 || await db.States.AnyAsync(s => s.OwnerId == owner && s.Suspended, token))
+            return new(owner, revision, null, [], []);
         var now = clock.GetUtcNow();
         var invite = await db.Invites.AsNoTracking()
             .Where(i => i.OwnerId == owner && i.Alias != null && i.ExpiresAt > now)

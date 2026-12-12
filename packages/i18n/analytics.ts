@@ -16,6 +16,8 @@ const ru = {
   sessions: "Тренировки",
   days: "Активные дни",
   durationMs: "Время",
+  timeNote:
+    "Сумма времени учитывает только занятия с известной длительностью. В число тренировок входят и записи без длительности.",
   workSets: "Рабочие",
   warmupSets: "Разминка",
   recovery: "Восстановление",
@@ -118,6 +120,8 @@ const en: typeof ru = {
   sessions: "Workouts",
   days: "Active days",
   durationMs: "Time",
+  timeNote:
+    "Total time includes only sessions with a known duration. Sessions without a duration still count as workouts.",
   workSets: "Working sets",
   warmupSets: "Warm-up sets",
   recovery: "Recovery",

@@ -450,6 +450,9 @@ test("S02 · two offline tabs reject a stale form and elect a single uploader", 
   const person = user();
   await prepare(page, person);
   await page.locator("[data-start]").tap();
+  // Both tabs must observe the same acknowledged starting revision before they diverge.
+  await expect(page.locator("[data-add-exercise]")).toBeVisible();
+  await synced(page);
   await append(page);
   await lift(page, "8");
   await synced(page);

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <Compile Include="../ArchiveJson.cs" Link="ArchiveJson.cs" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="AWSSDK.S3" Version="4.1.4.1" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />

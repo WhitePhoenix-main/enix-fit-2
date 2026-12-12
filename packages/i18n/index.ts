@@ -34,4 +34,6 @@ export { plannerText } from "./planner";
 export { bodyText } from "./body";
 export { photoText } from "./photos";
 export { coachText } from "./coach";
+export { transferText } from "./transfer";
+export { deletionText } from "./deletion";
 export { socialText } from "./social";

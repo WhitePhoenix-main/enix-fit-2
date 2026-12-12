@@ -7,6 +7,7 @@ namespace EnixFit.Identity;
 public sealed class ApplicationUser : IdentityUser<Guid>
 {
     public UserProfile? Profile { get; set; }
+    public DateTimeOffset? DeleteAt { get; set; }
 }
 
 public sealed class UserProfile
@@ -42,6 +43,7 @@ public sealed class IdentityStore(DbContextOptions<IdentityStore> options)
         builder.HasDefaultSchema(Schema);
         // The database also enforces uniqueness if concurrent registrations race.
         builder.Entity<ApplicationUser>().HasIndex(user => user.NormalizedEmail).IsUnique();
+        builder.Entity<ApplicationUser>().HasIndex(user => user.DeleteAt).HasFilter("\"DeleteAt\" IS NOT NULL");
 
         var profile = builder.Entity<UserProfile>();
         profile.HasKey(row => row.UserId);

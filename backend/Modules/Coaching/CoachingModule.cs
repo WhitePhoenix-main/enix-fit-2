@@ -16,6 +16,7 @@ public static class CoachingModule
                 pg.MigrationsHistoryTable("__EFMigrationsHistory", CoachingStore.Schema));
         });
         services.AddScoped<ICoachingService, CoachingService>();
+        services.AddScoped<ICoachingData, CoachingData>();
         services.AddHealthChecks().AddCheck<CoachingReadiness>("coaching", timeout: TimeSpan.FromSeconds(4));
     }
 

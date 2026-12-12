@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EnixFit.Programs;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ internal sealed class TrainingStore(DbContextOptions<TrainingStore> options) : D
     public DbSet<SessionRow> Sessions => Set<SessionRow>();
     public DbSet<OperationReceipt> Operations => Set<OperationReceipt>();
     public DbSet<OwnerClock> OwnerClocks => Set<OwnerClock>();
+    public DbSet<ImportReceipt> ImportReceipts => Set<ImportReceipt>();
+    public DbSet<ImportSource> ImportSources => Set<ImportSource>();
 
     internal async Task<OwnerClock> LockAsync(Guid owner, CancellationToken token)
     {
@@ -45,7 +48,32 @@ internal sealed class TrainingStore(DbContextOptions<TrainingStore> options) : D
         receipt.HasIndex(row => new { row.OwnerId, row.SessionId, row.Revision }).IsUnique();
         receipt.HasIndex(row => new { row.OwnerId, row.Sequence }).IsUnique();
         receipt.Property(row => row.Action).HasMaxLength(16);
+
+        var imports = builder.Entity<ImportReceipt>();
+        imports.HasKey(row => new { row.OwnerId, row.OperationId });
+        imports.HasOne<OwnerClock>().WithMany().HasForeignKey(row => row.OwnerId);
+        imports.Property(row => row.Report).HasColumnType("jsonb");
+
+        var sources = builder.Entity<ImportSource>();
+        sources.HasKey(row => new { row.OwnerId, row.SourceKey });
+        sources.Property(row => row.SourceKey).HasMaxLength(64);
+        sources.HasOne<SessionRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.SessionId });
     }
+}
+
+internal sealed class ImportReceipt
+{
+    public Guid OwnerId { get; set; }
+    public Guid OperationId { get; set; }
+    public required byte[] Fingerprint { get; set; }
+    public required string Report { get; set; }
+}
+
+internal sealed class ImportSource
+{
+    public Guid OwnerId { get; set; }
+    public required string SourceKey { get; set; }
+    public Guid SessionId { get; set; }
 }
 
 internal sealed class OwnerClock
@@ -68,7 +96,8 @@ internal sealed class OperationReceipt
 }
 
 internal sealed record SessionContent(WorkoutData Data, ExerciseSnapshot[] Snapshots,
-    Dictionary<Guid, DateTimeOffset> CompletedSets, PlanSnapshot? Plan = null);
+    Dictionary<Guid, DateTimeOffset> CompletedSets, PlanSnapshot? Plan = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ImportSource = null);
 
 internal sealed class SessionRow
 {
@@ -93,6 +122,6 @@ internal sealed class SessionRow
     {
         var content = ReadContent();
         return new(Id, Revision, Status, StartedAt, FinishedAt, PausedAt, PausedMs,
-            TimeZone, Unit, RepeatedFrom, content.Data, content.Snapshots, content.Plan);
+            TimeZone, Unit, RepeatedFrom, content.Data, content.Snapshots, content.Plan, content.ImportSource);
     }
 }

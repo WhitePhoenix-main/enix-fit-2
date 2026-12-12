@@ -324,7 +324,8 @@ export function History({
                         </small>
                       )}
                       <small>
-                        {date.slice(0, 4)} · {time} · {t.sets} {done}/
+                        {date.slice(0, 4)}
+                        {time && " · " + time} · {t.sets} {done}/
                         {done + skipped}
                       </small>
                     </span>
@@ -361,8 +362,13 @@ export function History({
         >
           <div className="history-detail">
             <p className="history-meta">
-              <time dateTime={current.session.startedAt}>
-                {labels.day(current.date)} · {current.time}
+              <time
+                dateTime={
+                  current.time ? current.session.startedAt : current.date
+                }
+              >
+                {labels.day(current.date)}
+                {current.time && " · " + current.time}
               </time>{" "}
               · {current.timeZone}
             </p>

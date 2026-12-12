@@ -35,6 +35,8 @@ public sealed partial class PostgresTests
     [InlineData("sessions")]
     [InlineData("operations")]
     [InlineData("clocks")]
+    [InlineData("importReceipts")]
+    [InlineData("importSources")]
     [InlineData("restricted")]
     public Task ReadinessFailsClosedWhenTrainingStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<TrainingStore>(condition);
@@ -146,6 +148,8 @@ public sealed partial class PostgresTests
                 "sessions" => """ALTER TABLE training."Sessions" RENAME TO missing_sessions""",
                 "operations" => """ALTER TABLE training."Operations" RENAME TO missing_operations""",
                 "clocks" => """ALTER TABLE training."OwnerClocks" RENAME TO missing_clocks""",
+                "importReceipts" => """ALTER TABLE training."ImportReceipts" RENAME TO missing_import_receipts""",
+                "importSources" => """ALTER TABLE training."ImportSources" RENAME TO missing_import_sources""",
                 "programHistory" => """ALTER TABLE programs."__EFMigrationsHistory" RENAME TO missing_history""",
                 "programs" => """ALTER TABLE programs."Programs" RENAME TO missing_programs""",
                 "versions" => """ALTER TABLE programs."Versions" RENAME TO missing_versions""",

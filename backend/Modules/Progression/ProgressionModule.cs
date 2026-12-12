@@ -20,6 +20,7 @@ public static class ProgressionModule
         services.AddScoped<IEngineService, EngineService>();
         services.AddScoped<IPlannerService, PlannerService>();
         services.AddScoped<IWorkoutAdjustments, WorkoutAdjustments>();
+        services.AddScoped<IProgressionData, ProgressionData>();
         services.AddHealthChecks().AddCheck<ProgressionReadiness>("progression", timeout: TimeSpan.FromSeconds(4));
     }
 

@@ -16,6 +16,7 @@ internal sealed partial class CoachingService
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
         // Serialize consent changes and both participants' writes before checking the revision.
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1162758488, 13)", token);
+        if (await db.States.AnyAsync(s => s.OwnerId == owner && s.Suspended, token)) throw Missing();
         var receipt = await db.Operations.AsNoTracking().SingleOrDefaultAsync(r =>
             r.OwnerId == owner && r.OperationId == command.OperationId, token);
         if (receipt != null)
@@ -194,7 +195,8 @@ internal sealed partial class CoachingService
     {
         var digest = Digest(c.Code!);
         var code = await db.Invites.SingleOrDefaultAsync(i => i.OwnerId != owner && i.Digest == digest &&
-            i.Alias != null && i.ExpiresAt > now, token) ?? throw Missing();
+            i.Alias != null && i.ExpiresAt > now &&
+            !db.States.Any(s => s.OwnerId == i.OwnerId && s.Suspended), token) ?? throw Missing();
         var coach = code.OwnerId;
         if (await Links(owner).AnyAsync(l => l.FirstId == coach || l.SecondId == coach, token)) throw Missing();
         var first = coach.CompareTo(owner) < 0;

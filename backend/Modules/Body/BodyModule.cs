@@ -17,6 +17,7 @@ public static class BodyModule
         });
         services.AddScoped<BodyService>();
         services.AddPhotoModule();
+        services.AddScoped<IBodyData, BodyData>();
         services.AddHealthChecks().AddCheck<BodyReadiness>("body", timeout: TimeSpan.FromSeconds(4));
     }
 

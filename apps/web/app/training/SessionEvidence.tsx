@@ -82,7 +82,8 @@ export function SessionEvidence({
               <time dateTime={session.startedAt}>
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: "medium",
-                  timeStyle: "short",
+                  timeStyle:
+                    session.importSource === "fitnotes" ? undefined : "short",
                   timeZone: session.timeZone,
                 }).format(new Date(session.startedAt))}
               </time>{" "}

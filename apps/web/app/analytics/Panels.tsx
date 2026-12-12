@@ -273,7 +273,7 @@ export function Workouts({
                     </strong>
                     <small>
                       {t.workSets} {r.workSets} · {t.warmupSets} {r.warmupSets}{" "}
-                      · {elapsed(r.durationMs, lang)}
+                      {!r.durationUnknown && "· " + elapsed(r.durationMs, lang)}
                     </small>
                     {(r.recovery !== null || r.deload) && (
                       <small>

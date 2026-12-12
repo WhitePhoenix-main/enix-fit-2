@@ -25,20 +25,22 @@ internal sealed class BrowserSessions(IdentityStore db, TimeProvider clock)
             return;
         }
 
+        if (!await CurrentAsync(http, context.Principal!))
+            context.RejectPrincipal();
+    }
+
+    internal async Task<bool> CurrentAsync(HttpContext http, ClaimsPrincipal? validated = null)
+    {
         var now = clock.GetUtcNow();
-        var principal = context.Principal!;
+        var principal = validated ?? http.User;
         var stamp = principal.FindFirstValue(Stamp);
-        if (UserId(principal) is Guid userId &&
+        return UserId(principal) is Guid userId &&
             Guid.TryParse(principal.FindFirstValue(SessionId), out var sessionId) &&
             stamp is not null &&
             await db.Sessions.AnyAsync(session =>
                 session.Id == sessionId && session.UserId == userId && session.ExpiresAt > now &&
-                db.Users.Any(user => user.Id == userId && user.SecurityStamp == stamp),
-                http.RequestAborted))
-        {
-            return;
-        }
-        context.RejectPrincipal();
+                db.Users.Any(user => user.Id == userId && user.DeleteAt == null && user.SecurityStamp == stamp),
+                http.RequestAborted);
     }
 
     public async Task OpenAsync(HttpContext http, ApplicationUser user)
@@ -84,6 +86,8 @@ internal sealed class BrowserSessions(IdentityStore db, TimeProvider clock)
         var userId = UserId(http.User);
         await db.Sessions.Where(row => row.Id == id && row.UserId == userId)
             .ExecuteDeleteAsync(http.RequestAborted);
-        await http.SignOutAsync(Scheme);
+        await SignOutAsync(http);
     }
+
+    internal Task SignOutAsync(HttpContext http) => http.SignOutAsync(Scheme);
 }

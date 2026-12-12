@@ -75,7 +75,8 @@ internal static class SessionChanges
                     : now;
         }
         var plan = row.Status == "discarded" ? null : previous?.Plan ?? startedPlan;
-        row.Content = JsonSerializer.Serialize(new SessionContent(data, snapshots, marks, plan), JsonSerializerOptions.Web);
+        row.Content = JsonSerializer.Serialize(new SessionContent(data, snapshots, marks, plan, previous?.ImportSource),
+            JsonSerializerOptions.Web);
         row.Revision++;
     }
 

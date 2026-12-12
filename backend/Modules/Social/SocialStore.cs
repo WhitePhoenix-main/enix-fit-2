@@ -51,6 +51,7 @@ internal sealed class SocialStore(DbContextOptions<SocialStore> options) : DbCon
 internal sealed class SocialState
 {
     public Guid OwnerId { get; set; }
+    public bool Suspended { get; set; }
     public int Revision { get; set; }
     public bool ShowName { get; set; }
 }

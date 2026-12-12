@@ -138,6 +138,9 @@ namespace EnixFit.Coaching.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("boolean");
+
                     b.HasKey("OwnerId");
 
                     b.ToTable("States", "coaching");

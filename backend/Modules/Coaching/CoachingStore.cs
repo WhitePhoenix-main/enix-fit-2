@@ -74,6 +74,7 @@ internal sealed class CoachingStore(DbContextOptions<CoachingStore> options) : D
 internal sealed class CoachState
 {
     public Guid OwnerId { get; set; }
+    public bool Suspended { get; set; }
     public int Revision { get; set; }
 }
 

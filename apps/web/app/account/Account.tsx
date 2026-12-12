@@ -7,6 +7,7 @@ import {
   LockKeyhole,
   Users,
   ClipboardList,
+  FolderSync,
   LogOut,
   Sun,
   Moon,
@@ -15,6 +16,8 @@ import {
 } from "lucide-react";
 import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
+import { deletionText } from "@enix/i18n";
+import { DataPage, PendingDeletion } from "./DataPage";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
 import { Coach } from "../coach/Coach";
@@ -84,76 +87,88 @@ function Auth({ state }: { state: AccountState }) {
       </div>
       <main className="access-body">
         <div className="auth-inner">
-          <h1 tabIndex={-1}>{registration ? t.newAccount : t.greeting}</h1>
-          <p className="lead">{registration ? t.start : t.intro}</p>
-          <form
-            className="carbon-form"
-            onSubmit={submit}
-            inert={busy}
-            aria-busy={busy}
-          >
-            <Field
-              name="email"
-              label={t.email}
-              type="email"
-              placeholder="name@example.com"
-              autoComplete="username"
-              inputMode="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              maxLength={254}
-            />
-            <div className="password-field">
-              <Field
-                name="password"
-                label={t.password}
-                type={shown ? "text" : "password"}
-                autoComplete={
-                  registration ? "new-password" : "current-password"
-                }
-                required
-                minLength={registration ? 15 : 1}
-                maxLength={128}
-                aria-describedby={registration ? "hint" : undefined}
-              />
-              <button
-                type="button"
-                aria-label={shown ? t.hide : t.show}
-                onClick={() => show(!shown)}
+          {state.deleteAt && !registration ? (
+            <PendingDeletion state={state} deadline={state.deleteAt} />
+          ) : (
+            <>
+              <h1 tabIndex={-1}>{registration ? t.newAccount : t.greeting}</h1>
+              <p className="lead">{registration ? t.start : t.intro}</p>
+              {state.restored && (
+                <p className="confirmation" role="status" data-account-restored>
+                  <Check size={18} />
+                  {deletionText[prefs.locale].restored}
+                </p>
+              )}
+              <form
+                className="carbon-form"
+                onSubmit={submit}
+                inert={busy}
+                aria-busy={busy}
               >
-                {shown ? <EyeOff size={19} /> : <Eye size={19} />}
-              </button>
-            </div>
-            {registration && (
-              <span className="hint" id="hint">
-                {t.hint}
-              </span>
-            )}
-            {message && <Notice kind="error">{message}</Notice>}
-            <Button type="submit" disabled={busy || offline}>
-              {busy ? t.checking : registration ? t.register : t.signin}
-              <ArrowRight size={19} />
-            </Button>
-          </form>
-          <p className="auth-switch">
-            {registration ? t.existing : t.noAccount}{" "}
-            <a href={registration ? "#login" : "#register"}>
-              {registration ? t.signin : t.newAccount}
-            </a>
-          </p>
-          <a
-            className="demo-link"
-            href={
-              "/demo?concept=carbon&theme=" +
-              prefs.theme +
-              "&lang=" +
-              prefs.locale
-            }
-          >
-            {t.demo}
-            <ArrowUpRight size={16} />
-          </a>
+                <Field
+                  name="email"
+                  label={t.email}
+                  type="email"
+                  placeholder="name@example.com"
+                  autoComplete="username"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={254}
+                />
+                <div className="password-field">
+                  <Field
+                    name="password"
+                    label={t.password}
+                    type={shown ? "text" : "password"}
+                    autoComplete={
+                      registration ? "new-password" : "current-password"
+                    }
+                    required
+                    minLength={registration ? 15 : 1}
+                    maxLength={128}
+                    aria-describedby={registration ? "hint" : undefined}
+                  />
+                  <button
+                    type="button"
+                    aria-label={shown ? t.hide : t.show}
+                    onClick={() => show(!shown)}
+                  >
+                    {shown ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
+                </div>
+                {registration && (
+                  <span className="hint" id="hint">
+                    {t.hint}
+                  </span>
+                )}
+                {message && <Notice kind="error">{message}</Notice>}
+                <Button type="submit" disabled={busy || offline}>
+                  {busy ? t.checking : registration ? t.register : t.signin}
+                  <ArrowRight size={19} />
+                </Button>
+              </form>
+              <p className="auth-switch">
+                {registration ? t.existing : t.noAccount}{" "}
+                <a href={registration ? "#login" : "#register"}>
+                  {registration ? t.signin : t.newAccount}
+                </a>
+              </p>
+              <a
+                className="demo-link"
+                href={
+                  "/demo?concept=carbon&theme=" +
+                  prefs.theme +
+                  "&lang=" +
+                  prefs.locale
+                }
+              >
+                {t.demo}
+                <ArrowUpRight size={16} />
+              </a>
+            </>
+          )}
         </div>
       </main>
     </div>
@@ -228,6 +243,13 @@ export function Preferences({ state }: { state: AccountState }) {
           >
             <ClipboardList size={18} />
             {t.coach}
+            <ArrowRight size={17} />
+          </a>
+        )}
+        {!setup && (
+          <a className="btn outlined social-entry" href="#data" data-open-data>
+            <FolderSync size={18} />
+            {t.data}
             <ArrowRight size={17} />
           </a>
         )}
@@ -360,7 +382,10 @@ export function Account() {
           )}
         </main>
       ) : !profile ? (
-        <Auth key={screen} state={state} />
+        <Auth
+          key={screen + (state.deleteAt ?? "") + String(state.restored)}
+          state={state}
+        />
       ) : !profile.onboarded ? (
         <main className="setup-main">
           <Preferences key={profile.id} state={state} />
@@ -373,6 +398,8 @@ export function Account() {
               <SyncStatus state={state} />
               {screen === "profile" ? (
                 <Preferences state={state} key={profile.id} />
+              ) : screen === "data" ? (
+                <DataPage key={profile.id} state={state} />
               ) : screen === "coach" ? (
                 <Coach key={profile.id} state={state} />
               ) : screen === "friends" && state.friends ? (

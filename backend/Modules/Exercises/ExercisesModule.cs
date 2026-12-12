@@ -19,6 +19,7 @@ public static class ExercisesModule
             options.UseNpgsql(connection, pg =>
                 pg.MigrationsHistoryTable("__EFMigrationsHistory", ExerciseStore.Schema));
         });
+        services.AddScoped<IExercisesData, ExercisesData>();
         services.AddHealthChecks().AddCheck<ExerciseReadiness>("exercises", timeout: TimeSpan.FromSeconds(4));
     }
 

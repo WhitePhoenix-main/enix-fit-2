@@ -42,9 +42,14 @@ public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, 
         }
 
         if (!inCurrent && !inPrevious) return;
-        var duration = Math.Max(0, (finished - session.StartedAt).Ticks / TimeSpan.TicksPerMillisecond - session.PausedMs);
+        var durationUnknown = session.ImportSource is "fitnotes" or "liftosaur";
+        var duration = durationUnknown ? 0 :
+            Math.Max(0, (finished - session.StartedAt).Ticks / TimeSpan.TicksPerMillisecond - session.PausedMs);
         var activity = new ActivitySession(session.Id, session.Revision, date, session.Data.Title, duration, work, warmup,
-            session.Data.Recovery, session.Plan?.Deload == true);
+            session.Data.Recovery, session.Plan?.Deload == true)
+        {
+            DurationUnknown = durationUnknown
+        };
         if (inCurrent) current.Workouts.Add(activity);
         if (inPrevious) previous.Workouts.Add(activity);
     }

@@ -23,6 +23,46 @@ namespace EnixFit.Training.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EnixFit.Training.ImportReceipt", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Report")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("OwnerId", "OperationId");
+
+                    b.ToTable("ImportReceipts", "training");
+                });
+
+            modelBuilder.Entity("EnixFit.Training.ImportSource", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("OwnerId", "SourceKey");
+
+                    b.HasIndex("OwnerId", "SessionId");
+
+                    b.ToTable("ImportSources", "training");
+                });
+
             modelBuilder.Entity("EnixFit.Training.OperationReceipt", b =>
                 {
                     b.Property<Guid>("OwnerId")
@@ -138,6 +178,24 @@ namespace EnixFit.Training.Migrations
                     b.HasIndex("OwnerId", "FinishedAt");
 
                     b.ToTable("Sessions", "training");
+                });
+
+            modelBuilder.Entity("EnixFit.Training.ImportReceipt", b =>
+                {
+                    b.HasOne("EnixFit.Training.OwnerClock", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EnixFit.Training.ImportSource", b =>
+                {
+                    b.HasOne("EnixFit.Training.SessionRow", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EnixFit.Training.OperationReceipt", b =>

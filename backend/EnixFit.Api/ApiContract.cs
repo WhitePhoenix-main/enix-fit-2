@@ -57,6 +57,9 @@ internal static class ApiContract
             if (operation.OperationId == "ReadBodyPhoto" &&
                 operation.Responses?["200"].Content?["image/png"] is OpenApiMediaType image)
                 image.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };
+            if (operation.OperationId == "ExportAccount" &&
+                operation.Responses?["200"].Content?["application/zip"] is OpenApiMediaType archive)
+                archive.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };
             return Task.CompletedTask;
         });
         options.AddSchemaTransformer((schema, context, _) =>
@@ -68,7 +71,22 @@ internal static class ApiContract
                 AddChoices(schema, "unit", "kg", "lb");
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
+            {
                 AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+                AddChoices(schema, "importSource", "enix", "fitnotes", "liftosaur");
+                schema.Required?.Remove("importSource");
+            }
+            if (context.JsonTypeInfo.Type == typeof(ActivitySession))
+                schema.Required?.Remove("durationUnknown");
+            if (context.JsonTypeInfo.Type == typeof(ImportRequest) || context.JsonTypeInfo.Type == typeof(ImportReport))
+                AddChoices(schema, "unit", "kg", "lb");
+            if (context.JsonTypeInfo.Type == typeof(ImportReport))
+                AddChoices(schema, "format", "enix", "liftosaur", "fitnotes");
+            if (context.JsonTypeInfo.Type == typeof(ImportWorkout))
+                AddChoices(schema, "status", "ready", "duplicate", "invalid", "imported");
+            if (context.JsonTypeInfo.Type == typeof(ImportIssue))
+                AddChoices(schema, "code", "unmapped", "row", "date", "number", "unit", "exercise",
+                    "set", "unsupported", "limit", "inconsistent", "time");
             if (context.JsonTypeInfo.Type == typeof(SocialCommand))
                 AddChoices(schema, "action", "visibility", "invite", "cancelInvite", "claim", "accept", "decline",
                     "cancel", "remove", "share", "revoke", "import");
@@ -165,6 +183,7 @@ internal static class ApiContract
                 || type == typeof(CoachBook) || type == typeof(CoachRoom) || type == typeof(CoachAssignment)
                 || type == typeof(CoachCommand) || type == typeof(CoachEdit) || type == typeof(CoachSlot)
                 || type == typeof(CoachWorkout)
+                || type == typeof(ImportSet) || type == typeof(ImportWorkout) || type == typeof(ImportIssue)
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)

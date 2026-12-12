@@ -10,7 +10,8 @@ public sealed record TrainingLog(Guid UserId, WorkoutSession? Active, WorkoutSes
 public sealed record WorkoutSession(Guid Id, int Revision, string Status, DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt, DateTimeOffset? PausedAt, long PausedMs, string TimeZone, string Unit,
     Guid? RepeatedFrom, WorkoutData Data, ExerciseSnapshot[] Snapshots,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanSnapshot? Plan = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanSnapshot? Plan = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ImportSource = null);
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record ExerciseSnapshot(Guid EntryId, Guid ExerciseId, int Version, string Ru, string En,

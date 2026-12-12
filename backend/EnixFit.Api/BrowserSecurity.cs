@@ -82,6 +82,9 @@ internal static class BrowserSecurity
                         limit = 64 * 1024;
                     if (string.Equals(path, "/api/v1/body/photos/upload", StringComparison.OrdinalIgnoreCase))
                         limit = 7 * 1024 * 1024;
+                    if (string.Equals(path, "/api/v1/training/import/preview", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(path, "/api/v1/training/import/commit", StringComparison.OrdinalIgnoreCase))
+                        limit = 7 * 1024 * 1024;
                 }
                 if (http.Request.ContentLength > limit)
                 {

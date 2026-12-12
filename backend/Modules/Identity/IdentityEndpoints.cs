@@ -80,20 +80,24 @@ public static class IdentityEndpoints
         if (!input.IsValid(registering: false)) return Results.BadRequest();
         if (!throttle.TryAcquire(users.NormalizeEmail(input.Email)!)) return Results.StatusCode(429);
 
-        var user = await users.FindByEmailAsync(input.Email);
+        await using var tx = await db.Database.BeginTransactionAsync(http.RequestAborted);
+        var user = await AccountService.VerifyAsync(input, users, db, http.RequestAborted);
         if (user is null)
-        {
-            // Keep the expensive password work on both paths.
-            _ = users.PasswordHasher.HashPassword(new ApplicationUser(), input.Password);
-        }
-        if (user is null || !await users.CheckPasswordAsync(user, input.Password) || await users.IsLockedOutAsync(user))
         {
             audit.LogInformation("Sign-in rejected");
             return Results.Unauthorized();
         }
+        if (user.DeleteAt is { } deadline)
+            return Results.Problem(statusCode: 409, extensions: new Dictionary<string, object?>
+            {
+                ["code"] = "deletion_pending",
+                ["deleteAt"] = deadline,
+                ["traceId"] = http.TraceIdentifier
+            });
 
         await db.Entry(user).Reference(row => row.Profile).LoadAsync(http.RequestAborted);
         await sessions.OpenAsync(http, user);
+        await tx.CommitAsync(http.RequestAborted);
         audit.LogInformation("Sign-in succeeded");
         return Results.Ok(Profile.From(user));
     }

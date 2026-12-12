@@ -35,6 +35,9 @@ public static class IdentityModule
 
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);
         services.AddScoped<BrowserSessions>();
+        services.AddSingleton<ExportGate>();
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<AccountPurge>();
         services.AddScoped<ISocialProfiles, SocialProfiles>();
         services.AddScoped<IViewerZone, SocialProfiles>();
         services.AddSingleton<CredentialThrottle>();
@@ -99,7 +102,7 @@ internal sealed class IdentityReadiness(IdentityStore db) : IHealthCheck
         }
 
         // Verify read permissions and table availability without reading any user data.
-        await db.Users.Where(_ => false).Select(user => user.Id).ToArrayAsync(cancellationToken);
+        await db.Users.Where(_ => false).Select(user => new { user.Id, user.DeleteAt }).ToArrayAsync(cancellationToken);
         await db.Sessions.AsNoTracking().Where(_ => false).ToArrayAsync(cancellationToken);
         return HealthCheckResult.Healthy();
     }

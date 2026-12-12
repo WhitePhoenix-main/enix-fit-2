@@ -10,7 +10,8 @@ internal sealed class SocialService(SocialStore db, ISocialProfiles profiles, Sh
     TimeProvider clock) : ISocialService
 {
     private IQueryable<SocialLink> Connections(Guid owner) =>
-        db.Contacts.Where(row => row.FirstId == owner || row.SecondId == owner);
+        db.Contacts.Where(row => (row.FirstId == owner || row.SecondId == owner) &&
+            !db.States.Any(s => s.Suspended && (s.OwnerId == row.FirstId || s.OwnerId == row.SecondId)));
 
     // Both participants and the active relationship must still match the grant.
     // A grant ID alone never conveys the right to preview or import a plan.
@@ -47,6 +48,7 @@ internal sealed class SocialService(SocialStore db, ISocialProfiles profiles, Sh
     {
         var state = await db.States.AsNoTracking().SingleOrDefaultAsync(row => row.OwnerId == owner, token);
         if (state == null) return new(owner, 0, false, null, [], []);
+        if (state.Suspended) return new(owner, state.Revision, false, null, [], []);
         var now = clock.GetUtcNow();
         var invite = await db.Invites.AsNoTracking()
             .Where(i => i.OwnerId == owner && i.Alias != null && i.ExpiresAt > now)
@@ -75,6 +77,7 @@ internal sealed class SocialService(SocialStore db, ISocialProfiles profiles, Sh
         // READ COMMITTED sees the latest committed revision after waiting for another writer.
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1162758488, 12)", token);
+        if (await db.States.AnyAsync(s => s.OwnerId == owner && s.Suspended, token)) throw Missing();
         await profiles.JoinAsync(tx.GetDbTransaction(), token);
         var receipt = await db.Operations.AsNoTracking().SingleOrDefaultAsync(row =>
             row.OwnerId == owner && row.OperationId == command.OperationId, token);
@@ -182,7 +185,8 @@ internal sealed class SocialService(SocialStore db, ISocialProfiles profiles, Sh
     {
         var digest = SocialRules.Digest(command.Code!);
         var invite = await db.Invites.SingleOrDefaultAsync(row => row.Digest == digest && row.OwnerId != owner &&
-            row.Alias != null && row.ExpiresAt > now, token) ?? throw Missing();
+            row.Alias != null && row.ExpiresAt > now &&
+            !db.States.Any(s => s.OwnerId == row.OwnerId && s.Suspended), token) ?? throw Missing();
         var creator = invite.OwnerId;
         var creatorFirst = creator.CompareTo(owner) < 0;
         var first = creatorFirst ? creator : owner;

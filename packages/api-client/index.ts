@@ -22,6 +22,7 @@ export class AccountError extends Error {
     readonly status: number,
     readonly code?: string,
     readonly retryAfter = 0,
+    readonly deleteAt?: string,
   ) {
     super("Account request failed (" + status + ")");
   }
@@ -39,10 +40,17 @@ const checked = <T>(result: {
         : Date.parse(retry) - Date.now()
       : 0;
     const code = (result.error as { code?: unknown } | undefined)?.code;
+    const deadline = (result.error as { deleteAt?: unknown } | undefined)
+      ?.deleteAt;
     throw new AccountError(
       result.response.status,
       typeof code === "string" ? code : undefined,
       Math.max(0, delay || 0),
+      code === "deletion_pending" &&
+        typeof deadline === "string" &&
+        Number.isFinite(Date.parse(deadline))
+        ? deadline
+        : undefined,
     );
   }
   return result.data;
@@ -488,4 +496,81 @@ export async function changeCoaching(userId: string, body: CoachCommand) {
       }),
     ),
   );
+}
+
+export type ImportReport = Models["ImportReport"];
+export type ImportSet = Models["ImportSet"];
+export type ImportWorkout = Models["ImportWorkout"];
+export type ImportIssue = Models["ImportIssue"];
+export type ImportCommit = Models["ImportCommit"];
+export type ImportRequest = Models["ImportRequest"];
+export type ImportMapping = Models["ImportMapping"];
+export type DeletionStatus = Models["DeletionStatus"];
+
+export async function previewImport(
+  userId: string,
+  body: ImportRequest,
+  signal: AbortSignal,
+) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/training/import/preview", {
+        ...(await actorMutation(userId)),
+        body,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+      }),
+    ),
+  );
+}
+
+export async function commitImport(userId: string, body: ImportCommit) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/training/import/commit", {
+        ...(await actorMutation(userId)),
+        body,
+        signal: AbortSignal.timeout(60000),
+      }),
+    ),
+  );
+}
+
+export async function downloadArchive(
+  userId: string,
+  password: string,
+  signal: AbortSignal,
+) {
+  const blob = checked(
+    await api.POST("/api/v1/account/export", {
+      ...(await actorMutation(userId)),
+      body: { password },
+      parseAs: "blob",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(120000)]),
+    }),
+  );
+  if (blob.type !== "application/zip" || !blob.size)
+    throw new AccountError(502);
+  return blob;
+}
+
+export async function scheduleDeletion(userId: string, password: string) {
+  const result = checked(
+    await api.POST("/api/v1/account/deletion", {
+      ...(await actorMutation(userId)),
+      body: { password, confirm: true },
+    }),
+  );
+  if (!Number.isFinite(Date.parse(result.deleteAt)))
+    throw new AccountError(502);
+  return result;
+}
+
+export async function cancelDeletion(body: Credentials) {
+  const { response } = await api.POST("/api/v1/auth/cancel-deletion", {
+    ...(await mutation(null)),
+    body,
+  });
+  if (response.status !== 204) throw new AccountError(response.status);
 }

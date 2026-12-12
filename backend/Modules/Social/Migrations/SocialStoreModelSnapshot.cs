@@ -173,6 +173,9 @@ namespace EnixFit.Social.Migrations
                     b.Property<bool>("ShowName")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("boolean");
+
                     b.HasKey("OwnerId");
 
                     b.ToTable("States", "social");

@@ -60,12 +60,18 @@ export function historyRows(history: readonly WorkoutSession[]) {
     .slice(0, 50)
     .map((session) => {
       const { done, left } = stats(session.data);
+      const start = localStart(new Date(session.startedAt), session.timeZone);
+      const dateOnly = session.importSource === "fitnotes";
       return {
         session,
-        ...localStart(new Date(session.startedAt), session.timeZone),
-        duration: session.finishedAt
-          ? asClock(elapsed(session, Date.parse(session.finishedAt)))
-          : null,
+        ...start,
+        time: dateOnly ? null : start.time,
+        duration:
+          session.finishedAt &&
+          !dateOnly &&
+          session.importSource !== "liftosaur"
+            ? asClock(elapsed(session, Date.parse(session.finishedAt)))
+            : null,
         done,
         skipped: left,
       };

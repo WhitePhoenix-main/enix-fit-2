@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AccountError,
   authenticate,
+  cancelDeletion,
   getProfile,
   putProfile,
   revokeSession,
@@ -26,6 +27,7 @@ type Mode =
   | "body"
   | "friends"
   | "coach"
+  | "data"
   | "library"
   | "login"
   | "register"
@@ -50,6 +52,7 @@ function currentScreen(
     case "progress":
     case "body":
     case "coach":
+    case "data":
     case "profile":
       return hash;
     default:
@@ -83,6 +86,8 @@ export function useAccount() {
   const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
   const [preview, setPreview] = useState<Display | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [deleteAt, setDeleteAt] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -127,6 +132,8 @@ export function useAccount() {
       setPreview(null);
       setMessage(null);
       setSaved(false);
+      setDeleteAt(null);
+      setRestored(false);
       go(location.hash.slice(1));
       window.scrollTo(0, 0);
     }
@@ -136,6 +143,8 @@ export function useAccount() {
       setPreview(null);
       setMessage(null);
       setSaved(false);
+      setDeleteAt(null);
+      setRestored(false);
       void client.resetQueries({ queryKey: key });
     }
     function restore(e: PageTransitionEvent) {
@@ -183,10 +192,11 @@ export function useAccount() {
 
   async function run(
     task: () => Promise<Profile | null>,
-    intent: "login" | "register" | "save" | "logout",
+    intent: "login" | "register" | "save" | "logout" | "restore",
   ) {
     if (busy || offline) return;
     const revision = generation.current;
+    setRestored(false);
     setBusy(true);
     setMessage(null);
     setSaved(false);
@@ -200,8 +210,12 @@ export function useAccount() {
         return;
       }
       client.setQueryData<Profile | null>(key, result);
+      setDeleteAt(null);
       setPreview(intent === "register" ? guest : null);
-      if (intent === "logout") {
+      if (intent === "restore") {
+        setRestored(true);
+        go("login");
+      } else if (intent === "logout") {
         setGuest({ locale: prefs.locale, theme: prefs.theme });
         go("login");
       } else if (intent === "save" && screen === "profile") setSaved(true);
@@ -211,9 +225,19 @@ export function useAccount() {
       if (generation.current !== revision) return;
       const code = error instanceof AccountError ? error.status : 0;
       if (
+        intent === "login" &&
+        error instanceof AccountError &&
+        code === 409 &&
+        error.code === "deletion_pending" &&
+        error.deleteAt
+      ) {
+        setDeleteAt(error.deleteAt);
+        return;
+      }
+      if (
         code === 409 ||
         code === 403 ||
-        (code === 401 && intent !== "login")
+        (code === 401 && intent !== "login" && intent !== "restore")
       ) {
         setPreview(null);
         void client.resetQueries({ queryKey: key });
@@ -245,6 +269,34 @@ export function useAccount() {
     busy,
     offline,
     localOnly: !session.data && !!storage.device,
+    deleteAt,
+    restored,
+    dismissDeletion: () => {
+      setDeleteAt(null);
+      setMessage(null);
+    },
+    undoDeletion: (credentials: Credentials) =>
+      run(() => cancelDeletion(credentials).then(() => null), "restore"),
+    suspend: async (id: string, deadline: string) => {
+      // Another tab may already have signed in as someone else.
+      if (client.getQueryData<Profile | null>(key)?.id !== id) {
+        recheck();
+        return;
+      }
+      generation.current++;
+      const current = generation.current;
+      await client.cancelQueries({ queryKey: key });
+      if (generation.current !== current) return;
+      setGuest({ locale: prefs.locale, theme: prefs.theme });
+      setPreview(null);
+      setRestored(false);
+      setMessage(null);
+      storage.clear();
+      client.setQueryData<Profile | null>(key, null);
+      setDeleteAt(deadline);
+      go("login");
+      channel.current?.postMessage("refresh");
+    },
     saved,
     message: message ? t[message] : null,
     setGuest,

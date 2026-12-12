@@ -65,6 +65,23 @@ test("daylight saving time changes wall time but does not add a training hour", 
   expect(localStart(new Date(s.finishedAt), s.timeZone).time).toBe("03:05");
 });
 
+test("imported workouts show only the time information supplied by the source", () => {
+  const record = session();
+  for (const importSource of ["liftosaur", "fitnotes"] as const) {
+    const [row] = historyRows([
+      { ...record, importSource, finishedAt: record.startedAt },
+    ]);
+    expect(row).toMatchObject({
+      date: "2026-12-31",
+      time: importSource === "fitnotes" ? null : "23:55",
+      duration: null,
+    });
+  }
+  expect(historyRows([{ ...record, importSource: "enix" }])[0]!.duration).toBe(
+    "09:59",
+  );
+});
+
 test("an unsupported zone is explicitly identified as UTC", () => {
   expect(
     localStart(new Date("2026-01-01T00:00:00Z"), "Future/New_City"),

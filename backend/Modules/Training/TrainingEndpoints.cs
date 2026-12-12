@@ -25,6 +25,7 @@ public static class TrainingEndpoints
         training.MapPost("/operations", ApplyAsync).WithName("ApplyWorkoutOperation")
             .Produces<WorkoutSession>().ProducesProblem(400).ProducesProblem(404)
             .ProducesProblem(409).ProducesProblem(413);
+        training.MapImports();
     }
 
     private static Guid OwnerId(HttpContext http) =>

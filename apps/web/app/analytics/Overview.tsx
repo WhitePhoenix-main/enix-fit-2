@@ -100,7 +100,10 @@ function Summary({ ctx }: View) {
   const format = (period: Period, key: (typeof fields)[number]) => {
     const data = report[period];
     if (!data.sessions && key !== "sessions" && key !== "days") return "—";
-    if (key === "durationMs") return elapsed(data.durationMs, lang);
+    if (key === "durationMs")
+      return data.workouts.every((w) => w.durationUnknown)
+        ? "—"
+        : elapsed(data.durationMs, lang);
     if (key === "recovery" && data.recovery !== null)
       return number(data.recovery, lang, 1) + " / 5";
     return number(data[key], lang);
@@ -123,6 +126,9 @@ function Summary({ ctx }: View) {
       />
       <p className="stats-sub">
         {t.countNote} {t.recoveryNote}
+        {(report.current.workouts.some((w) => w.durationUnknown) ||
+          report.previous.workouts.some((w) => w.durationUnknown)) &&
+          " " + t.timeNote}
       </p>
       <Workouts
         {...{ ctx }}

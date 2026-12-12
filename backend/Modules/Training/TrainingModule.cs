@@ -18,6 +18,8 @@ public static class TrainingModule
         services.AddScoped<ITrainingEvidence, TrainingEvidence>();
         services.AddScoped<ITrainingHistory, TrainingHistory>();
         services.AddScoped<ICoachWorkouts, CoachPlanWorkouts>();
+        services.AddScoped<ITrainingArchive, TrainingArchiveReader>();
+        services.AddScoped<ITrainingImports, TrainingImports>();
         services.AddHealthChecks().AddCheck<TrainingReadiness>("training", timeout: TimeSpan.FromSeconds(4));
     }
 
@@ -40,8 +42,10 @@ internal sealed class TrainingReadiness(TrainingStore db) : IHealthCheck
             from session in db.Sessions
             from operation in db.Operations
             from owner in db.OwnerClocks
+            from import in db.ImportReceipts
+            from source in db.ImportSources
             where false
-            select new { session, operation, owner };
+            select new { session, operation, owner, import, source };
         await probe.AsNoTracking().ToArrayAsync(token);
         return HealthCheckResult.Healthy();
     }

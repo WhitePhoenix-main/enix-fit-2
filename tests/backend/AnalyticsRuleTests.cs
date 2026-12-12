@@ -36,6 +36,23 @@ public sealed class AnalyticsRuleTests
         Window(Day, Day.AddDays(6), Day.AddDays(-7), Day.AddDays(-1), sessions);
 
     [Fact]
+    public void ImportedActivityWithoutAnEndTimeDoesNotInventTrainingTime()
+    {
+        var report = Report(Session(1), Session(2) with { ImportSource = "fitnotes" },
+            Session(3) with { ImportSource = "liftosaur" });
+        var current = report.Current;
+        Assert.Equal(3, current.Sessions);
+        Assert.Equal(3, current.WorkSets);
+        Assert.Equal(1170000, current.DurationMs);
+        Assert.False(current.Workouts[0].DurationUnknown);
+        Assert.All(current.Workouts.Skip(1), workout =>
+        {
+            Assert.True(workout.DurationUnknown);
+            Assert.Equal(0, workout.DurationMs);
+        });
+    }
+
+    [Fact]
     public void EmptyWindowsHaveNoInventedPointsScoresOrRecords()
     {
         var report = Report(Session(-8), Session(7), Session(1) with { Status = "active", FinishedAt = null },

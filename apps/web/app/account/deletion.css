@@ -1,0 +1,68 @@
+.deletion-form {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.deletion-form > p {
+  color: var(--muted);
+}
+.deletion-form .deletion-confirm,
+.deletion-deadline,
+.deletion-actions {
+  display: flex;
+  gap: 12px;
+}
+.deletion-confirm {
+  cursor: pointer;
+  align-items: flex-start;
+  font-weight: 650;
+}
+.deletion-confirm input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.deletion-actions {
+  flex-wrap: wrap;
+}
+.deletion-actions .btn {
+  flex: 1 1 auto;
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+}
+.deletion-actions .btn[data-delete-submit]:enabled {
+  background: #ffc2ac;
+  color: #451708;
+}
+[data-theme="light"] .deletion-actions .btn[data-delete-submit]:enabled {
+  background: #a33615;
+  color: white;
+}
+.deletion-deadline {
+  margin-block: 20px 14px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 12px;
+  background: var(--chip);
+  padding: 16px;
+  line-height: 1.5;
+}
+.deletion-deadline time {
+  display: block;
+  font-weight: 750;
+  color: var(--ink);
+}
+.deletion-deadline svg {
+  flex: none;
+  color: var(--accent);
+}
+[data-delete-pending] {
+  overflow-wrap: anywhere;
+}
+[data-account-restored] {
+  margin-bottom: 20px;
+}

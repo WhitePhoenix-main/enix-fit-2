@@ -6,7 +6,7 @@ import base from "./playwright.config";
 const plans = /[\\/](account|library|programs|engine|planner)\.spec\.ts$/;
 const reference =
   /[\\/](account-layout|account-navigation|analytics-layout|concepts|carbon)\.spec\.ts$/;
-const cycle = /[\\/](analytics|body|social)\.spec\.ts$/;
+const cycle = /[\\/](analytics|body|social|transfer)\.spec\.ts$/;
 const journal = /[\\/](offline|training|training-advanced|coach)\.spec\.ts$/;
 export default defineConfig(base, {
   workers: 3,

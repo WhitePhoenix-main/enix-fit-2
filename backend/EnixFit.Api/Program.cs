@@ -22,6 +22,9 @@ builder.Services.AddProgressionModule();
 builder.Services.AddBodyModule();
 builder.Services.AddSocialModule();
 builder.Services.AddCoachingModule();
+builder.Services.AddSingleton(new ArchiveLimit(128 * 1024 * 1024));
+builder.Services.AddScoped<IAccountData, AccountData>();
+if (builder.Environment.IsDevelopment()) builder.Services.AddHostedService<AccountPurgeWorker>();
 builder.AddBrowserSecurity();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(ApiContract.Configure);
@@ -66,9 +69,10 @@ app.MapBodyEndpoints();
 app.MapSocialEndpoints();
 // The build-time OpenAPI tool inspects the route metadata without accepting requests.
 // Runtime access is restricted to Development until the entitlement layer is available.
-if (app.Environment.IsDevelopment() ||
-    System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
-    app.MapCoachingEndpoints();
+var developmentContract = app.Environment.IsDevelopment() ||
+    System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+if (developmentContract) app.MapCoachingEndpoints();
+app.MapAccountEndpoints(allowDeletion: developmentContract);
 await app.RunAsync();
 
 public partial class Program;
