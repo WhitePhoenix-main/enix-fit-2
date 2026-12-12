@@ -7,14 +7,15 @@ export default {
   parameters: { layout: "fullscreen", controls: { expanded: true } },
   globalTypes: {
     concept: {
-      description: "Визуальное направление",
+      description:
+        "Carbon — утверждённый эталон. Pulse и Tempo сохранены для сравнения.",
       toolbar: {
-        title: "Концепция",
+        title: "Стиль",
         dynamicTitle: true,
         items: [
-          { value: "carbon", title: "Carbon" },
-          { value: "pulse", title: "Pulse" },
-          { value: "tempo", title: "Tempo" },
+          { value: "carbon", title: "Carbon · эталон" },
+          { value: "pulse", title: "Pulse · архив" },
+          { value: "tempo", title: "Tempo · архив" },
         ],
       },
     },

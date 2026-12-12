@@ -1,12 +1,14 @@
 import sharp from "sharp";
-import { mkdir } from "node:fs/promises";
+import { copyFile, mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-const output = "docs/review";
+// Never overwrite the original screenshots or the approved Carbon references.
+const output = "test-results/review-candidate";
 await mkdir(output, { recursive: true });
+await copyFile("docs/review/index.html", output + "/index.html");
 for (const concept of ["carbon", "pulse", "tempo"])
   for (const screen of ["home", "workout", "progress"])
     for (const theme of ["light", "dark"])
@@ -40,13 +42,27 @@ try {
           ),
         );
         assert.deepEqual(widths, Array(3).fill(Number(width)));
+        const links = await page
+          .locator("article section a")
+          .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
+        assert.deepEqual(
+          links,
+          ["carbon", "pulse", "tempo"].map(
+            (concept) =>
+              "http://127.0.0.1:3000/demo?" +
+              new URLSearchParams({ concept, screen, theme, lang: "ru" }),
+          ),
+        );
         if (width === "390" && theme === "dark")
           await page.screenshot({
             path: output + "/" + screen + ".png",
             fullPage: true,
           });
       }
-  console.log("Verified 36 screen images and 12 gallery views");
+  console.log(
+    "Verified 36 screen images, demo links and 12 gallery views in",
+    output,
+  );
 } finally {
   await browser.close();
 }

@@ -31,7 +31,7 @@ async function open(
     state,
     freeze: "1",
   });
-  await page.goto(`/?${query}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`/demo?${query}`, { waitUntil: "domcontentloaded" });
   const app = root(page);
   await expect(app).toHaveAttribute("data-concept", concept);
   await expect(app).toHaveAttribute("data-theme", theme);
@@ -190,6 +190,8 @@ test("keyboard and decimal editing, pause, recovery and demo completion", async 
   await expect(edit).toBeDisabled();
   await page.locator(".continue").click();
   await page.locator("select").selectOption("pulse");
+  await expect(root(page)).toHaveAttribute("data-concept", "pulse");
+  await expect(page).toHaveURL(/\/demo\?.*concept=pulse\b/);
   await expect(edit).toContainText("82,5");
   await page.getByRole("button", { name: "Завершить" }).click();
   await page.keyboard.press("Escape");

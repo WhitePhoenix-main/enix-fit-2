@@ -14,7 +14,7 @@ import {
 import { Dialog } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { copy } from "@enix/i18n";
-import { Button } from "@enix/ui";
+import { Button, Wordmark } from "@enix/ui";
 import {
   concepts,
   exercises,
@@ -28,15 +28,7 @@ import {
 function Brand() {
   return (
     <button className="brand" onClick={() => navigate("home")}>
-      <svg width="35" height="32" viewBox="0 0 35 32" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M10 2h25l-4.8 7H5.2zm-1 10.5h20l-4.8 7h-20zm-3.8 10.5h25l-4.8 7h-25z"
-        />
-      </svg>
-      <span>
-        ENIX <em>FIT</em>
-      </span>
+      <Wordmark />
     </button>
   );
 }
