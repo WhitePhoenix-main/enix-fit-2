@@ -1,0 +1,31 @@
+{
+  "result": "passed",
+  "postgres": "18.7",
+  "sql": {
+    "schemasWithMigrations": 9,
+    "tables": 57,
+    "rows": 383,
+    "workouts": 120,
+    "dumpBytes": 141358,
+    "backupMs": 364,
+    "restoreMs": 845,
+    "restoreAndVerifyMs": 4270,
+    "sameRows": true,
+    "publishedCliFreshInstall": true,
+    "verifiedMigrationReplay": true,
+    "verifiedOriginalUnchanged": true,
+    "samePhotoLink": true
+  },
+  "photo": {
+    "PngBytes": 80,
+    "ProtectedBytes": 180,
+    "RestoredKeys": 1,
+    "CiphertextMatched": true,
+    "PngMatched": true,
+    "MissingKeyRejected": true,
+    "RestoreMilliseconds": 28,
+    "SyntheticDeletionReplayed": true,
+    "RestoredObjectRemoved": true,
+    "OriginalObjectPreserved": true
+  }
+}

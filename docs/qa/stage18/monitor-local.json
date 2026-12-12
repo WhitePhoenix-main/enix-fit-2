@@ -1,0 +1,92 @@
+[
+  {
+    "at": "2026-12-12T21:35:26.241Z",
+    "mode": "local",
+    "checks": [
+      {
+        "name": "live",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 6
+      },
+      {
+        "name": "ready",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 13
+      },
+      {
+        "name": "web",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 9
+      }
+    ],
+    "passed": 3,
+    "failed": 0,
+    "exitCode": 0,
+    "events": []
+  },
+  {
+    "at": "2026-12-12T21:35:56.387Z",
+    "mode": "local",
+    "checks": [
+      {
+        "name": "live",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 3
+      },
+      {
+        "name": "ready",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 150
+      },
+      {
+        "name": "web",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 8
+      }
+    ],
+    "passed": 3,
+    "failed": 0,
+    "exitCode": 0,
+    "events": []
+  },
+  {
+    "at": "2026-12-12T21:36:26.269Z",
+    "mode": "local",
+    "checks": [
+      {
+        "name": "live",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 4
+      },
+      {
+        "name": "ready",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 24
+      },
+      {
+        "name": "web",
+        "status": 200,
+        "outcome": "ok",
+        "ms": 5
+      }
+    ],
+    "passed": 3,
+    "failed": 0,
+    "exitCode": 0,
+    "events": []
+  },
+  {
+    "mode": "series",
+    "samples": 3,
+    "failures": 0,
+    "exitCode": 0
+  }
+]

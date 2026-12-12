@@ -1,0 +1,31 @@
+# Supply reviewed SHA-256 digests (64 hex digits). An empty value cannot pull a floating tag.
+ARG SDK_SHA256
+ARG ASPNET_SHA256
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:${SDK_SHA256} AS build
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_GENERATE_ASPNET_CERTIFICATE=false \
+    DOTNET_NOLOGO=1 \
+    DOTNET_CLI_HOME=/tmp/cli \
+    NUGET_PACKAGES=/tmp/nuget
+USER app
+RUN mkdir -p /tmp/src /tmp/cli
+WORKDIR /tmp/src
+COPY --chown=app:app global.json ./
+COPY --chown=app:app backend/Directory.Build.props backend/
+COPY --chown=app:app backend/EnixFit.Api/ backend/EnixFit.Api/
+COPY --chown=app:app backend/Modules/ backend/Modules/
+RUN dotnet restore backend/EnixFit.Api/EnixFit.Api.csproj --locked-mode -p:UseAppHost=false
+RUN --network=none dotnet publish backend/EnixFit.Api/EnixFit.Api.csproj \
+    -c Release --no-restore -o /tmp/publish -p:UseAppHost=false \
+    -p:OpenApiGenerateDocuments=false -p:DebugType=None -p:DebugSymbols=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble@sha256:${ASPNET_SHA256} AS api
+WORKDIR /app
+ENV DOTNET_ENVIRONMENT=Production \
+    ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_HTTP_PORTS="" \
+    ASPNETCORE_URLS=https://+:8443 \
+    HOME=/home/app
+COPY --from=build /tmp/publish/ ./
+USER app
+ENTRYPOINT ["dotnet", "EnixFit.Api.dll"]

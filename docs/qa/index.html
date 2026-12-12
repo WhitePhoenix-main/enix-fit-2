@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enix Fit · Проверка исправлений</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101319;
+        --text: #f2f4f7;
+        --mute: #b7c1cf;
+        --tint: #9ee85b;
+        --active: #9ee85b;
+        --line: #36404b;
+        --panel: #1c212a;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --bg: #f4f6f7;
+          --text: #101319;
+          --mute: #455265;
+          --tint: #356e0e;
+          --line: #bec8d2;
+          --panel: #fff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1392px;
+        padding: 0 clamp(16px, 4vw, 60px) 32px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 "Segoe UI",
+          sans-serif;
+      }
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 16px 0;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 28px;
+      }
+      strong {
+        font-size: 20px;
+        letter-spacing: -0.7px;
+        font-style: italic;
+      }
+      span,
+      a {
+        color: var(--tint);
+      }
+      a {
+        text-underline-offset: 4px;
+      }
+      header a,
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(290px, 1fr) minmax(0, 2fr);
+        gap: clamp(24px, 4vw, 72px);
+        align-items: start;
+      }
+      section {
+        min-width: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 3.8vw, 52px);
+        line-height: 1.04;
+        letter-spacing: -1.6px;
+        margin: 12px 0 16px;
+      }
+      p {
+        color: var(--mute);
+        margin: 8px 0 20px;
+      }
+      nav,
+      .pair {
+        display: grid;
+        gap: 10px;
+      }
+      button {
+        color: inherit;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        cursor: pointer;
+        font: inherit;
+        min-height: 48px;
+        text-align: left;
+        padding: 10px 14px;
+      }
+      button[aria-pressed="true"] {
+        background: var(--active);
+        color: #101319;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      button:hover {
+        border-color: var(--tint);
+      }
+      :focus-visible {
+        outline: 3px solid var(--tint);
+        outline-offset: 3px;
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 1.25;
+        margin: 24px 0 8px;
+      }
+      .pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figure a {
+        display: block;
+      }
+      figcaption {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+      footer {
+        margin-top: 32px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      @media (max-width: 920px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        section p:last-child {
+          margin-bottom: 0;
+        }
+        header {
+          margin-bottom: 20px;
+        }
+      }
+      @media (max-width: 600px) {
+        .pair {
+          grid-template-columns: 1fr;
+        }
+        button {
+          font-size: 14px;
+          padding: 8px;
+        }
+        figure {
+          max-width: 390px;
+          margin: auto;
+        }
+        figure:last-child {
+          grid-row: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>ENIX <span>FIT</span></strong
+      ><a href="http://127.0.0.1:3000/ru" id="site">Открыть локальный сайт</a>
+    </header>
+    <main>
+      <section>
+        <span id="label">CARBON · 17</span>
+        <h1 id="title">Проверка исправлений</h1>
+        <p id="intro">
+          Снимки работающего приложения в Chromium. Выберите сценарий. Снимок
+          открывается в исходном размере.
+        </p>
+        <nav aria-label="Сценарии" id="menu"></nav>
+        <div aria-live="polite">
+          <h2 id="heading"></h2>
+          <p id="summary"></p>
+        </div>
+      </section>
+      <div class="pair">
+        <figure>
+          <figcaption id="before"></figcaption>
+          <a><img id="old" alt="" /></a>
+        </figure>
+        <figure>
+          <figcaption><span id="after"></span></figcaption>
+          <a><img id="current" alt="" /></a>
+        </figure>
+      </div>
+    </main>
+    <footer>
+      <a href="../QA_REPORT.md" id="report">Отчёт о проверках</a
+      ><a href="../RELEASE.md" id="release">Условия выпуска</a
+      ><a href="../review/index.html" id="reference">Визуальные направления</a>
+    </footer>
+    <script>
+      const rows = [
+        [
+          "S03",
+          "Вес в черновике",
+          "Draft weights",
+          "offline-draft-conflict",
+          "Вместо двух одинаковых пропусков видны 40 и 60 кг. Выбор сохраняет черновик без отметки выполнения.",
+          "The two drafts now show 40 and 60 kg. Choosing one keeps the set unfinished.",
+        ],
+        [
+          "S04",
+          "Повтор записи",
+          "Retry a save",
+          "offline-retry-after-navigation",
+          "После отказа записи на устройстве теперь можно вернуться из профиля и повторить действие. До успешного сохранения вкладку нужно оставить открытой.",
+          "When device storage fails, returning from the profile now keeps the retry option. Keep the tab open until the save succeeds.",
+        ],
+        [
+          "T06",
+          "История",
+          "Workout history",
+          "training-revise-prior",
+          "При правке среднего занятия в серии 60, 70 и 80 кг предыдущий результат теперь равен 60 кг. Позднейшее занятие исключено.",
+          "When editing the middle entry in a 60, 70, 80 kg series, the prior weight is now 60 kg. Later workouts are excluded.",
+        ],
+        [
+          "A03",
+          "Сводка недели",
+          "Weekly summary",
+          "training-sample-week",
+          "На главной показана граница выборки в 50 тренировок. Дата занятия отображается на языке пользователя.",
+          "The weekly summary labels its 50-workout sample. The original workout date is localized.",
+        ],
+        [
+          "E04",
+          "Восстановление",
+          "Recovery",
+          "analytics-strength",
+          "Новый блок Pro сравнивает повторения и самооценки одних и тех же трёх тренировок. Показаны разные участки отчёта. Причина спада по ним не определяется.",
+          "A new Pro section compares reps and self-ratings for the same three workouts. The images show different parts of the report. They do not establish the cause of the decline.",
+        ],
+        [
+          "A03",
+          "Сводка · EN 1440",
+          "Summary · EN 1440",
+          "training-sample-week",
+          "Светлая тема и английский интерфейс на десктопе. Нажмите на снимок, чтобы прочитать сводку полностью.",
+          "Light theme in English on desktop. Select an image to see the full summary.",
+        ],
+      ];
+      const el = (id) => document.getElementById(id);
+      const en = location.search === "?en";
+      if (en) {
+        document.documentElement.lang = "en";
+        document.title = "Enix Fit · Review";
+        for (const [id, value] of Object.entries({
+          title: "Review the fixes",
+          intro:
+            "Chromium screenshots from the running app. Choose a case and open each image at full size. The mobile screenshots are in Russian.",
+          site: "Open local site",
+          report: "QA report · RU",
+          release: "Release criteria · RU",
+          reference: "Visual directions · RU",
+        }))
+          el(id).textContent = value;
+        el("site").href = "http://127.0.0.1:3000/en";
+        el("menu").setAttribute("aria-label", "Cases");
+      }
+      el("before").textContent = en ? "Before" : "До исправления";
+      el("after").textContent = en ? "After" : "После исправления";
+      const lang = document.createElement("a");
+      lang.href = en ? "index.html" : "?en";
+      lang.textContent = en ? "Русский" : "English";
+      document.querySelector("header").append(lang);
+      function show(index) {
+        const row = rows[index];
+        const suffix =
+          index === 5 ? "-light-en-1440.webp" : "-dark-ru-390.webp";
+        el("heading").textContent = row[0] + " · " + row[en ? 2 : 1];
+        el("summary").textContent = row[en ? 5 : 4];
+        [...el("menu").children].forEach((button, i) =>
+          button.setAttribute("aria-pressed", String(i === index)),
+        );
+        for (const old of [true, false]) {
+          const img = el(old ? "old" : "current");
+          const name = !old && row[0] === "E04" ? "analytics-recovery" : row[3];
+          const src = "stage17/" + (old ? "before-" : "") + name + suffix;
+          img.src = src;
+          img.alt =
+            el(old ? "before" : "after").textContent + " · " + row[en ? 2 : 1];
+          img.parentNode.href = src;
+        }
+      }
+      rows.forEach((row, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = row[en ? 2 : 1];
+        btn.addEventListener("click", () => show(index));
+        el("menu").append(btn);
+      });
+      show(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+# Use the same reviewed Linux image for dependency resolution, compilation and execution.
+ARG NODE_SHA256
+FROM node:26-bookworm-slim@sha256:${NODE_SHA256} AS manifests
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    ENIX_API_ORIGIN=https://api:8443
+USER node
+RUN mkdir -p /home/node/rc/apps/web /home/node/rc/packages/api-client \
+    /home/node/rc/packages/i18n /home/node/rc/packages/ui
+WORKDIR /home/node/rc
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node apps/web/package.json apps/web/
+COPY --chown=node:node packages/api-client/package.json packages/api-client/
+COPY --chown=node:node packages/i18n/package.json packages/i18n/
+COPY --chown=node:node packages/ui/package.json packages/ui/
+
+FROM manifests AS build
+RUN --mount=type=tmpfs,target=/tmp npm ci --include=dev --ignore-scripts --cache /tmp/npm --no-audit --no-fund
+COPY --chown=node:node apps/web/ apps/web/
+COPY --chown=node:node packages/ packages/
+ENV NODE_ENV=production
+# npm invokes apps/web/scripts/prepare-shell.mjs as the workspace postbuild step.
+RUN --network=none npm run build \
+    && test -s apps/web/public/offline-app.html \
+    && test -s apps/web/public/shell-assets.js \
+    && node -e "const r=require('./apps/web/.next/routes-manifest.json').rewrites.afterFiles; if(!r.some(x=>x.source==='/api/:path*' && x.destination==='https://api:8443/api/:path*'))process.exit(1)"
+
+FROM manifests AS web
+ENV NODE_ENV=production
+RUN --mount=type=tmpfs,target=/tmp npm ci --omit=dev --ignore-scripts --cache /tmp/npm --no-audit --no-fund
+WORKDIR /home/node/rc/apps/web
+COPY --from=build /home/node/rc/apps/web/next.config.ts ./
+COPY --from=build /home/node/rc/apps/web/public/ ./public/
+COPY --from=build /home/node/rc/apps/web/.next/BUILD_ID /home/node/rc/apps/web/.next/*.json /home/node/rc/apps/web/.next/*.js ./.next/
+COPY --from=build /home/node/rc/apps/web/.next/server/ ./.next/server/
+COPY --from=build /home/node/rc/apps/web/.next/static/ ./.next/static/
+USER node
+CMD ["node", "../../node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]

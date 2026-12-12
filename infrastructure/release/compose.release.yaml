@@ -1,0 +1,95 @@
+name: enix-release
+
+x-sandbox: &sandbox
+  platform: linux/amd64
+  pull_policy: never
+  restart: "no"
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+
+x-api: &api
+  <<: *sandbox
+  image: enix-fit-rc-api:local
+  user: app
+
+services:
+  api:
+    <<: *api
+    build:
+      context: ../..
+      dockerfile: infrastructure/release/Dockerfile.api
+      args:
+        SDK_SHA256: "${ENIX_RC_SDK_SHA256:-}"
+        ASPNET_SHA256: "${ENIX_RC_ASPNET_SHA256:-}"
+    networks: [frontend, data]
+    environment:
+      Security__BrowserOrigin: https://candidate.invalid
+      Kestrel__Certificates__Default__Path: /run/api-tls/api.crt
+      Kestrel__Certificates__Default__KeyPath: /run/api-tls/api.key
+      ConnectionStrings__Postgres: >-
+        Host=candidate-db;Port=5432;Database=enix_candidate;Username=enix_app;
+        Passfile=/run/postgres/passfile;GSS Encryption Mode=Disable;SSL Mode=VerifyFull;
+        Root Certificate=/run/postgres/ca.pem;Timeout=5;Include Error Detail=false
+    volumes:
+      - api_tls:/run/api-tls:ro
+      - api_db:/run/postgres:ro
+      - protection:/home/app/.aspnet/DataProtection-Keys
+
+  web:
+    <<: *sandbox
+    image: enix-fit-rc-web:local
+    user: node
+    build:
+      context: ../..
+      dockerfile: infrastructure/release/Dockerfile.web
+      args:
+        NODE_SHA256: "${ENIX_RC_NODE_SHA256:-}"
+    networks: [frontend]
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/api-ca/ca.pem
+    volumes:
+      - api_ca:/run/api-ca:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /home/node/rc/apps/web/.next/cache:rw,noexec,nosuid,nodev,size=64m,mode=1777
+
+  migrate:
+    <<: *api
+    profiles: [migrate]
+    command: ["--migrate"]
+    networks: [data]
+    environment:
+      ConnectionStrings__Postgres: >-
+        Host=candidate-db;Port=5432;Database=enix_candidate;Username=enix_migrator;
+        Passfile=/run/postgres/passfile;GSS Encryption Mode=Disable;SSL Mode=VerifyFull;
+        Root Certificate=/run/postgres/ca.pem;Timeout=5;Include Error Detail=false
+    volumes:
+      - migration_db:/run/postgres:ro
+
+networks:
+  frontend:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  api_tls:
+    external: true
+    name: enix-rc-api-tls
+  api_ca:
+    external: true
+    name: enix-rc-api-ca
+  api_db:
+    external: true
+    name: enix-rc-api-db
+  migration_db:
+    external: true
+    name: enix-rc-migration-db
+  protection:
+    external: true
+    name: enix-rc-protection

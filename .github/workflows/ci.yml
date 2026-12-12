@@ -21,6 +21,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install chromium --only-shell
       - run: npm run e2e -- tests/e2e/carbon.spec.ts --workers=2
+      - run: node tests/release/gallery.mjs
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -42,6 +43,13 @@ jobs:
           node-version: 26
           cache: npm
       - run: docker compose config --quiet
+      - name: Validate release safeguards without starting the release services
+        env:
+          COMPOSE_DISABLE_ENV_FILE: "1"
+        shell: bash
+        run: |
+          node infrastructure/release/monitor.mjs --self-test
+          docker compose -f infrastructure/release/compose.release.yaml --profile migrate config --format json | node tests/release/compose.mjs --stdin
       - run: docker compose up -d --wait
       - run: dotnet restore backend/EnixFit.slnx --locked-mode
       - run: dotnet build backend/EnixFit.slnx -c Release --no-restore
