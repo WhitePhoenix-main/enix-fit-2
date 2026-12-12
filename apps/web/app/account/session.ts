@@ -18,11 +18,13 @@ import {
 } from "@enix/api-client";
 import { accountText } from "@enix/i18n";
 import { useDevice } from "../offline/useDevice";
+import { friendsRoute, programRoute } from "./friendsRoute";
 
 export type Section = "home" | "workout" | "plans" | "progress" | "profile";
 type Mode =
   | Section
   | "body"
+  | "friends"
   | "library"
   | "login"
   | "register"
@@ -38,6 +40,8 @@ function currentScreen(
   if (profile === undefined) return failed ? "error" : "loading";
   if (!profile) return hash === "register" ? "register" : "login";
   if (!profile.onboarded) return "setup";
+  if (friendsRoute(hash)) return "friends";
+  if (programRoute(hash)) return "plans";
   switch (hash) {
     case "workout":
     case "library":
@@ -100,6 +104,14 @@ export function useAccount() {
       ? "loading"
       : currentScreen(route, profile, session.isError);
   const editing = screen === "profile" || screen === "setup";
+  const friends = friendsRoute(route);
+  const programId = programRoute(route);
+  const destination =
+    screen === "friends" ||
+    (screen === "login" && friends?.focusId) ||
+    (screen === "plans" && programId)
+      ? route
+      : screen;
   const prefs = (editing && preview) || profile || guest;
   const t = accountText[prefs.locale];
 
@@ -159,13 +171,13 @@ export function useAccount() {
   // can replay an older URL after a link on the new screen has been activated.
   useLayoutEffect(() => {
     if (screen === "loading" || screen === "error") return;
-    if (screen !== "unlock" && location.hash !== "#" + screen) {
-      redirect.current = "#" + screen;
+    if (screen !== "unlock" && location.hash !== "#" + destination) {
+      redirect.current = "#" + destination;
       location.replace(redirect.current);
     }
     const title = document.querySelector<HTMLElement>("[data-account] h1");
     title?.focus({ preventScroll: true });
-  }, [screen]);
+  }, [screen, destination]);
 
   async function run(
     task: () => Promise<Profile | null>,
@@ -191,7 +203,7 @@ export function useAccount() {
         setGuest({ locale: prefs.locale, theme: prefs.theme });
         go("login");
       } else if (intent === "save" && screen === "profile") setSaved(true);
-      else go("home");
+      else go(intent === "login" && friends?.focusId ? route : "home");
       channel.current?.postMessage("refresh");
     } catch (error) {
       if (generation.current !== revision) return;
@@ -223,6 +235,8 @@ export function useAccount() {
     profile,
     storage,
     screen,
+    friends,
+    programId,
     t,
     guest,
     prefs,

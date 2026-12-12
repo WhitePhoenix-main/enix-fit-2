@@ -388,3 +388,51 @@ export async function readBodyPhoto(
   if (file.type !== "image/png" || !file.size) throw new AccountError(502);
   return file;
 }
+
+export type SocialBook = Models["SocialBook"];
+export type SocialInvite = Models["SocialInvite"];
+export type SocialContact = Models["SocialContact"];
+export type SocialShare = Models["SocialShare"];
+export type SharePreview = Models["SharePreview"];
+export type SocialCommand = Models["SocialCommand"];
+export type PlanExerciseName = Models["PlanExerciseName"];
+
+export async function getSocial(userId: string, signal: AbortSignal) {
+  return currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/social", {
+        params: { header: { "X-Expected-Actor": userId } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
+    ),
+  );
+}
+export async function getShare(
+  userId: string,
+  id: string,
+  signal: AbortSignal,
+) {
+  const result = currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/social/shares/{id}", {
+        params: { header: { "X-Expected-Actor": userId }, path: { id } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
+    ),
+  );
+  if (result.share.id !== id) throw new AccountError(409, "actor_changed");
+  return result;
+}
+export async function changeSocial(userId: string, body: SocialCommand) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/social/operations", {
+        ...(await actorMutation(userId)),
+        body,
+      }),
+    ),
+  );
+}

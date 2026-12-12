@@ -3,6 +3,7 @@ using EnixFit.Body;
 using EnixFit.Exercises;
 using EnixFit.Programs;
 using EnixFit.Progression;
+using EnixFit.Social;
 using EnixFit.Training;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +76,19 @@ public sealed partial class PostgresTests
     public Task ReadinessFailsClosedWhenBodyStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<BodyStore>(condition);
 
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("socialHistory")]
+    [InlineData("socialStates")]
+    [InlineData("socialInvites")]
+    [InlineData("socialContacts")]
+    [InlineData("socialGrants")]
+    [InlineData("socialOperations")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenSocialStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<SocialStore>(condition);
+
     private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
         var token = TestContext.Current.CancellationToken;
@@ -131,6 +145,12 @@ public sealed partial class PostgresTests
                 "bodyPhotos" => """ALTER TABLE body."Photos" RENAME TO missing_photos""",
                 "bodyPhotoDeletes" => """ALTER TABLE body."PhotoDeletes" RENAME TO missing_deletes""",
                 "bodyOperations" => """ALTER TABLE body."Operations" RENAME TO missing_operations""",
+                "socialHistory" => """ALTER TABLE social."__EFMigrationsHistory" RENAME TO missing_history""",
+                "socialStates" => """ALTER TABLE social."States" RENAME TO missing_states""",
+                "socialInvites" => """ALTER TABLE social."Invites" RENAME TO missing_invites""",
+                "socialContacts" => """ALTER TABLE social."Contacts" RENAME TO missing_contacts""",
+                "socialGrants" => """ALTER TABLE social."Grants" RENAME TO missing_grants""",
+                "socialOperations" => """ALTER TABLE social."Operations" RENAME TO missing_operations""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };

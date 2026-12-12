@@ -35,6 +35,7 @@ public static class IdentityModule
 
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);
         services.AddScoped<BrowserSessions>();
+        services.AddScoped<ISocialProfiles, SocialProfiles>();
         services.AddSingleton<CredentialThrottle>();
         services.AddSingleton<IAntiforgeryAdditionalDataProvider, SessionAntiforgeryData>();
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>

@@ -60,6 +60,16 @@
   padding-inline: 0;
   color: var(--accent);
 }
+@media (max-width: 514px) {
+  .schedule-detail .schedule-toolbar .btn:not(:first-child) {
+    font-size: 13px;
+    padding-inline: 4px;
+    flex: 1 1 0;
+  }
+  .schedule-toolbar .btn:not(:first-child) svg {
+    display: none;
+  }
+}
 .schedule-title p {
   margin-top: 6px;
 }

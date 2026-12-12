@@ -296,6 +296,12 @@
   margin: 10px 0 0;
   max-width: 380px;
 }
+.profile-summary .social-entry {
+  margin-top: 20px;
+  color: var(--accent);
+  min-height: 46px;
+  max-width: 100%;
+}
 .privacy {
   font-size: 13px;
   font-weight: 600;

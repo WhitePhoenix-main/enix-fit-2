@@ -18,6 +18,7 @@ import {
   Pencil,
   Play,
   Repeat2,
+  Share2,
   SlidersHorizontal,
   SkipForward,
   Timer,
@@ -488,6 +489,17 @@ export function PlanDetail(props: Props) {
         >
           <Copy size={16} aria-hidden />
           {t.copy}
+        </Button>
+        <Button
+          data-share-plan
+          disabled={disabled}
+          variant="outline"
+          onClick={() => {
+            location.hash = "friends/new/" + program.id;
+          }}
+        >
+          <Share2 size={16} aria-hidden />
+          {t.share}
         </Button>
       </div>
       <header className="schedule-title plan-heading">

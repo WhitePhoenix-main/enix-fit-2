@@ -53,7 +53,8 @@ export function Navigation({ state }: { state: AccountState }) {
             aria-current={
               key === screen ||
               (screen === "library" && key === "workout") ||
-              (screen === "body" && key === "progress")
+              (screen === "body" && key === "progress") ||
+              (screen === "friends" && key === "profile")
                 ? "page"
                 : undefined
             }
@@ -87,7 +88,14 @@ export function Dashboard({ state }: { state: AccountState }) {
   const copy = workoutText[locale];
   const { week, date } = calendarAt(new Date(), locale, timeZone);
   if (screen === "plans")
-    return <Programs state={state} journal={journal} date={date} />;
+    return (
+      <Programs
+        key={state.programId}
+        state={state}
+        journal={journal}
+        date={date}
+      />
+    );
   if (screen === "workout")
     return (
       <Training

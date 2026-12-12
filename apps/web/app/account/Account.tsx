@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   LockKeyhole,
+  Users,
   LogOut,
   Sun,
   Moon,
@@ -15,6 +16,7 @@ import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
+import { Friends } from "../social/Friends";
 import { timeZones } from "./calendar";
 import { LibraryScreen } from "../library/LibraryScreen";
 import { LocalContext } from "../offline/useDevice";
@@ -205,6 +207,17 @@ export function Preferences({ state }: { state: AccountState }) {
           <LockKeyhole size={15} />
           {t.closed}
         </div>
+        {!setup && (
+          <a
+            className="btn outlined social-entry"
+            href="#friends"
+            data-open-friends
+          >
+            <Users size={18} />
+            {t.friends}
+            <ArrowRight size={17} />
+          </a>
+        )}
       </aside>
       <Panel className="preferences">
         <form
@@ -347,6 +360,18 @@ export function Account() {
               <SyncStatus state={state} />
               {screen === "profile" ? (
                 <Preferences state={state} key={profile.id} />
+              ) : screen === "friends" && state.friends ? (
+                <Friends
+                  key={
+                    profile.id +
+                    "/" +
+                    (state.friends.focusId ?? "") +
+                    "/" +
+                    (state.friends.programId ?? "")
+                  }
+                  state={state}
+                  {...state.friends}
+                />
               ) : screen === "library" ? (
                 <LibraryScreen
                   key={profile.id}

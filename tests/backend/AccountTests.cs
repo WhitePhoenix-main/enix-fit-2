@@ -6,6 +6,7 @@ using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
+using EnixFit.Social;
 using EnixFit.Training;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,7 @@ public sealed partial class PostgresTests
         await app.Services.MigrateTrainingAsync(token);
         await app.Services.MigrateProgressionAsync(token);
         await app.Services.MigrateBodyAsync(token);
+        await app.Services.MigrateSocialAsync(token);
         return app;
     }
 

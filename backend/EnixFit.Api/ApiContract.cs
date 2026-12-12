@@ -4,6 +4,7 @@ using EnixFit.Body;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
+using EnixFit.Social;
 using EnixFit.Training;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
@@ -67,6 +68,11 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
                 AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+            if (context.JsonTypeInfo.Type == typeof(SocialCommand))
+                AddChoices(schema, "action", "visibility", "invite", "cancelInvite", "claim", "accept", "decline",
+                    "cancel", "remove", "share", "revoke", "import");
+            if (context.JsonTypeInfo.Type == typeof(SocialContact))
+                AddChoices(schema, "status", "incoming", "outgoing", "friends");
             if (context.JsonTypeInfo.Type == typeof(BodyCommand))
                 AddChoices(schema, "action", "addMetric", "addEntry", "editEntry", "removeEntry", "setGoal", "clearGoal");
             if (context.JsonTypeInfo.Type == typeof(BodyCommand) || context.JsonTypeInfo.Type == typeof(BodyEntry) ||
@@ -144,6 +150,7 @@ internal static class ApiContract
                 || type == typeof(BodyCommand) || type == typeof(BodyEntry) || type == typeof(BodyGoal)
                 || type == typeof(BodyBook) || type == typeof(BodyPhoto) || type == typeof(PhotoUpload)
                 || type == typeof(PhotoChange)
+                || type == typeof(SocialBook) || type == typeof(SocialCommand) || type == typeof(SocialShare)
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)

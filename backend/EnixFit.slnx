@@ -7,6 +7,7 @@
     <Project Path="Modules/Identity/EnixFit.Identity.csproj" />
     <Project Path="Modules/Programs/EnixFit.Programs.csproj" />
     <Project Path="Modules/Progression/EnixFit.Progression.csproj" />
+    <Project Path="Modules/Social/EnixFit.Social.csproj" />
     <Project Path="Modules/Training/EnixFit.Training.csproj" />
   </Folder>
   <Folder Name="/Tests/">

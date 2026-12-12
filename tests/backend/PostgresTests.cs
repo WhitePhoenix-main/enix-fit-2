@@ -4,6 +4,7 @@ using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
+using EnixFit.Social;
 using EnixFit.Training;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -80,6 +81,15 @@ public sealed partial class PostgresTests
         }
         await app.Services.MigrateBodyAsync(token);
         await app.Services.MigrateBodyAsync(token);
+        var social = scope.ServiceProvider.GetRequiredService<SocialStore>();
+        if ((await social.Database.GetPendingMigrationsAsync(token)).Any())
+        {
+            using var pending = await client.GetAsync("/api/health/ready", token);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, pending.StatusCode);
+        }
+        await app.Services.MigrateSocialAsync(token);
+        await app.Services.MigrateSocialAsync(token);
+        Assert.Empty(await social.Database.GetPendingMigrationsAsync(token));
         Assert.Empty(await body.Database.GetPendingMigrationsAsync(token));
         Assert.Empty(await progression.Database.GetPendingMigrationsAsync(token));
         Assert.Empty(await training.Database.GetPendingMigrationsAsync(token));

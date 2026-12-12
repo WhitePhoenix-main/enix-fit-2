@@ -18,6 +18,7 @@ public static class ProgramsModule
         services.AddScoped<IProgramService, ProgramService>();
         services.AddScoped<IPlanRuns, PlanRuns>();
         services.AddScoped<IPlanPreview, PlanPreview>();
+        services.AddScoped<ISharingPrograms, SharingPrograms>();
         services.AddHealthChecks().AddCheck<ProgramsReadiness>("programs", timeout: TimeSpan.FromSeconds(4));
     }
 

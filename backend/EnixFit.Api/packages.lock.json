@@ -366,6 +366,15 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
+      "enixfit.social": {
+        "type": "Project",
+        "dependencies": {
+          "EnixFit.Identity": "[1.0.0, )",
+          "EnixFit.Programs": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
+        }
+      },
       "enixfit.training": {
         "type": "Project",
         "dependencies": {

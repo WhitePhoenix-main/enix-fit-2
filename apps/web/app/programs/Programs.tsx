@@ -280,7 +280,11 @@ export function Programs({ state, journal, date }: Props) {
   } = state;
   const { id: userId, locale } = profile!;
   const t = programText[locale];
-  const [view, setView] = useState<View>({ kind: "list" });
+  const [view, setView] = useState<View>(() =>
+    state.programId
+      ? { kind: "detail", id: state.programId }
+      : { kind: "list" },
+  );
   const [evidence, openEvidence] = useState<SessionSource | null>(null);
   const [failure, setFailure] = useState<Failed | null>(null);
   const [message, setMessage] = useState<
@@ -360,7 +364,10 @@ export function Programs({ state, journal, date }: Props) {
     setFailure(null);
     setMessage(null);
   }
-  const back = () => go({ kind: "list" });
+  const back = () => {
+    if (state.programId) location.hash = "plans";
+    else go({ kind: "list" });
+  };
   async function execute(body: ProgramCommand) {
     if (lock.current || offlineEdit) return;
     lock.current = true;
