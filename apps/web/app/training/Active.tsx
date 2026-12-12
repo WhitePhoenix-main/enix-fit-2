@@ -18,6 +18,7 @@ import {
   libraryText,
   workoutText,
   programText,
+  reportText,
   type WorkoutText,
 } from "@enix/i18n";
 import { PlanStamp, Targets } from "../programs/Targets";
@@ -74,6 +75,7 @@ type View =
   | "discardTitle";
 type Dialog = {
   view: View;
+  recovery?: number;
   set?: WorkoutSet;
   replacement?: Exercise;
 };
@@ -332,7 +334,17 @@ export function Active({
       void save(rest(updateEntry(data, entry), 0));
       return;
     }
-    if (dialog?.view === "finishTitle") void save(rest(data, 0), "finish");
+    if (dialog?.view === "finishTitle")
+      void save(
+        rest(
+          {
+            ...data,
+            ...(dialog.recovery ? { recovery: dialog.recovery } : {}),
+          },
+          0,
+        ),
+        "finish",
+      );
     else if (dialog?.view === "discardTitle")
       void save(rest(data, 0), "discard");
     else if (dialog?.view === "remove" && chosen) {
@@ -637,6 +649,9 @@ export function Active({
                 ...data,
                 title: String(f.get("title")).trim(),
                 notes: String(f.get("notes")).trim(),
+                ...(revision
+                  ? { recovery: Number(f.get("recovery")) || null }
+                  : {}),
               });
             }}
           >
@@ -657,6 +672,9 @@ export function Active({
                 defaultValue={data.notes}
               />
             </label>
+            {revision && (
+              <Recovery locale={locale} value={data.recovery ?? undefined} />
+            )}
             {!revision && !session.plan && <p>{t.restDefault}</p>}
             <Button type="submit" disabled={disabled}>
               {t.save}
@@ -762,6 +780,13 @@ export function Active({
                 ? t.mustDo
                 : confirmation[1]}
             </p>
+            {dialog?.view === "finishTitle" && !!done && (
+              <Recovery
+                locale={locale}
+                value={dialog.recovery}
+                change={(recovery) => open({ view: "finishTitle", recovery })}
+              />
+            )}
             <Button
               data-confirm
               disabled={blocked || (!done && dialog?.view === "finishTitle")}
@@ -776,5 +801,35 @@ export function Active({
         </Sheet>
       )}
     </div>
+  );
+}
+
+function Recovery({
+  locale,
+  value,
+  change,
+}: {
+  locale: "ru" | "en";
+  value?: number;
+  change?: (score: number | undefined) => void;
+}) {
+  const t = reportText[locale];
+  return (
+    <label className="field">
+      {t.recovery} · {t.optional}
+      <select
+        name="recovery"
+        data-recovery
+        defaultValue={value ?? ""}
+        onChange={(event) => change?.(Number(event.target.value) || undefined)}
+      >
+        <option value="">{t.skip}</option>
+        {t.scale.map((s, i) => (
+          <option key={i} value={i + 1}>
+            {i + 1} · {s}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

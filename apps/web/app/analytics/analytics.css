@@ -1,0 +1,423 @@
+.stats-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  overflow-wrap: anywhere;
+}
+.stats-view button,
+.stats-view summary,
+.stats-view select {
+  scroll-margin-block: 14px 96px;
+}
+.stats-view button:focus-visible,
+.stats-view summary:focus-visible,
+.stats-view select:focus-visible,
+.stats-view .recharts-surface:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.stats-tabs,
+.stats-metrics,
+.stats-tabs button,
+.stats-metrics button,
+.stats-view h2,
+.stats-sources summary,
+.stats-log button,
+.stats-recent button > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stats-tabs {
+  border-bottom: 1px solid var(--line);
+  gap: clamp(8px, 2.4vw, 36px);
+}
+.stats-tabs button,
+.stats-metrics button {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 46px;
+  line-height: 1.24;
+  padding: 6px;
+  flex: 1 1 0;
+  font-weight: 740;
+  min-width: 0;
+}
+.stats-tabs button {
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.stats-tabs button:hover,
+.stats-metrics button:hover {
+  color: var(--ink);
+}
+.stats-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.stats-grid,
+.stats-muscles,
+.stats-stack,
+.stats-intro,
+.stats-recent,
+.stats-selector {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-content: start;
+}
+.stats-stack {
+  gap: 16px;
+}
+.stats-intro,
+.stats-selector {
+  gap: 8px;
+}
+.stats-view h2 {
+  justify-content: space-between;
+}
+.stats-view h2 svg {
+  color: var(--muted);
+}
+.stats-view section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.stats-view section h3 {
+  margin-bottom: 8px;
+}
+.stats-view .stats-sub,
+.stats-view .stats-empty,
+.stats-view .stats-log small,
+.stats-view .stats-recent small {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.stats-empty {
+  padding: 18px 12px;
+  background: var(--chip);
+  text-align: center;
+  border-radius: var(--button-radius);
+}
+.stats-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.stats-periods button {
+  text-align: left;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px clamp(10px, 1.3vw, 16px);
+  line-height: 1.35;
+  border-radius: var(--button-radius);
+  background: var(--chip);
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+.stats-periods b {
+  display: block;
+  margin-top: 4px;
+  font: 780 clamp(27px, 2.65vw, 40px)/1.07 var(--title);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.stats-periods button:hover {
+  border-color: var(--muted);
+}
+.stats-periods button[aria-pressed="true"] {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+.stats-periods button[aria-pressed="true"],
+.stats-periods button[aria-pressed="true"] b {
+  color: var(--accent);
+}
+.stats-plot {
+  width: 100%;
+  min-width: 0;
+  height: clamp(182px, 17vw, 242px);
+  margin: 0 0 14px;
+}
+.stats-plot .recharts-tooltip-wrapper {
+  max-width: min(210px, 80%);
+}
+.stats-plot .recharts-default-tooltip {
+  white-space: normal !important;
+}
+.stats-metrics {
+  padding: 4px;
+  background: var(--chip);
+  gap: 3px;
+  border-radius: var(--button-radius);
+}
+.stats-metrics button {
+  min-height: 40px;
+  font-size: 13px;
+  padding: 4px;
+  border-radius: 8px;
+}
+.stats-metrics button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--surface);
+}
+.stats-table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.stats-table td,
+.stats-table th {
+  vertical-align: middle;
+  text-align: right;
+  padding: 9px 0 9px 7px;
+  line-height: 1.4;
+  font-weight: 720;
+}
+.stats-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+  font-weight: 640;
+  width: 34%;
+}
+.stats-table thead th,
+.stats-bin {
+  font-size: 12px;
+  color: var(--muted);
+}
+.stats-table thead th {
+  padding-block: 6px;
+}
+.stats-table tbody tr,
+.stats-log button,
+.stats-sources,
+.stats-bin {
+  border-top: 1px solid var(--line);
+}
+.stats-table tbody td:nth-child(2) {
+  color: var(--accent);
+}
+.stats-track {
+  display: block;
+  text-align: right;
+}
+.stats-track i,
+.stats-bin i {
+  display: block;
+  border-radius: 5px;
+  height: 5px;
+  margin: 5px 0 1px auto;
+  background: var(--muted);
+}
+.stats-table td:nth-child(2) i,
+.stats-bin span:nth-child(2) i {
+  background: var(--chart);
+}
+.stats-bin {
+  display: grid;
+  grid-template-columns: 0.65fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: right;
+  min-height: 40px;
+  font-weight: 640;
+  padding-right: 24px;
+}
+.stats-bin > :first-child {
+  text-align: left;
+}
+.stats-sources summary .stats-bin {
+  color: var(--ink);
+  font-size: 14px;
+  padding-right: 0;
+  border: none;
+}
+.stats-sources summary {
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--accent);
+  list-style: none;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  line-height: 1.35;
+  padding-block: 7px;
+}
+.stats-sources summary::-webkit-details-marker {
+  display: none;
+}
+.stats-sources:not(:has(summary svg)) summary::after {
+  content: "+";
+  font-size: 18px;
+}
+.stats-sources[open]:not(:has(summary svg)) summary::after {
+  content: "−";
+}
+.stats-sources[open] summary > svg {
+  transform: rotate(180deg);
+}
+.stats-sources > p {
+  margin: 6px 0;
+}
+.stats-sources:last-child:not([open]) {
+  margin-bottom: -6px;
+}
+.stats-sources > .stats-more {
+  display: none;
+}
+.stats-sources:has([data-more="true"]) > .stats-more {
+  display: flex;
+  margin-top: 12px;
+}
+.stats-log > b {
+  display: block;
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.stats-log button {
+  text-align: left;
+  width: 100%;
+  padding: 12px 0;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.stats-log button span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+.stats-log button svg,
+.stats-recent svg {
+  color: var(--accent);
+}
+.stats-log button:hover,
+.stats-recent button:hover {
+  background: var(--chip);
+}
+.stats-best button:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.stats-best strong {
+  font: 770 clamp(24px, 2.15vw, 34px)/1.12 var(--title);
+  letter-spacing: -0.02em;
+}
+.stats-best button:first-child strong {
+  color: var(--accent);
+}
+.stats-selector select {
+  color: var(--ink);
+  background: var(--surface);
+  min-height: 48px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--button-radius);
+  border: 1px solid var(--muted);
+  font-size: 16px;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.stats-selector label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stats-recent {
+  grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr));
+  gap: 10px;
+}
+.stats-recent button {
+  text-align: left;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  padding: 14px;
+}
+.stats-recent button > span {
+  font-size: 13px;
+  color: var(--muted);
+  justify-content: space-between;
+}
+.stats-recent strong,
+.stats-recent small {
+  display: block;
+}
+.stats-recent strong {
+  color: var(--accent);
+  font-size: 17px;
+  margin-block: 8px 4px;
+}
+.stats-muscles {
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+}
+.stats-muscles h3 {
+  margin-bottom: 10px;
+}
+@media (min-width: 640px) {
+  .stats-tabs button {
+    flex: 0 0 auto;
+    min-width: 94px;
+    font-size: 15px;
+  }
+  .stats-selector {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 24px;
+  }
+  .stats-selector > p {
+    padding-bottom: 4px;
+  }
+}
+@media (min-width: 768px) and (max-width: 939px), (min-width: 1050px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(330px, 1fr);
+  }
+  .stats-strength [data-analytics-trend] {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 1260px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(408px, 1fr);
+  }
+}
+@media (max-width: 450px) {
+  .stats-tabs button {
+    font-size: 13px;
+    padding: 4px;
+    gap: 6px;
+  }
+  .stats-metrics button:last-child {
+    flex-grow: 1.28;
+  }
+  .stats-table {
+    font-size: 13px;
+  }
+}
+@media (max-width: 359px) {
+  .stats-tabs svg {
+    display: none;
+  }
+  .stats-periods {
+    gap: 6px;
+  }
+  .stats-periods button,
+  .stats-table thead th,
+  .stats-bin {
+    font-size: 11px;
+  }
+  .stats-metrics button {
+    font-size: 12px;
+  }
+}

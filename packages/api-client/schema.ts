@@ -326,10 +326,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ActivityDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int64 */
+            durationMs: number;
+            /** Format: int32 */
+            workSets: number;
+            /** Format: int32 */
+            warmupSets: number;
+        };
+        ActivitySession: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: date */
+            date: string;
+            title: string;
+            /** Format: int64 */
+            durationMs: number;
+            /** Format: int32 */
+            workSets: number;
+            /** Format: int32 */
+            warmupSets: number;
+            /** Format: int32 */
+            recovery: null | number;
+            deload: boolean;
+        };
+        AnalyticsReport: {
+            /** Format: uuid */
+            userId: string;
+            ruleVersion: string;
+            current: components["schemas"]["ProgressPeriod"];
+            previous: components["schemas"]["ProgressPeriod"];
+            series: components["schemas"]["StrengthSeries"][];
+        };
         AppliedTarget: {
             /** Format: uuid */
             cardId: string;
@@ -340,6 +394,11 @@ export interface components {
             weight: number;
             reps: number[];
         };
+        BestSet: {
+            /** @enum {string} */
+            metric: "weight" | "reps" | "estimate";
+            source: components["schemas"]["StrengthPoint"];
+        };
         Credentials: {
             email: string;
             password: string;
@@ -348,6 +407,15 @@ export interface components {
             token: string;
             /** Format: uuid */
             id: null | string;
+        };
+        EffortBin: {
+            /** @enum {string} */
+            scale: "rir" | "rpe";
+            /** Format: double */
+            value: number;
+            /** Format: int32 */
+            count: number;
+            sessionIds: string[];
         };
         EngineBook: {
             /** Format: uuid */
@@ -501,6 +569,16 @@ export interface components {
             exercises: components["schemas"]["Exercise"][];
             gyms: components["schemas"]["Gym"][];
             notes: components["schemas"]["ExerciseNote"][];
+        };
+        MuscleRow: {
+            muscle: string;
+            /** Format: int32 */
+            direct: number;
+            /** Format: int32 */
+            indirect: number;
+            /** Format: int32 */
+            sessions: number;
+            sessionIds: string[];
         };
         NewExercise: {
             name: string;
@@ -686,6 +764,31 @@ export interface components {
             next: null | components["schemas"]["PlanSlot"];
             slots: components["schemas"]["PlanSlot"][];
         };
+        ProgressPeriod: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int32 */
+            days: number;
+            /** Format: int64 */
+            durationMs: number;
+            /** Format: int32 */
+            workSets: number;
+            /** Format: int32 */
+            warmupSets: number;
+            /** Format: double */
+            recovery: null | number;
+            /** Format: int32 */
+            recoveryCount: number;
+            activity: components["schemas"]["ActivityDay"][];
+            workouts: components["schemas"]["ActivitySession"][];
+            volumes: components["schemas"]["VolumeRow"][];
+            muscles: components["schemas"]["MuscleRow"][];
+            effort: components["schemas"]["EffortBin"][];
+        };
         RuleOptions: {
             /** @enum {string} */
             strategy: "manual" | "linear" | "double" | "percentage" | "effort" | "total" | "custom";
@@ -703,6 +806,44 @@ export interface components {
         SaveNote: {
             text: string;
         };
+        StrengthPoint: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            reps: number;
+            /** Format: double */
+            estimate: null | number;
+            /** Format: int32 */
+            recovery: null | number;
+            deload: boolean;
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            setId: string;
+        };
+        StrengthSeries: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: int32 */
+            version: number;
+            ru: string;
+            en: string;
+            load: string;
+            unit: string;
+            side: string;
+            equipment: string[];
+            points: components["schemas"]["StrengthPoint"][];
+            previous: components["schemas"]["StrengthPoint"][];
+            records: components["schemas"]["BestSet"][];
+            /** @enum {string} */
+            observation: "insufficient" | "changed" | "steady" | "decline" | "varied";
+        };
         TrainingLog: {
             /** Format: uuid */
             userId: string;
@@ -718,6 +859,25 @@ export interface components {
             /** @enum {string} */
             unit: "kg" | "lb";
             timeZone: string;
+        };
+        VolumeRow: {
+            load: string;
+            unit: string;
+            /** Format: double */
+            work: null | number;
+            /** Format: double */
+            warmup: null | number;
+            /** Format: int32 */
+            workSets: number;
+            /** Format: int32 */
+            warmupSets: number;
+            /** Format: int64 */
+            reps: number;
+            /** Format: int64 */
+            durationSeconds: number;
+            /** Format: double */
+            distanceMeters: number;
+            sessionIds: string[];
         };
         WorkoutCommand: {
             /** Format: uuid */
@@ -748,6 +908,8 @@ export interface components {
             restUntil: null | string;
             /** Format: int32 */
             restLeftMs: number;
+            /** Format: int32 */
+            recovery?: null | number;
         };
         WorkoutEntry: {
             /** Format: uuid */
@@ -2025,6 +2187,67 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetAnalytics: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                compareFrom: string;
+                compareTo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

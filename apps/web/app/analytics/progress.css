@@ -1,0 +1,142 @@
+.report-heading,
+.report-dates,
+.report-dates div,
+.report-presets button {
+  display: flex;
+  align-items: center;
+}
+.report-heading {
+  justify-content: space-between;
+  gap: 12px;
+}
+.report-heading .btn {
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.report-periods {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: var(--gap);
+  min-width: 0;
+}
+.report-presets {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+.report-presets button {
+  font-size: 14px;
+  min-height: 44px;
+  line-height: 1.28;
+  flex: auto;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 680;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.report-presets button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.report-presets button[aria-pressed="false"]:hover {
+  background: var(--chip);
+  color: var(--ink);
+}
+.report-dates {
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.report-dates div {
+  min-width: 0;
+  align-items: start;
+  gap: 4px;
+  flex: 1 1 124px;
+  flex-direction: column;
+}
+.report-dates span,
+.report-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.report-dates b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.report-note {
+  grid-column: 1/-1;
+  margin-block: 12px;
+}
+.report-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.report-form legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 720;
+}
+.report-form fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.report-form .field {
+  min-width: 0;
+}
+.report-form .field input {
+  max-width: 100%;
+  padding-inline: 7px;
+}
+.history-set[data-source-set] {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 10px;
+  background: var(--chip);
+  padding: 10px;
+}
+@media (max-width: 480px) {
+  .report-presets button {
+    font-size: 13px;
+    padding: 5px 3px;
+  }
+  .report-presets button svg {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  .report-form fieldset > div {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 1150px) {
+  .report-periods {
+    grid-template-columns: minmax(400px, 1fr) minmax(410px, 1.25fr);
+    gap: 10px 24px;
+  }
+  .report-dates {
+    justify-content: end;
+  }
+  .report-dates div {
+    flex: 0 1 auto;
+  }
+  .report-dates b {
+    font-size: 15px;
+  }
+}

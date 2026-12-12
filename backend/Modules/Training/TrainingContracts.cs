@@ -58,7 +58,8 @@ public sealed record WorkoutData(
     [property: JsonRequired] string Notes,
     [property: JsonRequired] WorkoutEntry[] Entries,
     [property: JsonRequired] DateTimeOffset? RestUntil,
-    [property: JsonRequired] int RestLeftMs);
+    [property: JsonRequired] int RestLeftMs,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Recovery = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 [JsonNumberHandling(JsonNumberHandling.Strict)]

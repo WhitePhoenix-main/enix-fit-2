@@ -14,6 +14,7 @@ import { workoutText } from "@enix/i18n";
 import { useJournal } from "../training/useJournal";
 import { Training } from "../training/Training";
 import { Programs } from "../programs/Programs";
+import { Progress } from "../analytics/Progress";
 import { stats } from "../training/model";
 import { localStart } from "../training/historyModel";
 import { calendarAt } from "./calendar";
@@ -93,6 +94,7 @@ export function Dashboard({ state }: { state: AccountState }) {
         journal={journal}
       />
     );
+  if (screen === "progress") return <Progress state={state} date={date} />;
   const demo =
     "/demo?" +
     new URLSearchParams({
@@ -100,27 +102,8 @@ export function Dashboard({ state }: { state: AccountState }) {
       theme,
       lang: locale,
       unit,
-      screen: screen === "progress" ? "progress" : "workout",
+      screen: "workout",
     });
-  if (screen === "progress") {
-    return (
-      <>
-        <div className="account-title">
-          <p>{date}</p>
-          <h1 tabIndex={-1}>{t[screen]}</h1>
-        </div>
-        <Panel className="empty-section">
-          <ChartNoAxesCombined size={34} aria-hidden="true" />
-          <h2>{t.emptyProgress}</h2>
-          <p>{t.progressInfo}</p>
-          <a href={demo} className="btn primary">
-            {t.openDemo}
-            <ArrowUpRight size={18} />
-          </a>
-        </Panel>
-      </>
-    );
-  }
   const active = journal.data?.active;
   const last = journal.data?.history[0];
   const dates =

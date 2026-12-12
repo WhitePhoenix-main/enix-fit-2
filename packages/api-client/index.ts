@@ -261,3 +261,28 @@ export async function changeEngine(userId: string, body: EngineCommand) {
     ),
   );
 }
+
+export type AnalyticsReport = Models["AnalyticsReport"];
+export type ProgressPeriod = Models["ProgressPeriod"];
+export type ActivityDay = Models["ActivityDay"];
+export type ActivitySession = Models["ActivitySession"];
+export type VolumeRow = Models["VolumeRow"];
+export type MuscleRow = Models["MuscleRow"];
+export type EffortBin = Models["EffortBin"];
+export type StrengthSeries = Models["StrengthSeries"];
+export type StrengthPoint = Models["StrengthPoint"];
+export type BestSet = Models["BestSet"];
+export async function getAnalytics(
+  userId: string,
+  query: { from: string; to: string; compareFrom: string; compareTo: string },
+  signal: AbortSignal,
+) {
+  const report = checked(
+    await api.GET("/api/v1/analytics", {
+      params: { query },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+    }),
+  );
+  if (report.userId !== userId) throw new AccountError(409, "actor_changed");
+  return report;
+}

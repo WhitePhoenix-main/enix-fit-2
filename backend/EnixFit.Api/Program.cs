@@ -1,3 +1,4 @@
+using EnixFit.Analytics;
 using EnixFit.Api;
 using EnixFit.Exercises;
 using EnixFit.Identity;
@@ -51,6 +52,7 @@ app.MapExerciseEndpoints();
 app.MapProgramEndpoints();
 app.MapTrainingEndpoints();
 app.MapEngineEndpoints();
+app.MapAnalyticsEndpoints();
 await app.RunAsync();
 
 public partial class Program;

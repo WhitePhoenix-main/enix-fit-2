@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using EnixFit.Analytics;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
@@ -73,6 +74,12 @@ internal static class ApiContract
                 AddChoices(schema, "status", "pending", "started", "done", "skipped");
             if (context.JsonTypeInfo.Type == typeof(PlanGoal))
                 AddChoices(schema, "kind", "warmup", "work");
+            if (context.JsonTypeInfo.Type == typeof(StrengthSeries))
+                AddChoices(schema, "observation", "insufficient", "changed", "steady", "decline", "varied");
+            if (context.JsonTypeInfo.Type == typeof(EffortBin))
+                AddChoices(schema, "scale", "rir", "rpe");
+            if (context.JsonTypeInfo.Type == typeof(BestSet))
+                AddChoices(schema, "metric", "weight", "reps", "estimate");
             if (context.JsonTypeInfo.Type == typeof(EngineBook))
                 AddChoices(schema, "mode", "manual", "adaptive");
             if (context.JsonTypeInfo.Type == typeof(EngineCommand))
@@ -108,7 +115,9 @@ internal static class ApiContract
                 occurredAt.Description = "UTC (Z or +00:00). Omit for server time.";
             }
             var type = context.JsonTypeInfo.Type;
-            if (type == typeof(WorkoutSet) || type == typeof(WorkoutSegment)
+            if (type == typeof(WorkoutData) || type == typeof(WorkoutSet) || type == typeof(WorkoutSegment)
+                || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
+                || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)
                 || type == typeof(EngineCommand) || type == typeof(RuleOptions) || type == typeof(EngineCard)
                 || type == typeof(EngineResult) || type == typeof(EngineSource))

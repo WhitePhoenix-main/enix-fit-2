@@ -28,3 +28,5 @@ export { builderText } from "./builder";
 export { scheduleText } from "./schedule";
 export { engineText } from "./engine";
 export { adjustmentText } from "./adjustment";
+export { analyticsText } from "./analytics";
+export { reportText } from "./report";

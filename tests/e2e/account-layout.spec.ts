@@ -1,3 +1,4 @@
+import { emptyReport } from "../fixtures/analytics";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
@@ -68,6 +69,9 @@ for (const state of ["guest", "onboarding", "member"] as const) {
       }, info) => {
         const errors: string[] = [];
         const userId = "11111111-2222-4333-8444-555555555555";
+        await page.route("**/api/v1/analytics**", (r) =>
+          r.fulfill({ json: emptyReport(userId, r.request().url()) }),
+        );
         await page.route("**/api/v1/programs", (r) =>
           r.fulfill({ json: { userId, programs: [] } }),
         );

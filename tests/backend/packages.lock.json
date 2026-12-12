@@ -618,9 +618,17 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "enixfit.analytics": {
+        "type": "Project",
+        "dependencies": {
+          "EnixFit.Progression": "[1.0.0, )",
+          "EnixFit.Training": "[1.0.0, )"
+        }
+      },
       "enixfit.api": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Analytics": "[1.0.0, )",
           "EnixFit.Exercises": "[1.0.0, )",
           "EnixFit.Identity": "[1.0.0, )",
           "EnixFit.Programs": "[1.0.0, )",

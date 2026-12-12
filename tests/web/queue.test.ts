@@ -112,6 +112,29 @@ function conflict({ next, session }: Step, code = "stale_revision"): Collision {
 }
 
 describe("offline workout projection", () => {
+  it("only accepts optional integral recovery on finish and revision", () => {
+    const s = record(begin());
+    for (const recovery of [0, 6, 2.5, NaN])
+      expect(() =>
+        advance(s, "finish", 11, { ...s.session.data, recovery }),
+      ).toThrow(Changed);
+    expect(() =>
+      advance(s, "save", 11, { ...s.session.data, recovery: 3 }),
+    ).toThrow(Changed);
+    const done = advance(s, "finish", 11, { ...s.session.data, recovery: 1 });
+    expect(done.session.data.recovery).toBe(1);
+    const changed = advance(done, "revise", 12, {
+      ...done.session.data,
+      recovery: 5,
+    });
+    expect(changed.session.data.recovery).toBe(5);
+    expect(
+      advance(changed, "revise", 13, {
+        ...changed.session.data,
+        recovery: null,
+      }).session.data.recovery,
+    ).toBeNull();
+  });
   it("isolates accounts and strips email and library notes without editing the sources", () => {
     const data = empty();
     expect(data.profile.email).toBe("");

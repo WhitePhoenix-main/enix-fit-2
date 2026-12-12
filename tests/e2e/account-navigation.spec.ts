@@ -1,3 +1,4 @@
+import { emptyReport } from "../fixtures/analytics";
 import { expect, test, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
@@ -13,6 +14,9 @@ const user = {
 };
 const endpoint = "**/api/v1/profile";
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/analytics**", (r) =>
+    r.fulfill({ json: emptyReport(user.id, r.request().url()) }),
+  );
   await page.route("**/api/v1/programs", (r) =>
     r.fulfill({ json: { userId: user.id, programs: [] } }),
   );

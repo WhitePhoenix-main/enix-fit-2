@@ -291,6 +291,13 @@
         "resolved": "11.0.0",
         "contentHash": "+boRR9uSKiIPtFeRLGwO5xylhDF80xpwM+dmk5jgIqqeUKLbujGkGICMTKqQrBzKO6fIp8BU8DV6YZkQukqo3A=="
       },
+      "enixfit.analytics": {
+        "type": "Project",
+        "dependencies": {
+          "EnixFit.Progression": "[1.0.0, )",
+          "EnixFit.Training": "[1.0.0, )"
+        }
+      },
       "enixfit.exercises": {
         "type": "Project",
         "dependencies": {

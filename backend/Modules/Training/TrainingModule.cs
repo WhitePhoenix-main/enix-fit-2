@@ -16,6 +16,7 @@ public static class TrainingModule
                 pg.MigrationsHistoryTable("__EFMigrationsHistory", TrainingStore.Schema));
         });
         services.AddScoped<ITrainingEvidence, TrainingEvidence>();
+        services.AddScoped<ITrainingHistory, TrainingHistory>();
         services.AddHealthChecks().AddCheck<TrainingReadiness>("training", timeout: TimeSpan.FromSeconds(4));
     }
 

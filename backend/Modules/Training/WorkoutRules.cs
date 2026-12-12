@@ -22,6 +22,9 @@ internal static class WorkoutRules
                 plan.SlotId == Guid.Empty || plan.Version < 1))
             return false;
         var data = command.Data;
+        if (data?.Recovery is int recovery &&
+            (command.Action is not ("finish" or "revise") || recovery is < 1 or > 5))
+            return false;
         if (command.OperationId == Guid.Empty || command.SessionId == Guid.Empty ||
             command.BaseRevision < 0 || command.RepeatedFrom == Guid.Empty || command.RepeatedFrom == command.SessionId ||
             command.Action is not ("start" or "save" or "pause" or "resume" or "finish" or "discard" or "revise") ||

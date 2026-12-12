@@ -1582,10 +1582,229 @@
           }
         ]
       }
+    },
+    "/api/v1/analytics": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "GetAnalytics",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "compareFrom",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "compareTo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActivityDay": {
+        "required": [
+          "date",
+          "sessions",
+          "durationMs",
+          "workSets",
+          "warmupSets"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warmupSets": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ActivitySession": {
+        "required": [
+          "sessionId",
+          "revision",
+          "date",
+          "title",
+          "durationMs",
+          "workSets",
+          "warmupSets",
+          "recovery",
+          "deload"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warmupSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnalyticsReport": {
+        "required": [
+          "userId",
+          "ruleVersion",
+          "current",
+          "previous",
+          "series"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleVersion": {
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/ProgressPeriod"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/ProgressPeriod"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrengthSeries"
+            }
+          }
+        }
+      },
       "AppliedTarget": {
         "required": [
           "cardId",
@@ -1617,6 +1836,26 @@
               "type": "integer",
               "format": "int32"
             }
+          }
+        }
+      },
+      "BestSet": {
+        "required": [
+          "metric",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "metric": {
+            "enum": [
+              "weight",
+              "reps",
+              "estimate"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/StrengthPoint"
           }
         }
       },
@@ -1652,6 +1891,39 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "EffortBin": {
+        "required": [
+          "scale",
+          "value",
+          "count",
+          "sessionIds"
+        ],
+        "type": "object",
+        "properties": {
+          "scale": {
+            "enum": [
+              "rir",
+              "rpe"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2339,6 +2611,40 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ExerciseNote"
+            }
+          }
+        }
+      },
+      "MuscleRow": {
+        "required": [
+          "muscle",
+          "direct",
+          "indirect",
+          "sessions",
+          "sessionIds"
+        ],
+        "type": "object",
+        "properties": {
+          "muscle": {
+            "type": "string"
+          },
+          "direct": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "indirect": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -3034,6 +3340,96 @@
           }
         }
       },
+      "ProgressPeriod": {
+        "required": [
+          "from",
+          "to",
+          "sessions",
+          "days",
+          "durationMs",
+          "workSets",
+          "warmupSets",
+          "recovery",
+          "recoveryCount",
+          "activity",
+          "workouts",
+          "volumes",
+          "muscles",
+          "effort"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warmupSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "recoveryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            }
+          },
+          "workouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySession"
+            }
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolumeRow"
+            }
+          },
+          "muscles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MuscleRow"
+            }
+          },
+          "effort": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffortBin"
+            }
+          }
+        }
+      },
       "RuleOptions": {
         "required": [
           "strategy",
@@ -3108,6 +3504,147 @@
         },
         "additionalProperties": false
       },
+      "StrengthPoint": {
+        "required": [
+          "sessionId",
+          "revision",
+          "date",
+          "weight",
+          "reps",
+          "estimate",
+          "recovery",
+          "deload",
+          "entryId",
+          "setId"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "estimate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "setId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "StrengthSeries": {
+        "required": [
+          "exerciseId",
+          "version",
+          "ru",
+          "en",
+          "load",
+          "unit",
+          "side",
+          "equipment",
+          "points",
+          "previous",
+          "records",
+          "observation"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ru": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "load": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrengthPoint"
+            }
+          },
+          "previous": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StrengthPoint"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestSet"
+            }
+          },
+          "observation": {
+            "enum": [
+              "insufficient",
+              "changed",
+              "steady",
+              "decline",
+              "varied"
+            ],
+            "type": "string"
+          }
+        }
+      },
       "TrainingLog": {
         "required": [
           "userId",
@@ -3177,6 +3714,70 @@
           }
         },
         "additionalProperties": false
+      },
+      "VolumeRow": {
+        "required": [
+          "load",
+          "unit",
+          "work",
+          "warmup",
+          "workSets",
+          "warmupSets",
+          "reps",
+          "durationSeconds",
+          "distanceMeters",
+          "sessionIds"
+        ],
+        "type": "object",
+        "properties": {
+          "load": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "work": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "warmup": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "workSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warmupSets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reps": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
       },
       "WorkoutCommand": {
         "required": [
@@ -3284,6 +3885,13 @@
           },
           "restLeftMs": {
             "type": "integer",
+            "format": "int32"
+          },
+          "recovery": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         },
@@ -3562,6 +4170,9 @@
     },
     {
       "name": "Progression"
+    },
+    {
+      "name": "Analytics"
     }
   ]
 }

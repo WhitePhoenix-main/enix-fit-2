@@ -83,6 +83,14 @@ function project(
   const { sessionId: id, action, unit, timeZone, repeatedFrom, data } = cmd;
   const previous = lookup(log, id);
   let plan = previous?.plan;
+  if (
+    data.recovery != null &&
+    (!["finish", "revise"].includes(action) ||
+      !Number.isInteger(data.recovery) ||
+      data.recovery < 1 ||
+      data.recovery > 5)
+  )
+    throw new Changed();
   if (cmd.adjustmentIds && (!cmd.plan || !cmd.adjustmentIds.length))
     throw new Changed();
   if (cmd.plan) {

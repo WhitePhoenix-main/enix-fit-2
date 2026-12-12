@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { WorkoutSession } from "@enix/api-client";
-import { libraryText, programText, type Locale } from "@enix/i18n";
+import { libraryText, programText, reportText, type Locale } from "@enix/i18n";
 import { PlanStamp } from "../programs/Targets";
 import { Button, Panel, Sheet } from "@enix/ui";
 import {
@@ -110,9 +110,11 @@ function dates(locale: Locale) {
 export function SessionDetails({
   session,
   locale,
+  highlight,
 }: {
   session: WorkoutSession;
   locale: Locale;
+  highlight?: string;
 }) {
   const t = copy[locale];
   const { entries, notes } = session.data;
@@ -123,6 +125,12 @@ export function SessionDetails({
     if (e.group > 0) groups.set(e.group, (groups.get(e.group) ?? 0) + 1);
   return (
     <>
+      {session.data.recovery != null && (
+        <p className="history-meta" data-history-recovery>
+          {reportText[locale].recovery} · {session.data.recovery}/5 ·{" "}
+          {reportText[locale].scale[session.data.recovery - 1]}
+        </p>
+      )}
       {notes && <p className="history-note">{notes}</p>}
       {entries.map((entry, index) => {
         const snap = snapshots.get(entry.id);
@@ -147,7 +155,12 @@ export function SessionDetails({
                 const Icon = set.done ? Check : Minus;
                 const result = setResult(set, session.unit, locale);
                 return (
-                  <li key={set.id} className="history-set" data-done={set.done}>
+                  <li
+                    key={set.id}
+                    className="history-set"
+                    data-done={set.done}
+                    data-source-set={highlight === set.id ? set.id : undefined}
+                  >
                     <span className="history-index">
                       <Icon size={15} aria-hidden="true" />
                       {i + 1}
