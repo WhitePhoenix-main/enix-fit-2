@@ -416,3 +416,46 @@
 **Регрессия.** Прошли строгая проверка TypeScript, 268/268 Vitest, сборки Next.js и Storybook. Оболочка содержит 30 ресурсов. В полном прогоне Playwright прошёл 141 из 142 тестов. При быстром нажатии сразу после старта в S02 не открылся список упражнений. Для сравнения двух вкладок добавили ожидание подтверждённой сервером начальной ревизии. Повтор этого сценария прошёл 3/3. Сквозная проверка I01–I03 повторно прошла с итоговым CSV из 18 столбцов. Отдельно проверены 36 снимков и ссылки в 12 видах галереи. Сохранены 8 снимков до и 82 после, WebP сверены с исходными PNG по пикселям.
 
 **Сервер.** Итоговая сборка Release без предупреждений. После восстановления зависимостей по lock-файлам и проверки форматирования прошли 247/247 xUnit без пропусков. Включены PostgreSQL enixfit_test, тестовый бакет enix-fit-test и проверка контрольного ZIP издателя через ENIX_LIFTOSAUR_EXAMPLE. Среди проверок архив с 52 занятиями, недоступное фото, отзыв сессии во время подготовки архива, гонка входа и удаления, перенос даты между UTC+14 и Нью-Йорком. Повторное применение миграций и генерация клиента проверены.
+
+## Stage 15 · Права доступа и локальные события
+
+**L01.** [Сквозной сценарий](../tests/e2e/billing.spec.ts) использует одну сессию и четыре последовательных состояния — [Free](qa/stage15/billing-live-free-dark-ru-390.webp), [Pro](qa/stage15/billing-live-pro-dark-ru-390.webp), [Trainer](qa/stage15/billing-live-trainer-dark-ru-390.webp) и [снова Free](qa/stage15/billing-live-downgrade-dark-ru-390.webp). На Free доступен один период, запрос второго возвращает 403 feature_required. На Pro тот же запрос даёт 200. На Trainer появляется приглашение. После понижения при открытом сравнении возвращается отчёт за один период. Сессия сохраняется. [Существующий план](qa/stage15/billing-live-kept-dark-ru-390.webp) запускается с согласованным весом 50 кг с учётом поправки −20 % к 62,5 кг.
+
+**Кабинет.** Два клиента используют Free. Оба сохранили собственные программы. Первый разрешил тренеру доступ к выполнению и затем отозвал его. При понижении тарифа тренера на открытой карточке второго клиента сервер отказал в чтении, вкладка закрыла данные. [Завершение связи](qa/stage15/coach-live-downgraded-dark-ru-390.webp) осталось доступным по номеру без чужого псевдонима. У клиента копия осталась неизменной.
+
+**Исправления.** Прежний тест ожидал разрешение сохранять расширенную программу после согласия сбросить отдельную правку тренера. Теперь он проверяет два независимых условия — сброс недельной поправки в черновике на Free и отдельное согласие. После отмены редактирования проверяется исходный вес. Вне стандартного расписания прогонов в P02 три операции не успели отправиться за 15 секунд, причина не установлена. Повтор P02 и C01–C04 прошёл 2/2. У старых карточек расширенной прогрессии обнаружили исчезновение кнопки отзыва после понижения до Free. Сохранено исходное решение, временное ограничение применения передаётся отдельно.
+
+**L02.** События передаются только внутри локальной программы. [Проверяются](../tests/backend/BillingEventTests.cs) подпись, свежесть, номер, повтор, конкурентная доставка, подмена содержимого и истечение. [Ограничения запуска](../tests/backend/BillingCommandTests.cs) проверяются отдельным процессом. Выбранные 24 часа для тестовой выдачи не задают коммерческий срок. Реальных списаний, внешних уведомлений и сетевого приёма платежей нет.
+
+**Интерфейс.** В [матрице подписки](../tests/e2e/billing-layout.spec.ts) 14 состояний, семь размеров, две темы и два языка. Всего 392 сочетания с управляемыми ответами и 28 проверок axe для мобильного RU и настольного EN. Вход с клавиатуры, обновление, недоступная сеть, ошибка и восстановление проверены отдельно от живого API. Ограничения автоматической проверки доступности сохраняются.
+
+| Состояние | RU · тёмная | EN · светлая |
+|---|---|---|
+| Free | [390](qa/stage15/billing-free-dark-ru-390.webp) | [1440](qa/stage15/billing-free-light-en-1440.webp) |
+| Проверка доступа | [390](qa/stage15/billing-loading-dark-ru-390.webp) | [1440](qa/stage15/billing-loading-light-en-1440.webp) |
+| Ошибка | [390](qa/stage15/billing-error-dark-ru-390.webp) | [1440](qa/stage15/billing-error-light-en-1440.webp) |
+| Pro | [390](qa/stage15/billing-pro-dark-ru-390.webp) | [1440](qa/stage15/billing-pro-light-en-1440.webp) |
+| Trainer | [390](qa/stage15/billing-trainer-dark-ru-390.webp) | [1440](qa/stage15/billing-trainer-light-en-1440.webp) |
+| Без сети | [390](qa/stage15/billing-offline-dark-ru-390.webp) | [1440](qa/stage15/billing-offline-light-en-1440.webp) |
+| Один период | [390](qa/stage15/billing-single-dark-ru-390.webp) | [1440](qa/stage15/billing-single-light-en-1440.webp) |
+| Даты | [390](qa/stage15/billing-dates-dark-ru-390.webp) | [1440](qa/stage15/billing-dates-light-en-1440.webp) |
+| Сила | [390](qa/stage15/billing-strength-dark-ru-390.webp) | [1440](qa/stage15/billing-strength-light-en-1440.webp) |
+| Мышечные группы | [390](qa/stage15/billing-muscles-dark-ru-390.webp) | [1440](qa/stage15/billing-muscles-light-en-1440.webp) |
+| Программы | [390](qa/stage15/billing-programs-dark-ru-390.webp) | [1440](qa/stage15/billing-programs-light-en-1440.webp) |
+| Обычные недели | [390](qa/stage15/billing-builder-dark-ru-390.webp) | [1440](qa/stage15/billing-builder-light-en-1440.webp) |
+| Клиент | [390](qa/stage15/billing-client-dark-ru-390.webp) | [1440](qa/stage15/billing-client-light-en-1440.webp) |
+| Доступ тренера | [390](qa/stage15/billing-restricted-dark-ru-390.webp) | [1440](qa/stage15/billing-restricted-light-en-1440.webp) |
+
+| Экран | До | После |
+|---|---|---|
+| Профиль | [390](qa/stage15/before-account-profile-dark-ru-390.webp) · [1440](qa/stage15/before-account-profile-light-en-1440.webp) | [390](qa/stage15/account-profile-dark-ru-390.webp) · [1440](qa/stage15/account-profile-light-en-1440.webp) |
+| Программы | [390](qa/stage15/before-programs-list-dark-ru-390.webp) · [1440](qa/stage15/before-programs-list-light-en-1440.webp) | [390](qa/stage15/programs-list-dark-ru-390.webp) · [1440](qa/stage15/programs-list-light-en-1440.webp) |
+| Конструктор | [390](qa/stage15/before-programs-builder-dark-ru-390.webp) · [1440](qa/stage15/before-programs-builder-light-en-1440.webp) | [390](qa/stage15/programs-builder-dark-ru-390.webp) · [1440](qa/stage15/programs-builder-light-en-1440.webp) |
+| Запуск | [390](qa/stage15/before-programs-detail-dark-ru-390.webp) · [1440](qa/stage15/before-programs-detail-light-en-1440.webp) | [390](qa/stage15/programs-detail-dark-ru-390.webp) · [1440](qa/stage15/programs-detail-light-en-1440.webp) |
+| Управление прогрессией | [390](qa/stage15/before-engine-controls-dark-ru-390.webp) · [1440](qa/stage15/before-engine-controls-light-en-1440.webp) | [390](qa/stage15/engine-controls-dark-ru-390.webp) · [1440](qa/stage15/engine-controls-light-en-1440.webp) |
+| Сравнение | [390](qa/stage15/before-analytics-overview-dark-ru-390.webp) · [1440](qa/stage15/before-analytics-overview-light-en-1440.webp) | [390](qa/stage15/analytics-overview-dark-ru-390.webp) · [1440](qa/stage15/analytics-overview-light-en-1440.webp) |
+| Клиенты | [390](qa/stage15/before-coach-clients-dark-ru-390.webp) · [1440](qa/stage15/before-coach-clients-light-en-1440.webp) | [390](qa/stage15/coach-clients-dark-ru-390.webp) · [1440](qa/stage15/coach-clients-light-en-1440.webp) |
+
+**Регрессия.** Прошли строгая проверка TypeScript, сборки Next.js и Storybook, 147/147 тестов полного прогона Playwright, включая 12 эталонов Carbon. Проверены 36 снимков и ссылки в 12 видах галереи. Оболочка содержит 30 ресурсов. Промежуточный снимок Trainer показал, что при входе на экран до окончания проверки мог отображаться предыдущий тариф. Карточка теперь дожидается ответа. После правок прошли TypeScript, 284/284 Vitest, сборка Next.js и 11/11 Playwright для подписки и прогрессии. В дополнительном тесте спортсмен принял 55 кг, перешёл на Free, [отозвал решение](qa/stage15/engine-restricted-dark-ru-390.webp) и вернулся на Pro. Сервер сохранил отказ и обе тренировки. Сохранены 52 снимка до и 115 после, WebP сверены с PNG по пикселям.
+
+**Сервер.** Итоговая сборка Release без предупреждений, восстановление по lock-файлам и проверка форматирования прошли. На enixfit_test с тестовым S3 и ENIX_LIFTOSAUR_EXAMPLE прошли 276/276 xUnit без пропусков. При создании миграции EF CLI 10.0.8 сообщил об отличии версии среды 10.0.16. Применение миграции и генерация клиента прошли. Цены, договоры, реальная оплата и работа за пределами локального стенда остаются открытыми.

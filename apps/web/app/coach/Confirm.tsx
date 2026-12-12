@@ -81,7 +81,7 @@ export function Confirm({
         if (controller.signal.aborted) return;
         const reason =
           e instanceof AccountError ? failureOf(e.status, e.code) : "failed";
-        if (reason === "access") return blocked(reason);
+        if (reason === "access" || reason === "tier") return blocked(reason);
         setFetchError(reason);
       });
     return () => controller.abort();
@@ -130,7 +130,8 @@ export function Confirm({
         e instanceof AccountError
           ? failureOf(e.status, e.code, action)
           : "unconfirmed";
-      if (reason === "access" || reason === "missing") return blocked(reason);
+      if (reason === "access" || reason === "missing" || reason === "tier")
+        return blocked(reason);
       retain(reason === "unconfirmed" || reason === "busy" ? request : null);
       fail(reason);
     } finally {

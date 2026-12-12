@@ -1,4 +1,11 @@
 const ru = {
+  periodization:
+    "Несколько блоков, разгрузка и изменение веса по неделям доступны с Pro.",
+  advancedStrategies:
+    "Процентная стратегия, RIR / RPE, сумма повторений и своё правило доступны с Pro.",
+  simplify:
+    "Для сохранения на Free оставьте один блок, снимите разгрузку и обнулите изменения веса по неделям. Для каждого упражнения выберите ручную, линейную или двойную прогрессию.",
+  plans: "Посмотреть тарифы",
   create: "Новая программа",
   edit: "Редактор программы",
   back: "К программам",
@@ -117,6 +124,13 @@ const ru = {
 };
 
 const en: typeof ru = {
+  periodization:
+    "Multiple blocks, deloads and weekly weight changes are available with Pro.",
+  advancedStrategies:
+    "Percentage, RIR / RPE, total reps and custom rules are available with Pro.",
+  simplify:
+    "To save on Free, keep one block, remove deloads and set weekly weight changes to zero. Choose manual, linear or double progression for each exercise.",
+  plans: "View plans",
   create: "New program",
   edit: "Edit program",
   back: "Back to programs",

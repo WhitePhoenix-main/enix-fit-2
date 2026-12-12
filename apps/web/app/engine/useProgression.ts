@@ -4,12 +4,15 @@ import {
   AccountError,
   changeEngine,
   getEngine,
+  isFeatureRequired,
   type EngineCommand,
   type ProgramView,
 } from "@enix/api-client";
-import { adjustmentText } from "@enix/i18n";
+import { adjustmentText, engineText } from "@enix/i18n";
+import { basicStrategy } from "../programs/tier";
 import type { AccountState } from "../account/session";
 import { acceptedOnly, forNext } from "./adjustments";
+import { proRules, restrictedCard } from "./engineModel";
 
 type Failure = { message: string; retry?: EngineCommand; refresh?: boolean };
 
@@ -25,9 +28,11 @@ export function useProgression(
     recheck,
   } = state;
   const { id, locale } = profile!;
+  const pro = profile!.entitlements?.pro === true;
+  const tierMessage = engineText[locale].featureRequired;
   const t = adjustmentText[locale];
   const client = useQueryClient();
-  const key = ["progression", id, program.revision, program.id] as const;
+  const key = ["progression", id, program.revision, program.id, pro] as const;
   const [writing, wait] = useState(false);
   const [failure, fail] = useState<Failure | null>(null);
   const [visible, toggle] = useState(false);
@@ -43,6 +48,7 @@ export function useProgression(
     refetchOnReconnect: false,
   });
   const current = query.data;
+  const allowed = proRules(pro, current);
   const cached = local?.data.targets;
   const outOfDate = !!(current && cached && cached.revision > current.revision);
   const projected = current && acceptedOnly(current);
@@ -65,6 +71,10 @@ export function useProgression(
     };
   }, [device, current, preparing, offline, enabled, writing]);
   useEffect(() => {
+    if (isFeatureRequired(query.error)) {
+      state.retry();
+      return;
+    }
     if (
       query.error instanceof AccountError &&
       [401, 403, 409].includes(query.error.status)
@@ -89,6 +99,16 @@ export function useProgression(
       current.revision !== command.baseRevision
     )
       return;
+    const card = current.cards.find((c) => c.id === command.cardId);
+    if (
+      (command.action === "evaluate" &&
+        !allowed &&
+        !basicStrategy(command.options?.strategy)) ||
+      (command.action === "accept" && (!card || restrictedCard(card, allowed)))
+    ) {
+      fail({ message: tierMessage, refresh: true });
+      return;
+    }
     lock.current = true;
     wait(true);
     fail(null);
@@ -98,6 +118,11 @@ export function useProgression(
       client.setQueryData(key, updated);
       if (device) mark(!(await device.setTargets(updated)));
     } catch (error) {
+      if (isFeatureRequired(error)) {
+        fail({ message: tierMessage, refresh: true });
+        state.retry();
+        return;
+      }
       const result = error instanceof AccountError ? error : null;
       if (
         result &&
@@ -129,26 +154,29 @@ export function useProgression(
     (!offline && (query.isFetching || (preparing && !storageFailed)));
   const warning =
     failure?.message ??
-    (query.error
-      ? t.unavailable
-      : outOfDate
-        ? t.stale
-        : storageFailed && preparing
-          ? t.cache
-          : null);
+    (isFeatureRequired(query.error)
+      ? tierMessage
+      : query.error
+        ? t.unavailable
+        : outOfDate
+          ? t.stale
+          : storageFailed && preparing
+            ? t.cache
+            : null);
   const accepted = !enabled
     ? []
     : offline
-      ? forNext(program, cached)
+      ? forNext(program, cached, allowed)
       : !current || blocked || query.error || preparing
         ? []
-        : forNext(program, projected);
+        : forNext(program, projected, allowed);
   return {
     accepted,
     waiting,
     visible,
     toggle,
     warning,
+    tierDenied: warning === tierMessage,
     refresh,
     saving: writing,
     needsRefresh: blocked || !!query.error || (storageFailed && preparing),

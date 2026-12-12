@@ -1,4 +1,7 @@
 const ru = {
+  featureRequired:
+    "Для этого действия нужен Pro. Сохранённые программы и расписание остаются доступны.",
+  subscription: "Посмотреть тарифы",
   protectedSlot:
     "В расписании есть начатые, перенесённые или завершённые занятия. Сохраните соответствующие дни или создайте независимую копию программы.",
   title: "Мои программы",
@@ -71,6 +74,9 @@ const ru = {
   noTarget: "Этот подход добавлен в ходе тренировки.",
 };
 const en: typeof ru = {
+  featureRequired:
+    "This action requires Pro. Your saved programs and schedule are still available.",
+  subscription: "View plans",
   protectedSlot:
     "This schedule includes started, rescheduled or completed workouts. Keep their original days or make a separate copy of the program.",
   title: "My programs",

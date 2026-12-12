@@ -49,6 +49,14 @@ public static class CoachingEndpoints
             var room = await coaching.RoomAsync(owner, id, token);
             return room == null ? Results.NotFound() : Results.Ok(room);
         }
+        catch (CoachingFault fault) when (fault.Status == 403)
+        {
+            return Results.Problem(statusCode: fault.Status, extensions: new Dictionary<string, object?>
+            {
+                ["code"] = fault.Code,
+                ["traceId"] = http.TraceIdentifier
+            });
+        }
         catch (CoachingFault fault) when (fault.Status is 404 or 409)
         {
             // Prevent access to a room containing an unavailable assignment.

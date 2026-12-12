@@ -4,13 +4,14 @@ namespace EnixFit.Analytics;
 
 // One authoritative revision per completed session, streamed by StartedAt UTC then Id.
 // The two inclusive date windows are independent and may overlap.
-public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, DateOnly compareFrom, DateOnly compareTo)
+public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, DateOnly? compareFrom,
+    DateOnly? compareTo)
 {
     public const string RuleVersion = "ENIX-STATS-01";
 
     private readonly PeriodTotals current = new(from, to);
-    private readonly PeriodTotals previous = new(compareFrom, compareTo);
-    private readonly StrengthHistory strength = new();
+    private readonly PeriodTotals? previous = compareFrom is { } start && compareTo is { } end ? new(start, end) : null;
+    private readonly StrengthHistory strength = new(compareFrom.HasValue && compareTo.HasValue);
 
     public void Add(WorkoutSession session)
     {
@@ -18,7 +19,7 @@ public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, 
         var local = TimeZoneInfo.ConvertTime(session.StartedAt, TimeZoneInfo.FindSystemTimeZoneById(session.TimeZone));
         var date = DateOnly.FromDateTime(local.DateTime);
         var inCurrent = current.Contains(date);
-        var inPrevious = previous.Contains(date);
+        var inPrevious = previous?.Contains(date) == true;
         var throughCutoff = date <= current.To;
         if (!throughCutoff && !inPrevious) return;
 
@@ -36,7 +37,7 @@ public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, 
                 work += count;
                 warmup += marked.Length - count;
                 if (inCurrent) current.Add(session, snapshot, marked, count);
-                if (inPrevious) previous.Add(session, snapshot, marked, count);
+                if (inPrevious) previous!.Add(session, snapshot, marked, count);
             }
             strength.Add(session, date, snapshot, entry, inCurrent, inPrevious, throughCutoff);
         }
@@ -51,10 +52,10 @@ public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, 
             DurationUnknown = durationUnknown
         };
         if (inCurrent) current.Workouts.Add(activity);
-        if (inPrevious) previous.Workouts.Add(activity);
+        if (inPrevious) previous!.Workouts.Add(activity);
     }
 
-    public AnalyticsReport Finish() => new(owner, RuleVersion, current.Build(), previous.Build(), strength.Build());
+    public AnalyticsReport Finish() => new(owner, RuleVersion, current.Build(), previous?.Build(), strength.Build());
 }
 
 internal sealed class PeriodTotals(DateOnly from, DateOnly to)

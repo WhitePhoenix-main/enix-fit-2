@@ -4,7 +4,7 @@ using EnixFit.Training;
 
 namespace EnixFit.Analytics;
 
-internal sealed class StrengthHistory
+internal sealed class StrengthHistory(bool compare)
 {
     private readonly Dictionary<SeriesKey, Series> series = [];
     private readonly record struct SeriesKey(Guid Id, int Version, string Load, string Unit, string Side, string Gear);
@@ -41,7 +41,7 @@ internal sealed class StrengthHistory
                 mass = set.Weight;
                 reps += count;
             }
-            if (current)
+            if (current && compare)
                 values.Observe(session, entry, mass, reps, points, uniform && points == group.Count());
         }
     }
@@ -51,7 +51,7 @@ internal sealed class StrengthHistory
             .OrderBy(row => row.Key.Id).ThenBy(row => row.Key.Version)
             .ThenBy(row => row.Key.Load, StringComparer.Ordinal).ThenBy(row => row.Key.Unit, StringComparer.Ordinal)
             .ThenBy(row => row.Key.Side, StringComparer.Ordinal).ThenBy(row => row.Key.Gear, StringComparer.Ordinal)
-            .Select(row => row.Value.Build()).ToArray();
+            .Select(row => row.Value.Build(compare)).ToArray();
 
     private readonly record struct RepLoad(decimal? Weight);
 
@@ -103,14 +103,14 @@ internal sealed class StrengthHistory
             return first.Reps > second.Reps && second.Reps > third.Reps ? "decline" : "varied";
         }
 
-        public StrengthSeries Build()
+        public StrengthSeries Build(bool compare)
         {
             var records = new List<BestSet>();
             if (heaviest != null) records.Add(new("weight", heaviest));
             foreach (var best in bestReps.Values.OrderBy(point => point.Weight)) records.Add(new("reps", best));
             if (estimate != null) records.Add(new("estimate", estimate));
             return new(key.Id, key.Version, ru, en, key.Load, key.Unit, key.Side, equipment,
-                [.. Points], [.. Previous], [.. records], Observation());
+                [.. Points], [.. Previous], [.. records], compare ? Observation() : "disabled");
         }
     }
 

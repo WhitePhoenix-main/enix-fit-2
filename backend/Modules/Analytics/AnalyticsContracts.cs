@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace EnixFit.Analytics;
 
 public sealed record AnalyticsReport(Guid UserId, string RuleVersion, ProgressPeriod Current,
-    ProgressPeriod Previous, StrengthSeries[] Series);
+    ProgressPeriod? Previous, StrengthSeries[] Series);
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record ProgressPeriod(DateOnly From, DateOnly To, int Sessions, int Days, long DurationMs,

@@ -37,6 +37,7 @@ const profile: Profile = {
   timeZone: "Asia/Irkutsk",
   unit: "lb",
   onboarded: true,
+  entitlements: { tier: "pro", pro: true, trainer: false, expiresAt: null },
 };
 const exercise = catalog.find((row) => row.media === "bench")!;
 const library: Library = {

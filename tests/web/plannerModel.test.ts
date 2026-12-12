@@ -387,6 +387,7 @@ for (const lang of ["ru", "en"] as const) {
         history: [data.record],
         disabled: true,
         recheck: noop,
+        onRequired: noop,
         onEdit: noop,
         onCancel: noop,
         onRefresh: noop,

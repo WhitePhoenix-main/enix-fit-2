@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
+using EnixFit.Billing;
 using EnixFit.Body;
 using EnixFit.Coaching;
 using EnixFit.Exercises;
@@ -16,7 +17,8 @@ namespace EnixFit.Api;
 public sealed record ArchiveLimit(int Bytes);
 
 internal sealed class AccountData(IExercisesData library, ITrainingArchive training, IProgramsData programs,
-    IProgressionData progression, IBodyData body, ISocialData social, ICoachingData coaching, ArchiveLimit limit)
+    IProgressionData progression, IBodyData body, ISocialData social, ICoachingData coaching, ArchiveLimit limit,
+    BillingData billing, IEntitlements access)
     : IAccountData
 {
     public async Task SetSuspensionAsync(DbTransaction tx, Guid owner, bool suspended, CancellationToken token)
@@ -24,6 +26,7 @@ internal sealed class AccountData(IExercisesData library, ITrainingArchive train
         // Acquire the two existing writer locks in the same order during suspension and restoration.
         await social.SetSuspensionAsync(tx, owner, suspended, token);
         await coaching.SetSuspensionAsync(tx, owner, suspended, token);
+        await billing.SetSuspensionAsync(tx, owner, suspended, token);
     }
 
     public Task QueuePhotosAsync(DbTransaction tx, Guid owner, CancellationToken token) =>
@@ -54,7 +57,8 @@ internal sealed class AccountData(IExercisesData library, ITrainingArchive train
                 Task AddJsonAsync<T>(string name, T data) =>
                     AddAsync(name, stream => JsonSerializer.SerializeAsync(stream, data, JsonSerializerOptions.Web, token));
 
-                await AddJsonAsync("profile.json", profile);
+                await billing.JoinAsync(tx, token);
+                await AddJsonAsync("profile.json", profile with { Entitlements = await access.GetAsync(owner, token) });
                 await AddAsync("library.json", stream => library.WriteAsync(tx, owner, stream, token));
                 var log = await training.ReadAsync(tx, owner, budget.Remaining, token);
                 await AddJsonAsync("training.json", new { log.Sessions });

@@ -421,3 +421,13 @@
     font-size: 12px;
   }
 }
+
+.stats-peak {
+  display: block;
+  font: 780 clamp(27px, 2.65vw, 40px)/1.07 var(--title);
+  color: var(--accent);
+  margin: 12px 0 18px;
+}
+.stats-view[data-comparison="false"] .stats-bin {
+  grid-template-columns: 0.65fr 1.6fr;
+}

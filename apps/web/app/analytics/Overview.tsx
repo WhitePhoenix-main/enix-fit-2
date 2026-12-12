@@ -29,7 +29,7 @@ function Activity({ ctx }: View) {
     data.activity.map((row) => ({ date: row.date, value: row.workSets }));
   const values = {
     current: series(report.current),
-    previous: series(report.previous),
+    previous: report.previous ? series(report.previous) : [],
   };
   return (
     <Panel className="stats-stack">
@@ -42,6 +42,7 @@ function Activity({ ctx }: View) {
           {t.dailyWork} · {t.peak.toLocaleLowerCase(lang)}
         </p>
         <Chart
+          comparison={!!report.previous}
           {...{ lang, values }}
           label={t.workSets}
           title={t.dailyWork}
@@ -52,7 +53,7 @@ function Activity({ ctx }: View) {
               <>
                 <details className="stats-sources" data-analytics-days>
                   <summary>
-                    {t.activeDays} · {report[period].days}
+                    {t.activeDays} · {report[period]?.days}
                   </summary>
                   <table
                     className="stats-table"
@@ -66,7 +67,7 @@ function Activity({ ctx }: View) {
                       </tr>
                     </thead>
                     <tbody>
-                      {report[period].activity.map((a) => (
+                      {report[period]?.activity.map((a) => (
                         <tr key={a.date}>
                           <th scope="row">{day(a.date, lang)}</th>
                           <td>{a.sessions}</td>
@@ -99,6 +100,7 @@ function Summary({ ctx }: View) {
   ] as const;
   const format = (period: Period, key: (typeof fields)[number]) => {
     const data = report[period];
+    if (!data) return null;
     if (!data.sessions && key !== "sessions" && key !== "days") return "—";
     if (key === "durationMs")
       return data.workouts.every((w) => w.durationUnknown)
@@ -115,6 +117,7 @@ function Summary({ ctx }: View) {
         <Timer size={21} />
       </h2>
       <Comparison
+        comparison={!!report.previous}
         lang={lang}
         label={t.summary}
         rows={fields.map((k) => [
@@ -127,7 +130,7 @@ function Summary({ ctx }: View) {
       <p className="stats-sub">
         {t.countNote} {t.recoveryNote}
         {(report.current.workouts.some((w) => w.durationUnknown) ||
-          report.previous.workouts.some((w) => w.durationUnknown)) &&
+          report.previous?.workouts.some((w) => w.durationUnknown)) &&
           " " + t.timeNote}
       </p>
       <Workouts
@@ -135,7 +138,7 @@ function Summary({ ctx }: View) {
         kind="activity"
         ids={{
           current: report.current.workouts.map((w) => w.sessionId),
-          previous: report.previous.workouts.map((w) => w.sessionId),
+          previous: report.previous?.workouts.map((w) => w.sessionId),
         }}
       />
     </Panel>
@@ -147,7 +150,7 @@ function Volume({ ctx }: View) {
     t = analyticsText[lang];
   const groups = compare(
     report.current.volumes,
-    report.previous.volumes,
+    report.previous?.volumes ?? [],
     volumeKey,
   );
   return (
@@ -188,7 +191,11 @@ function Volume({ ctx }: View) {
                     .filter(Boolean)
                     .join(" · ")}
                 </h3>
-                <Comparison {...{ lang, rows }} label={title} />
+                <Comparison
+                  comparison={!!report.previous}
+                  {...{ lang, rows }}
+                  label={title}
+                />
                 <Workouts
                   ctx={ctx}
                   kind="volume"
@@ -218,7 +225,7 @@ function Effort({ ctx }: View) {
       <p className="stats-sub">{t.effortNote}</p>
       {(["rir", "rpe"] as const).map((scale) => {
         const inScale = (period: Period) =>
-          report[period].effort.filter((r) => r.scale === scale);
+          report[period]?.effort.filter((r) => r.scale === scale) ?? [];
         const pairs = compare(inScale("current"), inScale("previous"), (b) =>
           String(b.value),
         ).sort((a, b) => Number(a.key) - Number(b.key));
@@ -233,7 +240,7 @@ function Effort({ ctx }: View) {
               <div>
                 <div className="stats-bin">
                   <span>{t.rating}</span>
-                  {periods.map((k) => (
+                  {periods.slice(0, report.previous ? 2 : 1).map((k) => (
                     <span key={k}>{t[k]}</span>
                   ))}
                 </div>
@@ -249,7 +256,7 @@ function Effort({ ctx }: View) {
                     title={
                       <span className="stats-bin">
                         <b>{number(Number(pair.key), lang)}</b>
-                        {periods.map((k) => (
+                        {periods.slice(0, report.previous ? 2 : 1).map((k) => (
                           <span key={k}>
                             <span className="sr-only">{t[k]} · </span>
                             <b>{number(pair[k]?.count, lang)}</b>
@@ -292,7 +299,7 @@ export function Muscles({ ctx }: View) {
     t = analyticsText[lang];
   const ranked = compare(
     report.current.muscles,
-    report.previous.muscles,
+    report.previous?.muscles ?? [],
     (r) => r.muscle,
   ).sort(
     (a, b) =>
@@ -336,6 +343,7 @@ export function Muscles({ ctx }: View) {
               <Panel key={key} data-analytics-muscle={key}>
                 <h3>{name}</h3>
                 <Comparison
+                  comparison={!!report.previous}
                   lang={lang}
                   label={name}
                   rows={[

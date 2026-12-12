@@ -1,0 +1,129 @@
+.billing,
+.billing-grid,
+.billing-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: var(--gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.billing .account-title,
+.billing-back,
+.billing-current div,
+.report-upgrade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.billing .account-title {
+  justify-content: space-between;
+  margin: 0;
+}
+.billing-back,
+.report-upgrade {
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--accent);
+  font-weight: 740;
+  font-size: 14px;
+}
+.billing-back:hover,
+.report-upgrade:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.billing-back {
+  margin-block: -8px;
+}
+.billing-status p,
+.billing-current div {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+.billing-current div {
+  font-weight: 680;
+  color: var(--accent);
+}
+.account .billing-current h2 {
+  font: 800 clamp(38px, 5vw, 56px)/1.06 var(--title);
+  letter-spacing: -0.04em;
+  margin: 16px 0 10px;
+}
+.billing-current p {
+  color: var(--ink);
+}
+.billing-current .billing-expiry {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+  color: var(--muted);
+}
+.billing-current time {
+  display: block;
+  color: var(--ink);
+  font-weight: 680;
+}
+.billing-table table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 16px;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.billing-table th,
+.billing-table td {
+  padding: 12px 1px;
+  text-align: center;
+  vertical-align: middle;
+}
+.billing-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.billing-table th:first-child {
+  text-align: left;
+  width: 48%;
+  padding-right: 10px;
+}
+.billing-table th:last-child {
+  width: 21%;
+}
+.billing-table tbody th {
+  font-weight: 560;
+}
+.billing-table td svg {
+  margin: auto;
+  display: block;
+  color: var(--accent);
+}
+.billing-table td .lucide-minus {
+  color: var(--muted);
+}
+.billing-table [data-selected="true"] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+@media (min-width: 960px) {
+  .billing-grid {
+    grid-template-columns: minmax(270px, 0.65fr) minmax(0, 1.35fr);
+  }
+}
+@media (max-width: 520px) {
+  .billing-table.panel {
+    padding-inline: 13px;
+  }
+  .billing-table table {
+    font-size: 13px;
+  }
+  .billing-table th:first-child {
+    width: 43%;
+  }
+  .billing-table thead th {
+    font-size: 12px;
+  }
+}

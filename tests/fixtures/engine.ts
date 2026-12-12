@@ -25,6 +25,12 @@ export function example(
     unit,
     timeZone: "Asia/Irkutsk",
     onboarded: true,
+    entitlements: {
+      tier: "trainer",
+      pro: true,
+      trainer: true,
+      expiresAt: null,
+    },
   };
   const base = unit === "kg" ? 50 : 110,
     increase = unit === "kg" ? 2.5 : 5;

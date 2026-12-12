@@ -1,4 +1,5 @@
 using System.Data;
+using EnixFit.Billing;
 using EnixFit.Exercises;
 using EnixFit.Programs;
 using EnixFit.Training;
@@ -8,11 +9,12 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace EnixFit.Progression;
 
 internal sealed class PlannerService(ProgressionStore db, ITrainingEvidence training, IPlanPreview programs,
-    IGymEvidence gyms, IPlanningCatalog catalog, TimeProvider clock) : IPlannerService
+    IGymEvidence gyms, IPlanningCatalog catalog, TimeProvider clock, IEntitlements access) : IPlannerService
 {
     public async Task<PlannerPreview> PreviewAsync(Guid owner, PlannerRequest request, CancellationToken token)
     {
         Validate(request);
+        if (!(await access.GetAsync(owner, token)).Pro) throw new EngineFault(403, "feature_required");
         // All inputs come from one PostgreSQL snapshot. Never acquire writer locks,
         // allocate operation IDs, or create a mode record during a preview.
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);

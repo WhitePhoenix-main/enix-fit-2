@@ -2,7 +2,7 @@ import type { CoachBook, CoachLink, Profile } from "@enix/api-client";
 import { coachText, type Locale } from "@enix/i18n";
 import { Button, Panel } from "@enix/ui";
 import { Bell, UserPlus, UsersRound } from "lucide-react";
-import { numberFor, type Side, type Begin } from "./coachModel";
+import { numberFor, scopedBook, type Side, type Begin } from "./coachModel";
 export function stamp(value: string, profile: Profile) {
   return new Date(value).toLocaleString(profile.locale, {
     dateStyle: "medium",
@@ -33,9 +33,11 @@ export function Identity({
   const t = coachText[locale];
   return (
     <div className="cw-notes">
-      <strong>
-        <bdi>{link.alias}</bdi>
-      </strong>
+      {link.alias && (
+        <strong>
+          <bdi>{link.alias}</bdi>
+        </strong>
+      )}
       <p className="cw-sub">
         {t.alias} · <bdi>{link.myAlias}</bdi>
       </p>
@@ -56,7 +58,7 @@ type Props = {
   locked: boolean;
 };
 export function Book({
-  book,
+  book: raw,
   profile,
   side,
   setSide,
@@ -67,6 +69,9 @@ export function Book({
   const { locale } = profile,
     t = coachText[locale];
   const trainer = side === "trainer";
+  const allowed = profile.entitlements?.trainer === true;
+  const restricted = trainer && !allowed;
+  const book = scopedBook(raw, allowed);
   const { invite } = book;
   const links = book.links.filter((l) => l.asCoach === trainer);
   const notices = book.notices.flatMap((n) => {
@@ -97,8 +102,20 @@ export function Book({
           <Panel className="cw-stack">
             <h2>
               <UserPlus size={19} />
-              {trainer ? t.inviteTitle : t.applyTitle}
+              {restricted
+                ? t.trainerAccess
+                : trainer
+                  ? t.inviteTitle
+                  : t.applyTitle}
             </h2>
+            {restricted && (
+              <>
+                <p>{t.trainerLimit}</p>
+                <a data-tier-trainer href="#subscription" className="cw-link">
+                  {t.subscription} · Trainer
+                </a>
+              </>
+            )}
             {trainer && invite ? (
               <div className="cw-notes" data-coach-active>
                 <strong>
@@ -113,115 +130,135 @@ export function Book({
                 <p className="cw-sub">{t.hiddenCode}</p>
               </div>
             ) : (
-              <p className="cw-sub">{trainer ? t.inviteIntro : t.applyIntro}</p>
+              !restricted && (
+                <p className="cw-sub">
+                  {trainer ? t.inviteIntro : t.applyIntro}
+                </p>
+              )
             )}
-            <div className="cw-actions">
-              {trainer ? (
-                invite ? (
-                  <Button
-                    disabled={locked}
-                    variant="outline"
-                    data-coach-cancel-invite
-                    onClick={() =>
-                      begin({ action: "cancelInvite", id: invite.id })
-                    }
-                  >
-                    {t.actions.cancelInvite}
-                  </Button>
+            {(!restricted || invite) && (
+              <div className="cw-actions">
+                {trainer ? (
+                  invite ? (
+                    <Button
+                      disabled={locked}
+                      variant="outline"
+                      data-coach-cancel-invite
+                      onClick={() =>
+                        begin({ action: "cancelInvite", id: invite.id })
+                      }
+                    >
+                      {t.actions.cancelInvite}
+                    </Button>
+                  ) : (
+                    <Button
+                      disabled={locked}
+                      data-coach-invite
+                      onClick={() => begin({ action: "invite" })}
+                    >
+                      {t.actions.invite}
+                    </Button>
+                  )
                 ) : (
                   <Button
                     disabled={locked}
-                    data-coach-invite
-                    onClick={() => begin({ action: "invite" })}
+                    data-coach-claim
+                    onClick={() => begin({ action: "claim" })}
                   >
-                    {t.actions.invite}
+                    {t.enter}
                   </Button>
-                )
-              ) : (
-                <Button
-                  disabled={locked}
-                  data-coach-claim
-                  onClick={() => begin({ action: "claim" })}
-                >
-                  {t.enter}
-                </Button>
-              )}
-            </div>
-          </Panel>
-          <Panel className="cw-stack">
-            <h2>
-              <UsersRound size={20} />
-              {trainer ? t.clients : t.coaches}
-              <span className="cw-badge">{links.length}</span>
-            </h2>
-            {!links.length && (
-              <p className="cw-sub" data-coach-empty>
-                {trainer ? t.emptyTrainer : t.emptyClient}
-              </p>
+                )}
+              </div>
             )}
-            {links.map((link) => {
-              const { id, status } = link;
-              return (
-                <div
-                  key={id}
-                  className="cw-row cw-stack"
-                  data-coach-link={id}
-                  data-status={status}
-                >
-                  <div className="cw-notes">
-                    <span className="cw-accent">
-                      {status === "active"
-                        ? t.activeLink
-                        : trainer
-                          ? t.request
-                          : t.waiting}
-                    </span>
-                    <Identity {...{ link, locale }} />
-                  </div>
-                  <Scopes {...{ link, locale }} />
-                  <div className="cw-actions">
-                    {status === "active" ? (
-                      <Button
-                        disabled={locked}
-                        variant="outline"
-                        data-coach-open
-                        onClick={() => visit(link)}
-                      >
-                        {t.open}
-                      </Button>
-                    ) : trainer ? (
-                      <>
+          </Panel>
+          {(!restricted || links.length > 0) && (
+            <Panel className="cw-stack">
+              <h2>
+                <UsersRound size={20} />
+                {trainer ? t.clients : t.coaches}
+                <span className="cw-badge">{links.length}</span>
+              </h2>
+              {restricted && <p className="cw-sub">{t.restrictedLinks}</p>}
+              {!links.length && (
+                <p className="cw-sub" data-coach-empty>
+                  {trainer ? t.emptyTrainer : t.emptyClient}
+                </p>
+              )}
+              {links.map((link) => {
+                const { id, status } = link;
+                return (
+                  <div
+                    key={id}
+                    className="cw-row cw-stack"
+                    data-coach-link={id}
+                    data-status={status}
+                  >
+                    <div className="cw-notes">
+                      <span className="cw-accent">
+                        {status === "active"
+                          ? t.activeLink
+                          : trainer
+                            ? t.request
+                            : t.waiting}
+                      </span>
+                      <Identity {...{ link, locale }} />
+                    </div>
+                    {!restricted && <Scopes {...{ link, locale }} />}
+                    <div className="cw-actions">
+                      {restricted && status === "active" ? (
                         <Button
                           disabled={locked}
-                          data-coach-accept
-                          onClick={() => begin({ action: "accept", id })}
+                          data-coach-revoke
+                          variant="outline"
+                          onClick={() => begin({ action: "revoke", id })}
                         >
-                          {t.actions.accept}
+                          {t.actions.revoke}
                         </Button>
+                      ) : status === "active" ? (
                         <Button
                           disabled={locked}
                           variant="outline"
-                          data-coach-decline
-                          onClick={() => begin({ action: "decline", id })}
+                          data-coach-open
+                          onClick={() => visit(link)}
                         >
-                          {t.actions.decline}
+                          {t.open}
                         </Button>
-                      </>
-                    ) : (
-                      <Button
-                        disabled={locked}
-                        variant="outline"
-                        data-coach-withdraw-request
-                        onClick={() => begin({ action: "cancel", id })}
-                      >
-                        {t.actions.cancel}
-                      </Button>
-                    )}
+                      ) : trainer ? (
+                        <>
+                          {!restricted && (
+                            <Button
+                              disabled={locked}
+                              data-coach-accept
+                              onClick={() => begin({ action: "accept", id })}
+                            >
+                              {t.actions.accept}
+                            </Button>
+                          )}
+                          <Button
+                            disabled={locked}
+                            variant="outline"
+                            data-coach-decline
+                            onClick={() => begin({ action: "decline", id })}
+                          >
+                            {t.actions.decline}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          disabled={locked}
+                          variant="outline"
+                          data-coach-withdraw-request
+                          onClick={() => begin({ action: "cancel", id })}
+                        >
+                          {t.actions.cancel}
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </Panel>
+                );
+              })}
+            </Panel>
+          )}
         </div>
         <Panel className="cw-stack">
           <h2>

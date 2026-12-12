@@ -71,4 +71,4 @@ jobs:
           trap 'kill "$api" "$photos"' EXIT
           unset BodyPhotos__AccessKey BodyPhotos__SecretKey
           curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5080/api/health/ready
-          ENIX_LIVE=1 npm run e2e:full
+          ENIX_API_CONFIGURATION=Release ENIX_LIVE=1 npm run e2e:full

@@ -32,7 +32,7 @@ public sealed partial class PostgresTests
     }
 
     [Fact]
-    public async Task AnalyticsContractRequiresFourDatesAndPreservesNullableMeasurements()
+    public async Task AnalyticsContractRequiresCurrentDatesAndPreservesNullableMeasurements()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var app = new ApiFactory(environment: Environments.Development);
@@ -48,7 +48,8 @@ public sealed partial class PostgresTests
         Assert.All(dates, date =>
         {
             Assert.Equal("query", date.GetProperty("in").GetString());
-            Assert.True(date.GetProperty("required").GetBoolean());
+            Assert.Equal(date.GetProperty("name").GetString() is "from" or "to",
+                date.TryGetProperty("required", out var required) && required.GetBoolean());
             Assert.Equal("date", date.GetProperty("schema").GetProperty("format").GetString());
         });
         var models = schema.RootElement.GetProperty("components").GetProperty("schemas");
@@ -80,7 +81,8 @@ public sealed partial class PostgresTests
         {
             foreach (var path in new[]
             {
-                "/api/v1/analytics", "/api/v1/analytics?from=2025-01-01&to=2025-01-01",
+                "/api/v1/analytics", "/api/v1/analytics?from=2025-01-01&to=2025-01-01&compareFrom=2025-01-01",
+                "/api/v1/analytics?from=2025-01-01&to=2025-01-01&compareTo=2025-01-01",
                 Periods("2025-01-02"), Periods(compareTo: "2024-11-30"),
                 Periods("2024-01-01"), Periods(compareFrom: "2023-12-31"),
                 Periods("2025-02-29", "2025-03-02"), Periods("2025-1-1"), Periods("1969-12-31", "1970-01-01"),
@@ -93,13 +95,13 @@ public sealed partial class PostgresTests
                 Assert.True(bad.Headers.CacheControl?.NoStore);
             }
             var leap = await ReportAsync(a, ct, Periods("2024-01-01", "2024-12-31", "2024-01-01", "2024-12-31"));
-            Assert.Equal(leap.Current.From, leap.Previous.From);
+            Assert.Equal(leap.Current.From, leap.Previous!.From);
             Assert.Equal(0, leap.Current.Sessions);
-            Assert.Empty(leap.Previous.Workouts);
+            Assert.Empty(leap.Previous!.Workouts);
             Assert.Empty(leap.Series);
             Assert.Null(leap.Current.Recovery);
             var bounds = await ReportAsync(a, ct, Periods("1970-01-01", "1970-01-01", "9998-12-31", "9998-12-31"));
-            Assert.Equal(new DateOnly(9998, 12, 31), bounds.Previous.To);
+            Assert.Equal(new DateOnly(9998, 12, 31), bounds.Previous!.To);
         });
 
     private static WorkoutEntry AnalyticsEntry(Guid exerciseId, decimal weight) =>
@@ -183,7 +185,7 @@ public sealed partial class PostgresTests
             }, ct);
             var pending = await ReportAsync(a, ct);
             Assert.Empty(pending.Current.Workouts);
-            Assert.Equal(prior.Id, Assert.Single(pending.Previous.Workouts).SessionId);
+            Assert.Equal(prior.Id, Assert.Single(pending.Previous!.Workouts).SessionId);
             var resumed = await ApplyWorkoutAsync(a, Next(paused, "resume") with
             {
                 OccurredAt = instant.AddMinutes(2)
@@ -219,18 +221,18 @@ public sealed partial class PostgresTests
             Assert.Equal(entry.Sets[1].Id, point.SetId);
             Assert.Equal(90m, point.Estimate);
             var windows = await ReportAsync(a, ct, Periods(compareFrom: "2025-01-02", compareTo: "2025-01-02"));
-            Assert.Equal(later.Id, Assert.Single(windows.Previous.Workouts).SessionId);
+            Assert.Equal(later.Id, Assert.Single(windows.Previous!.Workouts).SessionId);
             var records = Assert.Single(windows.Series).Records;
             Assert.Equal(current.Id, Assert.Single(records, r => r.Metric == "weight").Source.SessionId);
             Assert.DoesNotContain(records, r => r.Source.SessionId == later.Id || r.Source.SessionId == bOnly.Id);
             var overlap = await ReportAsync(a, ct, Periods(compareFrom: "2025-01-01", compareTo: "2025-01-01"));
             Assert.Equal(1, overlap.Current.Sessions);
-            Assert.Equal(1, overlap.Previous.Sessions);
+            Assert.Equal(1, overlap.Previous!.Sessions);
             Assert.Equal(current.Id, Assert.Single(Assert.Single(overlap.Series).Previous).SessionId);
             var other = await ReportAsync(b, ct);
             Assert.Equal(bOnly.Id, Assert.Single(other.Current.Workouts).SessionId);
             Assert.Equal(250m, Assert.Single(Assert.Single(other.Series).Points).Weight);
-            Assert.Empty(other.Previous.Activity);
+            Assert.Empty(other.Previous!.Activity);
         });
 
     [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",

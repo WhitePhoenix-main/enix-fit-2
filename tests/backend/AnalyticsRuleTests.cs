@@ -60,7 +60,7 @@ public sealed class AnalyticsRuleTests
         Assert.Equal("ENIX-STATS-01", report.RuleVersion);
         Assert.Equal(Id(500), report.UserId);
         Assert.Empty(report.Series);
-        foreach (var period in new[] { report.Current, report.Previous })
+        foreach (var period in new[] { report.Current, report.Previous! })
         {
             Assert.Equal(0, period.Sessions);
             Assert.Equal(0, period.Days);
@@ -83,10 +83,10 @@ public sealed class AnalyticsRuleTests
         var report = Window(Day, Day.AddDays(1), Day.AddDays(1), Day.AddDays(2),
             Session(-1), Session(0), middle, second, Session(2), Session(3));
         Assert.Equal(3, report.Current.Sessions);
-        Assert.Equal(3, report.Previous.Sessions);
+        Assert.Equal(3, report.Previous!.Sessions);
         Assert.Equal(2, report.Current.Days);
         Assert.Equal(new ActivityDay(Day.AddDays(1), 2, 1170000, 2, 0), report.Current.Activity[1]);
-        Assert.Equal(report.Current.Activity[1], report.Previous.Activity[0]);
+        Assert.Equal(report.Current.Activity[1], report.Previous!.Activity[0]);
         Assert.Equal(2340000, report.Current.DurationMs);
         Assert.Equal(0, report.Current.Workouts[^1].DurationMs);
         Assert.Equal(1200m, Assert.Single(report.Current.Volumes).Work);
@@ -106,8 +106,8 @@ public sealed class AnalyticsRuleTests
             east with { TimeZone = "Asia/Irkutsk", StartedAt = evening, FinishedAt = evening.AddHours(1) },
             west with { TimeZone = "America/New_York", StartedAt = morning, FinishedAt = morning.AddHours(2) });
         Assert.Equal(west.Id, Assert.Single(report.Current.Workouts).SessionId);
-        Assert.Equal(east.Id, Assert.Single(report.Previous.Workouts).SessionId);
-        Assert.Equal(new DateOnly(2028, 2, 29), Assert.Single(report.Previous.Activity).Date);
+        Assert.Equal(east.Id, Assert.Single(report.Previous!.Workouts).SessionId);
+        Assert.Equal(new DateOnly(2028, 2, 29), Assert.Single(report.Previous!.Activity).Date);
         Assert.Equal(7170000, report.Current.DurationMs);
         var series = Assert.Single(report.Series);
         Assert.All(series.Records, record => Assert.Equal(west.Id, record.Source.SessionId));
@@ -296,7 +296,7 @@ public sealed class AnalyticsRuleTests
         Assert.Equal(expected, Assert.Single(report.Series).Observation);
         Assert.Equal(3.5m, report.Current.Recovery);
         Assert.Equal(2, report.Current.RecoveryCount);
-        Assert.Null(report.Previous.Recovery);
+        Assert.Null(report.Previous!.Recovery);
         Assert.Equal(5, report.Series[0].Points[^1].Recovery);
         Assert.Equal("insufficient", Assert.Single(Report(Session(-1), first, last).Series).Observation);
     }

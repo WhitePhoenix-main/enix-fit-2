@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EnixFit.Analytics;
+using EnixFit.Billing;
 using EnixFit.Body;
 using EnixFit.Coaching;
 using EnixFit.Identity;
@@ -64,6 +65,9 @@ internal static class ApiContract
         });
         options.AddSchemaTransformer((schema, context, _) =>
         {
+            if (context.JsonTypeInfo.Type == typeof(Profile)) schema.Required?.Remove("entitlements");
+            if (context.JsonTypeInfo.Type == typeof(Entitlements))
+                AddChoices(schema, "tier", "free", "pro", "trainer");
             if (context.JsonTypeInfo.Type == typeof(Profile) || context.JsonTypeInfo.Type == typeof(UpdateProfile))
             {
                 AddChoices(schema, "locale", "ru", "en");
@@ -78,6 +82,8 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(ActivitySession))
                 schema.Required?.Remove("durationUnknown");
+            if (context.JsonTypeInfo.Type == typeof(EngineCard))
+                schema.Required?.Remove("restricted");
             if (context.JsonTypeInfo.Type == typeof(ImportRequest) || context.JsonTypeInfo.Type == typeof(ImportReport))
                 AddChoices(schema, "unit", "kg", "lb");
             if (context.JsonTypeInfo.Type == typeof(ImportReport))
@@ -127,7 +133,7 @@ internal static class ApiContract
             if (context.JsonTypeInfo.Type == typeof(PlanGoal))
                 AddChoices(schema, "kind", "warmup", "work");
             if (context.JsonTypeInfo.Type == typeof(StrengthSeries))
-                AddChoices(schema, "observation", "insufficient", "changed", "steady", "decline", "varied");
+                AddChoices(schema, "observation", "disabled", "insufficient", "changed", "steady", "decline", "varied");
             if (context.JsonTypeInfo.Type == typeof(EffortBin))
                 AddChoices(schema, "scale", "rir", "rpe");
             if (context.JsonTypeInfo.Type == typeof(BestSet))

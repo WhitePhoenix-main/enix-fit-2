@@ -160,7 +160,7 @@
   border-top: 1px solid var(--line);
   padding-top: var(--space);
 }
-.engine-result[data-engine-status="suggest"] h3 {
+.engine-result[data-engine-status="suggest"]:not([data-engine-restricted]) h3 {
   color: var(--accent);
 }
 .engine-badge {
@@ -171,7 +171,7 @@
   font-weight: 800;
   padding: 5px 11px;
 }
-.engine-result:is(
+.engine-result:not([data-engine-restricted]):is(
     [data-engine-decision="accepted"],
     [data-engine-decision="applied"]
   )
@@ -310,4 +310,15 @@
   .engine-actions .field {
     max-width: 260px;
   }
+}
+.engine-meta .engine-tier-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 680;
+  min-height: 36px;
+}
+.engine-meta .engine-tier-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

@@ -54,6 +54,13 @@
         "resolved": "10.0.4",
         "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
       },
+      "enixfit.billing": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
+        }
+      },
       "enixfit.exercises": {
         "type": "Project",
         "dependencies": {
@@ -64,6 +71,7 @@
       "enixfit.identity": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Billing": "[1.0.0, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
@@ -71,6 +79,7 @@
       "enixfit.programs": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Billing": "[1.0.0, )",
           "EnixFit.Exercises": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"

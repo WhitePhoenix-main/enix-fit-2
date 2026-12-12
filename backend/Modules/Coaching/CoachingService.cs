@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using System.Text.Json;
+using EnixFit.Billing;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Training;
@@ -11,9 +12,14 @@ using static EnixFit.Coaching.CoachingRules;
 namespace EnixFit.Coaching;
 
 internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone, ISharingPrograms transfers,
-    ICoachPlans plans, ICoachWorkouts workouts, TimeProvider clock) : ICoachingService
+    ICoachPlans plans, ICoachWorkouts workouts, TimeProvider clock, IEntitlements access) : ICoachingService
 {
     private DbTransaction Transaction => db.Database.CurrentTransaction!.GetDbTransaction();
+
+    private async Task RequireTrainerAsync(Guid owner, CancellationToken token)
+    {
+        if (!(await access.GetAsync(owner, token)).Trainer) throw new CoachingFault(403, "feature_required");
+    }
 
     private IQueryable<CoachingLink> Links(Guid owner) =>
         db.Links.Where(link => (link.FirstId == owner || link.SecondId == owner) &&
@@ -47,9 +53,16 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
             .Where(i => i.OwnerId == owner && i.Alias != null && i.ExpiresAt > now)
             .Select(i => new CoachInvite(i.Id, i.Alias!, i.ExpiresAt)).SingleOrDefaultAsync(token);
         var links = await Links(owner).AsNoTracking().OrderBy(row => row.Id).ToArrayAsync(token);
-        var notices = await Notices(owner).AsNoTracking().OrderByDescending(n => n.At).ThenBy(n => n.Id)
+        var trainer = (await access.GetAsync(owner, token)).Trainer;
+        var visible = links.Where(l => trainer || l.ClientId == owner).Select(l => l.Id).ToArray();
+        var notices = await Notices(owner).Where(n => visible.Contains(n.LinkId)).AsNoTracking()
+            .OrderByDescending(n => n.At).ThenBy(n => n.Id)
             .Select(n => new CoachNotice(n.Id, n.LinkId, n.Kind, n.At, n.Seen)).ToArrayAsync(token);
-        return new(owner, revision, invite, links.Select(link => link.View(owner)).ToArray(), notices);
+        // Keep only enough of an old trainer relationship to decline or revoke it.
+        var views = links.Select(l => !trainer && owner == l.CoachId
+            ? l.View(owner) with { Alias = "", Feedback = false, Results = false }
+            : l.View(owner)).ToArray();
+        return new(owner, revision, invite, views, notices);
     }
 
     private sealed record ChangeSet(CoachEdit Edit, PlanGoal Previous);
@@ -76,6 +89,7 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
         var link = await Links(owner).AsNoTracking().SingleOrDefaultAsync(l => l.Id == id && l.Accepted, token);
         if (link == null) return null;
+        if (owner == link.CoachId) await RequireTrainerAsync(owner, token);
         var now = clock.GetUtcNow();
         var revision = await RevisionAsync(owner, token);
         var rows = await db.Assignments.AsNoTracking().Where(a => a.LinkId == id)
@@ -114,6 +128,7 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
                 .OrderBy(m => m.At).ThenBy(m => m.Id)
                 .Select(m => new CoachMessage(m.Id, m.WorkoutId, m.ByCoach, m.Text, m.At)).ToArrayAsync(token)
             : [];
+        if (owner == link.CoachId) await RequireTrainerAsync(owner, token);
         await tx.CommitAsync(token);
         return new(owner, revision, link.View(owner), assignments, visible, messages, upcoming,
             proposals.Select(p => Proposal(p, upcoming)).ToArray());

@@ -142,6 +142,7 @@ function Dynamics({ ctx, series }: Selection) {
           {label(metric)} · {t.peak.toLocaleLowerCase(lang)}
         </p>
         <Chart
+          comparison={!!ctx.report.previous}
           {...{ lang, values, unit }}
           label={label(metric)}
           title={t.peak}
@@ -231,6 +232,7 @@ function Observation({ ctx, series }: Selection) {
   const { lang, onSource } = ctx,
     t = analyticsText[lang];
   const recent = recentFacts(series.points);
+  if (series.observation === "disabled") return null;
   return (
     <Panel className="stats-stack" data-analytics-trend={series.observation}>
       <h2>

@@ -1,3 +1,4 @@
+import { testTier } from "./testTier";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
@@ -58,7 +59,7 @@ async function coaching(p: Page) {
   await el(p, "open-coach").click();
   await expect(ui(p, "book")).toBeVisible();
 }
-async function account(p: Page, zone: string) {
+async function account(p: Page, zone: string, trainer = false) {
   await p.goto("/#register");
   await field(p, "email").fill(randomUUID() + "@example.invalid");
   await field(p, "password").fill(randomUUID());
@@ -66,6 +67,7 @@ async function account(p: Page, zone: string) {
   await field(p, "displayName").fill("Личное имя");
   await field(p, "timeZone").selectOption(zone);
   await p.locator('form [type="submit"]').click();
+  if (trainer) await testTier(p, "trainer");
   await coaching(p);
   await expect(ui(p, "empty")).toBeVisible();
   return {
@@ -294,7 +296,7 @@ test("C01–C04 · two clients, explicit single edit, independent offline facts,
   try {
     const b = await one.newPage(),
       c = await two.newPage();
-    const coach = await account(a, "Asia/Irkutsk"),
+    const coach = await account(a, "Asia/Irkutsk", true),
       client = await account(b, "Europe/London"),
       other = await account(c, "UTC");
     const source = await publish(a);
@@ -380,6 +382,11 @@ test("C01–C04 · two clients, explicit single edit, independent offline facts,
     await photo(b, "adjusted", "[data-slot-detail]");
     await el(b, "edit-plan").click();
     await expect(el(b, "builder-save")).toBeDisabled();
+    await expect(el(b, "tier-simplify")).toBeVisible();
+    // The client is on Free. Reset the advanced weekly adjustment in the draft only.
+    await el(b, "builder-delta").fill("0");
+    await expect(el(b, "tier-simplify")).toHaveCount(0);
+    await expect(el(b, "builder-save")).toBeDisabled();
     await el(b, "confirm-coach-reset").check();
     await expect(el(b, "builder-save")).toBeEnabled();
     await el(b, "builder-cancel").click();
@@ -442,6 +449,27 @@ test("C01–C04 · two clients, explicit single edit, independent offline facts,
     await photo(a, "revoked");
     expect((await log(b)).history).toEqual(history);
     expect((await list(b))[0]!.id).toBe(copy.id);
+    expect((await list(c))[0]).toEqual(isolated);
+    // Drop the trainer grant with a room open. The former trainer can still end the link.
+    await coaching(a);
+    await open(a, second);
+    await testTier(a, "free", false);
+    const retired = root + "/links/" + second;
+    expect((await a.request.get(retired, { headers: coach })).status()).toBe(
+      403,
+    );
+    await wake(a);
+    await expect(ui(a, "room")).toHaveCount(0, { timeout: 24000 });
+    await expect(ui(a, "claim")).toBeVisible({ timeout: 24000 });
+    await click(a, 'side="trainer"');
+    await expect(el(a, "tier-trainer")).toBeVisible();
+    await expect(ui(a, "open")).toHaveCount(0);
+    const retained = named(a, "link", second);
+    await expect(retained).not.toContainText("Матвей");
+    await photo(a, "downgraded", "[data-coach-book]");
+    await retained.locator("[data-coach-revoke]").click();
+    await send(a, "revoke");
+    await expect(retained).toHaveCount(0);
     expect((await list(c))[0]).toEqual(isolated);
   } finally {
     await one.close();

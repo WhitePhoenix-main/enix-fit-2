@@ -1,3 +1,4 @@
+using EnixFit.Billing;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -37,7 +38,7 @@ public static class IdentityEndpoints
     }
 
     private static async Task<IResult> RegisterAsync(Credentials input, HttpContext http,
-        UserManager<ApplicationUser> users, BrowserSessions sessions,
+        UserManager<ApplicationUser> users, BrowserSessions sessions, IEntitlements access,
         CredentialThrottle throttle, ILogger<ApplicationUser> audit)
     {
         if (http.User.Identity?.IsAuthenticated == true) return Results.Conflict();
@@ -69,11 +70,11 @@ public static class IdentityEndpoints
 
         await sessions.OpenAsync(http, user);
         audit.LogInformation("Registration succeeded");
-        return Results.Ok(Profile.From(user));
+        return await ProfileAsync(user, access, http.RequestAborted);
     }
 
     private static async Task<IResult> LoginAsync(Credentials input, HttpContext http,
-        UserManager<ApplicationUser> users, IdentityStore db, BrowserSessions sessions,
+        UserManager<ApplicationUser> users, IdentityStore db, BrowserSessions sessions, IEntitlements access,
         CredentialThrottle throttle, ILogger<ApplicationUser> audit)
     {
         if (http.User.Identity?.IsAuthenticated == true) return Results.Conflict();
@@ -99,7 +100,7 @@ public static class IdentityEndpoints
         await sessions.OpenAsync(http, user);
         await tx.CommitAsync(http.RequestAborted);
         audit.LogInformation("Sign-in succeeded");
-        return Results.Ok(Profile.From(user));
+        return await ProfileAsync(user, access, http.RequestAborted);
     }
 
     private static async Task<IResult> LogoutAsync(HttpContext http, BrowserSessions sessions,
@@ -116,13 +117,17 @@ public static class IdentityEndpoints
         return db.Users.Include(user => user.Profile).SingleOrDefaultAsync(user => user.Id == id, http.RequestAborted);
     }
 
-    private static async Task<IResult> GetProfileAsync(HttpContext http, IdentityStore db)
+    private static async Task<IResult> ProfileAsync(ApplicationUser user, IEntitlements access, CancellationToken token) =>
+        Results.Ok(Profile.From(user) with { Entitlements = await access.GetAsync(user.Id, token) });
+
+    private static async Task<IResult> GetProfileAsync(HttpContext http, IdentityStore db, IEntitlements access)
     {
         var user = await CurrentUserAsync(http, db);
-        return user is null ? Results.Unauthorized() : Results.Ok(Profile.From(user));
+        return user is null ? Results.Unauthorized() : await ProfileAsync(user, access, http.RequestAborted);
     }
 
-    private static async Task<IResult> UpdateProfileAsync(UpdateProfile input, HttpContext http, IdentityStore db)
+    private static async Task<IResult> UpdateProfileAsync(UpdateProfile input, HttpContext http, IdentityStore db,
+        IEntitlements access)
     {
         if (!input.IsValid()) return Results.BadRequest();
         var user = await CurrentUserAsync(http, db);
@@ -144,6 +149,6 @@ public static class IdentityEndpoints
         {
             return Results.Conflict();
         }
-        return Results.Ok(Profile.From(user));
+        return await ProfileAsync(user, access, http.RequestAborted);
     }
 }

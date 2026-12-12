@@ -2,6 +2,7 @@
   <Project Path="EnixFit.Api/EnixFit.Api.csproj" />
   <Folder Name="/Modules/">
     <Project Path="Modules/Analytics/EnixFit.Analytics.csproj" />
+    <Project Path="Modules/Billing/EnixFit.Billing.csproj" />
     <Project Path="Modules/Body/EnixFit.Body.csproj" />
     <Project Path="Modules/Coaching/EnixFit.Coaching.csproj" />
     <Project Path="Modules/Exercises/EnixFit.Exercises.csproj" />

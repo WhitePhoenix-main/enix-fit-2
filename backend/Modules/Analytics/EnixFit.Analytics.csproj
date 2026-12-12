@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Billing/EnixFit.Billing.csproj" />
     <ProjectReference Include="../Training/EnixFit.Training.csproj" />
     <ProjectReference Include="../Progression/EnixFit.Progression.csproj" />
   </ItemGroup>

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.Json;
+using EnixFit.Billing;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Coaching;
@@ -10,7 +11,7 @@ public interface ICoachingData
     Task SetSuspensionAsync(DbTransaction tx, Guid owner, bool suspended, CancellationToken token);
 }
 
-internal sealed class CoachingData(CoachingStore db) : ICoachingData
+internal sealed class CoachingData(CoachingStore db, IEntitlements access) : ICoachingData
 {
     private async Task JoinAsync(DbTransaction tx, CancellationToken token)
     {
@@ -40,6 +41,7 @@ internal sealed class CoachingData(CoachingStore db) : ICoachingData
     public async Task WriteAsync(DbTransaction tx, Guid owner, Stream output, CancellationToken token)
     {
         await JoinAsync(tx, token);
+        var trainer = (await access.GetAsync(owner, token)).Trainer;
         var links = db.Links.AsNoTracking().Where(l => (l.FirstId == owner || l.SecondId == owner) &&
             !db.States.Any(s => s.Suspended && (s.OwnerId == l.FirstId || s.OwnerId == l.SecondId)));
         var coaching = new
@@ -49,8 +51,8 @@ internal sealed class CoachingData(CoachingStore db) : ICoachingData
                 AsCoach = l.FirstCoaches == (l.FirstId == owner),
                 MyAlias = l.FirstCoaches == (l.FirstId == owner) ? l.CoachAlias : l.ClientAlias,
                 l.Accepted,
-                l.Results,
-                l.Feedback
+                Results = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)l.Results : null,
+                Feedback = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)l.Feedback : null
             }).AsAsyncEnumerable(),
             Assignments = (from a in db.Assignments.AsNoTracking()
                            join l in links on a.LinkId equals l.Id
@@ -59,7 +61,7 @@ internal sealed class CoachingData(CoachingStore db) : ICoachingData
                            select new
                            {
                                ProgramId = l.FirstCoaches == (l.FirstId == owner) ? (Guid?)a.ProgramId : a.CopyId,
-                               Taken = a.CopyId != null
+                               Taken = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)(a.CopyId != null) : null
                            }).AsAsyncEnumerable(),
             AuthoredMessages = (from m in db.Messages.AsNoTracking()
                                 join l in links on m.LinkId equals l.Id

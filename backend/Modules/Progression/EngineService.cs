@@ -1,12 +1,15 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
+using EnixFit.Billing;
+using EnixFit.Programs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EnixFit.Progression;
 
-internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence, TimeProvider clock) : IEngineService
+internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence, TimeProvider clock,
+    IEntitlements access) : IEngineService
 {
     public async Task<EngineBook> ReadAsync(Guid owner, CancellationToken token)
     {
@@ -28,7 +31,14 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
             .OrderByDescending(c => c.ChangedRevision).ThenBy(c => c.Decision == "expired")
             .ThenByDescending(c => c.Id).ToArrayAsync(token);
         var results = rows.Select(row => row.Read()).ToArray();
-        var pending = results.Where(card => card.Decision is "open" or "accepted").ToArray();
+        // Keep the original decision visible and revocable after a downgrade.
+        // This response-only marker is never persisted in the card snapshot.
+        static bool Pending(EngineCard card) => !card.Restricted && card.Decision is "open" or "accepted";
+        static bool NeedsPro(EngineCard card) => Pending(card) && ProgramRules.RequiresPro(card.Options.Strategy);
+        if (results.Any(NeedsPro) && !(await access.GetAsync(state.OwnerId, token)).Pro)
+            for (var index = 0; index < results.Length; index++)
+                if (NeedsPro(results[index])) results[index] = results[index] with { Restricted = true };
+        var pending = results.Where(Pending).ToArray();
         if (pending.Length != 0)
         {
             var context = await evidence.ReadAsync(state.OwnerId,
@@ -37,7 +47,7 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
             for (var index = 0; index < results.Length; index++)
             {
                 var card = results[index];
-                if (card.Decision is "open" or "accepted" && !context.Current(state.Mode, card, rows[index].GymRevision))
+                if (Pending(card) && !context.Current(state.Mode, card, rows[index].GymRevision))
                     results[index] = card with { Decision = "expired" };
             }
         }
@@ -102,6 +112,8 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
 
     private async Task EvaluateAsync(EngineState state, EngineCommand command, CancellationToken token)
     {
+        if (ProgramRules.RequiresPro(command.Options!.Strategy) && !(await access.GetAsync(state.OwnerId, token)).Pro)
+            throw new EngineFault(403, "feature_required");
         var reference = command.Reference!;
         var item = command.ItemId!.Value;
         var context = await evidence.ReadAsync(state.OwnerId, [reference.ProgramId], [command.GymId], true, token);
@@ -131,6 +143,13 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
         var card = row.Read();
         if (card.Decision != "open" && !(command.Action == "reject" && card.Decision == "accepted"))
             throw new EngineFault(409, "decision_changed");
+        if (ProgramRules.RequiresPro(card.Options.Strategy) && !(await access.GetAsync(state.OwnerId, token)).Pro)
+        {
+            if (command.Action == "accept") throw new EngineFault(403, "feature_required");
+            row.Decision = "rejected";
+            row.ChangedRevision = state.Revision;
+            return;
+        }
         var context = await evidence.ReadAsync(state.OwnerId, [row.ProgramId], [card.GymId], true, token);
         if (!context.Current(state.Mode, card, row.GymRevision)) throw new EngineFault(409, "adjustment_changed");
         if (command.Action == "accept")

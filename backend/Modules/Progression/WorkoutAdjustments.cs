@@ -1,11 +1,13 @@
 using System.Data.Common;
+using EnixFit.Billing;
 using EnixFit.Programs;
 using EnixFit.Training;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Progression;
 
-internal sealed class WorkoutAdjustments(ProgressionStore db, EngineEvidence evidence) : IWorkoutAdjustments
+internal sealed class WorkoutAdjustments(ProgressionStore db, EngineEvidence evidence,
+    IEntitlements access) : IWorkoutAdjustments
 {
     public async Task<AppliedTarget[]?> ApplyAsync(DbTransaction transaction, Guid owner, Guid sessionId,
         PlanSnapshot plan, string unit, Guid[] cardIds, CancellationToken token)
@@ -24,6 +26,10 @@ internal sealed class WorkoutAdjustments(ProgressionStore db, EngineEvidence evi
         {
             if (state.Mode != "adaptive") return null;
             var cards = selected.ToDictionary(row => row.ItemId, row => row.Read());
+            // Stale offline starts follow the normal adjustment_changed recovery
+            // path. The transaction rolls back without consuming the plan slot.
+            if (cards.Values.Any(card => ProgramRules.RequiresPro(card.Options.Strategy)) &&
+                !(await access.GetAsync(owner, token)).Pro) return null;
             var context = await evidence.AtStartAsync(transaction, owner, plan, unit,
                 cards.Values.Select(c => c.GymId).ToArray(), token);
             foreach (var row in selected)

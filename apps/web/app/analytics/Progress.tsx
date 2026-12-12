@@ -10,8 +10,13 @@ import {
   RefreshCw,
   Ruler,
 } from "lucide-react";
-import { AccountError, getAnalytics, type Profile } from "@enix/api-client";
-import { libraryText, reportText } from "@enix/i18n";
+import {
+  AccountError,
+  isFeatureRequired,
+  getAnalytics,
+  type Profile,
+} from "@enix/api-client";
+import { billingText, libraryText, reportText } from "@enix/i18n";
 import { Button, Field, Notice, Panel, Sheet } from "@enix/ui";
 import type { AccountState } from "../account/session";
 import {
@@ -37,7 +42,7 @@ function Filter({
   const [value, set] = useState(initial);
   const { locale, theme } = profile;
   const t = reportText[locale],
-    info = rangeState(value);
+    info = rangeState(value, !!profile.entitlements?.pro);
   const control = (key: keyof Ranges, label: string) => (
     <Field
       name={key}
@@ -73,13 +78,15 @@ function Filter({
             {control("to", t.to)}
           </div>
         </fieldset>
-        <fieldset>
-          <legend>{t.compare}</legend>
-          <div>
-            {control("compareFrom", t.from)}
-            {control("compareTo", t.to)}
-          </div>
-        </fieldset>
+        {profile.entitlements?.pro && (
+          <fieldset>
+            <legend>{t.compare}</legend>
+            <div>
+              {control("compareFrom", t.from)}
+              {control("compareTo", t.to)}
+            </div>
+          </fieldset>
+        )}
         {!info.valid ? (
           <Notice kind="error">{t.rangeError}</Notice>
         ) : (
@@ -130,7 +137,10 @@ export function Progress({
     };
   }, [timeZone]);
   const dates = custom ?? preset(today, length);
-  const info = rangeState(dates);
+  const comparison = !!profile!.entitlements?.pro;
+  const params = comparison ? dates : { from: dates.from, to: dates.to };
+  const info = rangeState(dates, comparison);
+  const refreshProfile = state.refreshProfile;
   const pending = !!(
     local?.data.queue.length ||
     local?.issue ||
@@ -138,8 +148,8 @@ export function Progress({
   );
   const online = !offline && !pending && !state.localOnly;
   const query = useQuery({
-    queryKey: ["analytics", id, dates],
-    queryFn: ({ signal }) => getAnalytics(id, dates, signal),
+    queryKey: ["analytics", id, params],
+    queryFn: ({ signal }) => getAnalytics(id, params, signal),
     enabled: online,
     retry: false,
     gcTime: 0,
@@ -149,12 +159,16 @@ export function Progress({
   });
   const report = query.data;
   useEffect(() => {
+    if (isFeatureRequired(query.error)) {
+      void refreshProfile();
+      return;
+    }
     if (
       query.error instanceof AccountError &&
       [401, 403, 409].includes(query.error.status)
     )
       recheck();
-  }, [query.error, recheck]);
+  }, [query.error, recheck, refreshProfile]);
   function refresh() {
     open(null);
     void query.refetch();
@@ -213,12 +227,23 @@ export function Progress({
             <span>{t.period}</span>
             <b data-current-range>{datePair(locale, dates.from, dates.to)}</b>
           </div>
-          <div>
-            <span>{t.compare}</span>
-            <b data-compare-range>
-              {datePair(locale, dates.compareFrom, dates.compareTo)}
-            </b>
-          </div>
+          {comparison ? (
+            <div>
+              <span>{t.compare}</span>
+              <b data-compare-range>
+                {datePair(locale, dates.compareFrom, dates.compareTo)}
+              </b>
+            </div>
+          ) : (
+            <a
+              className="report-upgrade"
+              href="#subscription"
+              data-tier-comparison
+            >
+              {billingText[locale].compare}
+              <ArrowRight size={16} />
+            </a>
+          )}
         </div>
         {(info.overlap || info.different) && (
           <p className="report-note">
@@ -232,17 +257,19 @@ export function Progress({
         <Notice kind="offline">{pending ? t.pending : t.offline}</Notice>
       ) : query.error ? (
         <Notice kind="error">
-          {t.failed}
+          {isFeatureRequired(query.error)
+            ? billingText[locale].changed
+            : t.failed}
           <Button data-retry-report onClick={refresh}>
             {t.retry}
           </Button>
         </Notice>
       ) : !report ? (
         <Notice kind="loading">{t.loading}</Notice>
-      ) : !report.current.sessions && !report.previous.sessions ? (
+      ) : !report.current.sessions && !report.previous?.sessions ? (
         <Panel className="empty-section" data-report-empty>
           <ChartNoAxesCombined size={34} aria-hidden="true" />
-          <h2>{t.empty}</h2>
+          <h2>{comparison ? t.empty : billingText[locale].empty}</h2>
           <p>{t.hint}</p>
           <a href="#workout" className="btn primary">
             {t.start}

@@ -12,8 +12,13 @@ import { sourceFacts } from "./engineModel";
 type Language = Profile["locale"];
 type Unit = EngineCard["unit"];
 
-export function decisionText(card: EngineCard, locale: Language) {
+export function decisionText(
+  card: EngineCard,
+  locale: Language,
+  restricted: boolean,
+) {
   const t = engineText[locale];
+  if (restricted) return t.paused;
   if (card.result.status !== "suggest") {
     if (card.decision === "open") return t.review;
     if (card.decision === "rejected") return t.closed;
@@ -198,7 +203,13 @@ function Evidence({ card, profile, library }: Props) {
   );
 }
 
-export function Evaluation({ card, profile, library, children }: Props) {
+export function Evaluation({
+  card,
+  profile,
+  library,
+  children,
+  restricted,
+}: Props & { restricted: boolean }) {
   const { locale } = profile;
   const t = engineText[locale];
   const { result, decision, unit, acceptedWeight } = card;
@@ -215,11 +226,23 @@ export function Evaluation({ card, profile, library, children }: Props) {
       data-engine-status={result.status}
       data-engine-reason={result.reason}
       data-engine-decision={decision}
+      data-engine-restricted={restricted ? "" : undefined}
     >
       <div className="engine-row">
-        <h3>{t.status[result.status]}</h3>
-        <span className="engine-badge">{decisionText(card, locale)}</span>
+        <h3>{restricted ? t.previous : t.status[result.status]}</h3>
+        <span className="engine-badge">
+          {decisionText(card, locale, restricted)}
+        </span>
       </div>
+      {restricted && (
+        <p className="engine-plan">
+          {decision === "accepted"
+            ? t.pausedApproval
+            : result.status === "suggest"
+              ? t.pausedOffer
+              : t.pausedReview}
+        </p>
+      )}
       <div>
         <strong>{locale === "ru" ? card.nameRu : card.nameEn}</strong>
         <p className="engine-meta">
@@ -253,12 +276,19 @@ export function Evaluation({ card, profile, library, children }: Props) {
                         {mass(result.proposedWeight, unit, locale)} ×{" "}
                         {result.proposedReps[i]}
                       </b>
-                      {selected && (
-                        <strong data-engine-accepted>
-                          {t.accepted} · {mass(acceptedWeight, unit, locale)} ×{" "}
-                          {result.proposedReps[i]}
-                        </strong>
-                      )}
+                      {selected &&
+                        (restricted ? (
+                          <small data-engine-prior-weight>
+                            {t.previouslySelected} ·{" "}
+                            {mass(acceptedWeight, unit, locale)} ×{" "}
+                            {result.proposedReps[i]}
+                          </small>
+                        ) : (
+                          <strong data-engine-accepted>
+                            {t.accepted} · {mass(acceptedWeight, unit, locale)}{" "}
+                            × {result.proposedReps[i]}
+                          </strong>
+                        ))}
                     </div>
                   )}
               </li>

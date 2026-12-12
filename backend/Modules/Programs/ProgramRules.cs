@@ -4,6 +4,14 @@ namespace EnixFit.Programs;
 
 public static class ProgramRules
 {
+    public static bool RequiresPro(string strategy) => strategy is not ("manual" or "linear" or "double");
+
+    // Apply after shape validation, only when authoring a new plan or version.
+    internal static bool RequiresPro(ProgramPlan plan) =>
+        plan.Blocks.Length != 1 ||
+        plan.Blocks[0].Weeks.Any(week => week.Deload || week.WeightDeltaPct != 0) ||
+        plan.Blocks[0].Days.Any(day => day.Items.Any(item => RequiresPro(item.Strategy)));
+
     private static bool ValidName(string name) =>
         !string.IsNullOrWhiteSpace(name) && name.Length <= 64 && !name.Any(char.IsControl);
 

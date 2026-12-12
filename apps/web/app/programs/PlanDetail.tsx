@@ -512,15 +512,25 @@ export function PlanDetail(props: Props) {
             {fixed && " · " + plan.timeZone}
           </p>
         </div>
-        <Button
-          data-optimize-program
-          variant="outline"
-          disabled={disabled}
-          onClick={props.onOptimize}
-        >
-          <SlidersHorizontal size={17} aria-hidden />
-          {programText[locale].optimize}
-        </Button>
+        {profile.entitlements?.pro ? (
+          <Button
+            data-optimize-program
+            variant="outline"
+            disabled={disabled}
+            onClick={props.onOptimize}
+          >
+            <SlidersHorizontal size={17} aria-hidden />
+            {programText[locale].optimize}
+          </Button>
+        ) : (
+          <a
+            data-tier-optimize
+            className="btn outlined program-tier"
+            href="#subscription"
+          >
+            {programText[locale].optimize} · Pro
+          </a>
+        )}
       </header>
       {hasCoachEdits(program) && (
         <p data-coach-template className="schedule-exceptions">
@@ -690,7 +700,9 @@ export function PlanDetail(props: Props) {
               <>
                 {advice.warning && (!advice.visible || advice.retry) && (
                   <Notice kind="error">
-                    {advice.warning}
+                    <span data-tier-denied={advice.tierDenied ? "" : undefined}>
+                      {advice.warning}
+                    </span>
                     {advice.retry && (
                       <Button
                         disabled={busy}

@@ -1,4 +1,5 @@
 using System.Net;
+using EnixFit.Billing;
 using EnixFit.Body;
 using EnixFit.Coaching;
 using EnixFit.Exercises;
@@ -41,6 +42,9 @@ public sealed partial class PostgresTests
 
         await app.Services.MigrateIdentityAsync(token);
         await app.Services.MigrateIdentityAsync(token);
+        await app.Services.MigrateBillingAsync(token);
+        await app.Services.MigrateBillingAsync(token);
+        Assert.Empty(await scope.ServiceProvider.GetRequiredService<BillingStore>().Database.GetPendingMigrationsAsync(token));
         var exercises = scope.ServiceProvider.GetRequiredService<ExerciseStore>();
         if ((await exercises.Database.GetPendingMigrationsAsync(token)).Any())
         {

@@ -35,7 +35,11 @@ public sealed record RuleOptions(
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record EngineCard(Guid Id, PlanReference Reference, Guid ItemId, Guid ExerciseId,
     string NameRu, string NameEn, string Unit, Guid? GymId, RuleOptions Options, DateTimeOffset CreatedAt,
-    EngineResult Result, string Decision, decimal? AcceptedWeight, Guid? SessionId);
+    EngineResult Result, string Decision, decimal? AcceptedWeight, Guid? SessionId)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Restricted { get; init; }
+}
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record EngineResult(string RuleVersion, string Status, string Reason,

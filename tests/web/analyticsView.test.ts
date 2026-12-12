@@ -165,7 +165,7 @@ function context(lang: "en" | "ru", data = report) {
       report: data,
       index: {
         current: sourceIndex(data.current.workouts),
-        previous: sourceIndex(data.previous.workouts),
+        previous: sourceIndex(data.previous!.workouts),
       },
     },
   };

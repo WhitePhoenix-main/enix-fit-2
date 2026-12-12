@@ -44,6 +44,13 @@
           "Npgsql": "10.0.4"
         }
       },
+      "enixfit.billing": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
+        }
+      },
       "enixfit.exercises": {
         "type": "Project",
         "dependencies": {
@@ -54,6 +61,7 @@
       "enixfit.programs": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Billing": "[1.0.0, )",
           "EnixFit.Exercises": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
@@ -62,6 +70,7 @@
       "enixfit.progression": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Billing": "[1.0.0, )",
           "EnixFit.Exercises": "[1.0.0, )",
           "EnixFit.Programs": "[1.0.0, )",
           "EnixFit.Training": "[1.0.0, )",

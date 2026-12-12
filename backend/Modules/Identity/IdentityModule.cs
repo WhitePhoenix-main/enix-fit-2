@@ -1,3 +1,4 @@
+using EnixFit.Billing;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -35,6 +36,7 @@ public static class IdentityModule
 
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);
         services.AddScoped<BrowserSessions>();
+        services.AddScoped<ISimulationAccounts, SimulationAccounts>();
         services.AddSingleton<ExportGate>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<AccountPurge>();

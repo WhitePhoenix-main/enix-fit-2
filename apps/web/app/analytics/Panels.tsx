@@ -42,12 +42,14 @@ export type CompareRow = [
 ];
 
 export function Comparison({
+  comparison,
   label,
   rows,
   lang,
 }: {
   label: string;
   rows: CompareRow[];
+  comparison: boolean;
   lang: Locale;
 }) {
   const t = analyticsText[lang];
@@ -58,7 +60,7 @@ export function Comparison({
           <th scope="col">
             <span className="sr-only">{t.metric}</span>
           </th>
-          {periods.map((k) => (
+          {periods.slice(0, comparison ? 2 : 1).map((k) => (
             <th scope="col" key={k}>
               {t[k]}
             </th>
@@ -70,7 +72,7 @@ export function Comparison({
           <tr key={name} data-analytics-stat={key}>
             <th scope="row">{name}</th>
             <td>{a}</td>
-            <td>{b}</td>
+            {comparison && <td>{b}</td>}
           </tr>
         ))}
       </tbody>
@@ -79,6 +81,7 @@ export function Comparison({
 }
 
 export function Chart({
+  comparison,
   lang,
   label,
   title,
@@ -90,32 +93,40 @@ export function Chart({
   lang: Locale;
   label: string;
   title: string;
+  comparison: boolean;
   values: Record<Period, Sample[]>;
   unit?: string;
   missing: string;
   children: (period: Period) => ReactNode;
 }) {
-  const [period, pick] = useState<Period>("current");
+  const [selected, pick] = useState<Period>("current");
+  const period = comparison ? selected : "current";
   const t = analyticsText[lang],
     data = values[period];
   const scale = chartScale(values);
   const tick = { fontSize: 11.5, fill: "var(--muted)" };
   return (
     <>
-      <div className="stats-periods" role="group" aria-label={title}>
-        {periods.map((k) => (
-          <button
-            type="button"
-            key={k}
-            aria-pressed={k === period}
-            data-analytics-period={k}
-            onClick={() => pick(k)}
-          >
-            {t[k]}
-            <b>{amount(scale[k], unit, lang)}</b>
-          </button>
-        ))}
-      </div>
+      {comparison ? (
+        <div className="stats-periods" role="group" aria-label={title}>
+          {periods.map((k) => (
+            <button
+              type="button"
+              key={k}
+              aria-pressed={k === period}
+              data-analytics-period={k}
+              onClick={() => pick(k)}
+            >
+              {t[k]}
+              <b>{amount(scale[k], unit, lang)}</b>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <strong className="stats-peak">
+          {amount(scale.current, unit, lang)}
+        </strong>
+      )}
       {data.length ? (
         <div
           className="stats-plot"

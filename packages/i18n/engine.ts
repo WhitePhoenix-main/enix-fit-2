@@ -1,4 +1,9 @@
 const ru = {
+  basicRules: "На Free доступны ручная, линейная и двойная прогрессия.",
+  proRules: "Остальные стратегии в Pro",
+  chooseBasic: "Для нового расчёта выберите доступную стратегию.",
+  featureRequired:
+    "Для этого действия нужен Pro. Обновите результаты или начните тренировку по исходному плану.",
   title: "Enix Engine",
   loading: "Загружаем расчёты…",
   refresh: "Обновить",
@@ -15,6 +20,14 @@ const ru = {
   evaluate: "Рассчитать",
   recalculate: "Рассчитать заново",
   previous: "Предыдущий расчёт",
+  paused: "Приостановлено",
+  previouslySelected: "Прежний выбор",
+  pausedApproval:
+    "Вы приняли это изменение раньше. Сейчас оно не применяется. Если доступ к Pro вернётся, изменение может снова стать доступным. Чтобы снять его окончательно, отмените принятие.",
+  pausedOffer:
+    "Для принятия нужен Pro. Сейчас предложение можно отклонить или начать тренировку по исходному плану.",
+  pausedReview:
+    "Для этой стратегии нужен Pro. Сохранённый расчёт можно просмотреть и закрыть.",
   changed:
     "Зал или параметры в форме отличаются. Чтобы принять это предложение, верните прежние настройки. Для новых параметров рассчитайте заново.",
   changedResult:
@@ -150,6 +163,11 @@ const ru = {
 };
 
 const en: typeof ru = {
+  basicRules: "Free includes manual, linear and double progression.",
+  proRules: "More strategies with Pro",
+  chooseBasic: "Choose an available strategy for a new calculation.",
+  featureRequired:
+    "This action requires Pro. Refresh the results or start with your original plan.",
   title: "Enix Engine",
   loading: "Loading evaluations…",
   refresh: "Refresh",
@@ -166,6 +184,14 @@ const en: typeof ru = {
   evaluate: "Evaluate",
   recalculate: "Evaluate again",
   previous: "Previous evaluation",
+  paused: "Paused",
+  previouslySelected: "Previous choice",
+  pausedApproval:
+    "Your earlier approval is on hold. This change cannot be used now, but may become available again with Pro. Withdraw approval to cancel it permanently.",
+  pausedOffer:
+    "Accepting this suggestion requires Pro. You can dismiss it or start with your original plan.",
+  pausedReview:
+    "This strategy requires Pro. You can review and close the saved result.",
   changed:
     "The gym or rule settings differ. Restore the original settings to accept this suggestion, or evaluate again with the new settings.",
   changedResult:

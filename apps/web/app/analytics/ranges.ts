@@ -19,8 +19,10 @@ export function preset(today: string, length: number): Ranges {
     compareTo: shift(today, -length),
   };
 }
-export function rangeState(range: Ranges) {
-  const { from, to, compareFrom, compareTo } = range;
+export function rangeState(range: Ranges, comparison = true) {
+  const { from, to } = range;
+  const compareFrom = comparison ? range.compareFrom : from;
+  const compareTo = comparison ? range.compareTo : to;
   const valid = [from, to, compareFrom, compareTo].every(
     (date) =>
       /^\d{4}-\d{2}-\d{2}$/.test(date) &&
@@ -33,7 +35,7 @@ export function rangeState(range: Ranges) {
     b = Date.parse(compareTo) - Date.parse(compareFrom);
   return {
     valid: valid && a >= 0 && a < 366 * dayMs && b >= 0 && b < 366 * dayMs,
-    overlap: from <= compareTo && compareFrom <= to,
+    overlap: comparison && from <= compareTo && compareFrom <= to,
     different: a !== b,
   };
 }

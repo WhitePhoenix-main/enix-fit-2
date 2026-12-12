@@ -21,6 +21,7 @@ import { Button, Field, Notice, Sheet } from "@enix/ui";
 import type { AccountState } from "../account/session";
 import {
   allowedRoom,
+  scopedBook,
   authorize,
   once,
   failureOf,
@@ -107,6 +108,10 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
   const [focusWorkout, focus] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
   const writing = useRef(false);
+  const trainer = profile.entitlements?.trainer === true;
+  useEffect(() => {
+    if (failed === "tier") state.retry();
+  }, [failed]);
   const blocked = useCallback(
     (reason: Failure) => {
       current.current?.abort();
@@ -136,11 +141,13 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
         focus(null);
       }
       async function read(retry: boolean) {
-        const [book, result] = await Promise.all([
+        const [raw, result] = await Promise.all([
           getCoaching(id, signal),
           linkId ? getCoachRoom(id, linkId, signal) : null,
         ]);
         if (signal.aborted) return;
+        if (result?.link.asCoach && !trainer) return blocked("tier");
+        const book = scopedBook(raw, trainer);
         const reason = authorize(id, linkId, book, result);
         if (reason === "stale" && retry) return await read(false);
         if (reason) return blocked(reason);
@@ -170,7 +177,7 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
           if (current.current === controller) current.current = null;
         });
     },
-    [id, linkId, blocked],
+    [id, linkId, blocked, trainer],
   );
   useEffect(() => {
     reload();
@@ -217,7 +224,7 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
       if (request.action === "comment") focus(request.workoutId);
       return;
     }
-    setSnapshot({ book, room: null });
+    setSnapshot({ book: scopedBook(book, trainer), room: null });
     const secret = once(request, book);
     reveal(secret);
     notify(request.action === "invite" && !secret ? t.lost : t.updated);
@@ -230,9 +237,17 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
         refresh={snapshot && !sheet && !secret ? () => reload() : undefined}
       />
       {failed ? (
-        <div data-coach-error>
+        <div
+          data-coach-error
+          data-tier-denied={failed === "tier" ? "" : undefined}
+        >
           <Notice kind="error">
             {failed === "missing" && !linkId ? t.unavailable : t.errors[failed]}
+            {failed === "tier" && (
+              <a href="#subscription" className="cw-link">
+                {t.subscription}
+              </a>
+            )}
             <Button variant="outline" data-coach-retry onClick={() => reload()}>
               {t.retry}
             </Button>
@@ -299,7 +314,9 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
   );
 }
 function Workspace({ state, profile }: Props) {
-  const [side, setSide] = useState<Side>("trainer");
+  const [side, setSide] = useState<Side>(
+    profile.entitlements?.trainer ? "trainer" : "client",
+  );
   const [linkId, select] = useState<string | null>(null);
   function visit(link: CoachLink | null) {
     if (link) setSide(link.asCoach ? "trainer" : "client");
@@ -328,6 +345,10 @@ function Workspace({ state, profile }: Props) {
 }
 export function Coach({ state }: { state: AccountState }) {
   return state.profile ? (
-    <Workspace key={state.profile.id} profile={state.profile} state={state} />
+    <Workspace
+      key={state.profile.id + "/" + !!state.profile.entitlements?.trainer}
+      profile={state.profile}
+      state={state}
+    />
   ) : null;
 }

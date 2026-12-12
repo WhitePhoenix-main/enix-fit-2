@@ -8,6 +8,7 @@ import {
   Users,
   ClipboardList,
   FolderSync,
+  BadgeCheck,
   LogOut,
   Sun,
   Moon,
@@ -17,6 +18,8 @@ import {
 import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
 import { deletionText } from "@enix/i18n";
+import { Subscription } from "../billing/Subscription";
+import { billingText } from "@enix/i18n";
 import { DataPage, PendingDeletion } from "./DataPage";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
@@ -253,6 +256,17 @@ export function Preferences({ state }: { state: AccountState }) {
             <ArrowRight size={17} />
           </a>
         )}
+        {!setup && (
+          <a
+            className="btn outlined social-entry"
+            href="#subscription"
+            data-open-subscription
+          >
+            <BadgeCheck size={18} />
+            {billingText[prefs.locale].title}
+            <ArrowRight size={17} />
+          </a>
+        )}
       </aside>
       <Panel className="preferences">
         <form
@@ -398,6 +412,8 @@ export function Account() {
               <SyncStatus state={state} />
               {screen === "profile" ? (
                 <Preferences state={state} key={profile.id} />
+              ) : screen === "subscription" ? (
+                <Subscription key={profile.id} state={state} />
               ) : screen === "data" ? (
                 <DataPage key={profile.id} state={state} />
               ) : screen === "coach" ? (

@@ -12,6 +12,7 @@ import {
 import { Button, Notice, Panel } from "@enix/ui";
 import {
   AccountError,
+  isFeatureRequired,
   type AppliedTarget,
   changeProgram,
   getLibrary,
@@ -29,6 +30,7 @@ import {
   type SessionSource,
 } from "../training/SessionEvidence";
 import { Builder } from "./Builder";
+import { needsPro } from "./tier";
 import { PlanDetail } from "./PlanDetail";
 import { Planner } from "../planner/Planner";
 import { asOf, hasCoachEdits, planSnapshot } from "./schedule";
@@ -116,6 +118,7 @@ function ProgramCard({
 }
 function Book({
   book,
+  pro,
   locale,
   date,
   open,
@@ -124,6 +127,7 @@ function Book({
   blocked,
 }: {
   book: ProgramBook;
+  pro: boolean;
   locale: Locale;
   date: string;
   open: (id: string) => void;
@@ -143,16 +147,26 @@ function Book({
         <Plus size={19} aria-hidden />
         {t.new}
       </Button>
-      <Button
-        variant="outline"
-        disabled={blocked}
-        data-generate-program
-        title={t.customize}
-        onClick={generate}
-      >
-        <SlidersHorizontal size={17} aria-hidden />
-        {t.generate}
-      </Button>
+      {pro ? (
+        <Button
+          variant="outline"
+          disabled={blocked}
+          data-generate-program
+          title={t.customize}
+          onClick={generate}
+        >
+          <SlidersHorizontal size={17} aria-hidden />
+          {t.generate}
+        </Button>
+      ) : (
+        <a
+          data-tier-generate
+          className="btn outlined program-tier"
+          href="#subscription"
+        >
+          {t.generate} · Pro
+        </a>
+      )}
     </div>
   );
   return (
@@ -279,6 +293,8 @@ export function Programs({ state, journal, date }: Props) {
     recheck,
   } = state;
   const { id: userId, locale } = profile!;
+  const [denied, setDenied] = useState(false);
+  const pro = profile!.entitlements?.pro === true;
   const t = programText[locale];
   const [view, setView] = useState<View>(() =>
     state.programId
@@ -347,6 +363,11 @@ export function Programs({ state, journal, date }: Props) {
   );
   const offlineEdit = offline || !!local?.issue || !!local?.data.queue.length;
   useEffect(() => {
+    if (isFeatureRequired(query.error)) {
+      setDenied(true);
+      state.retry();
+      return;
+    }
     if (
       query.error instanceof AccountError &&
       [401, 403, 409].includes(query.error.status)
@@ -359,6 +380,7 @@ export function Programs({ state, journal, date }: Props) {
     window.scrollTo(0, 0);
   }, [view, !!book, !!journal.data]);
   function go(next: View) {
+    setDenied(false);
     openEvidence(null);
     setView(next);
     setFailure(null);
@@ -372,6 +394,7 @@ export function Programs({ state, journal, date }: Props) {
     if (lock.current || offlineEdit) return;
     lock.current = true;
     wait(true);
+    setDenied(false);
     setMessage(null);
     setFailure(null);
     try {
@@ -403,6 +426,12 @@ export function Programs({ state, journal, date }: Props) {
               : "skipped",
       );
     } catch (e) {
+      if (isFeatureRequired(e)) {
+        setDenied(true);
+        state.retry();
+        window.scrollTo(0, 0);
+        return;
+      }
       const error = e instanceof AccountError ? e : null;
       if (
         error &&
@@ -452,6 +481,16 @@ export function Programs({ state, journal, date }: Props) {
   const stalled = failure?.kind === "failed" || failure?.kind === "conflict";
   return (
     <div className="program-screen">
+      {denied && view.kind !== "planner" && (
+        <div data-tier-denied>
+          <Notice kind="error">
+            {t.featureRequired}{" "}
+            <a className="btn outlined program-tier" href="#subscription">
+              {t.subscription}
+            </a>
+          </Notice>
+        </div>
+      )}
       {message && (
         <p className="confirmation" role="status">
           {t[message]}
@@ -513,53 +552,84 @@ export function Programs({ state, journal, date }: Props) {
           )}
         </>
       ) : view.kind === "planner" ? (
-        <>
-          <Planner
-            profile={profile!}
-            library={library}
-            program={view.original}
-            history={journal.data.history}
-            onRefresh={reload}
-            onSource={(id) => {
-              const workout = journal.data?.history.find((w) => w.id === id);
-              if (workout)
-                openEvidence({ sessionId: id, revision: workout.revision });
-            }}
-            disabled={
-              offlineEdit ||
-              busy ||
-              !!state.localOnly ||
-              local?.phase === "syncing"
-            }
-            recheck={recheck}
-            onCancel={() =>
-              go(
-                view.original
-                  ? { kind: "detail", id: view.original.id }
-                  : { kind: "list" },
-              )
-            }
-            onEdit={(plan) =>
-              go({
-                kind: "edit",
-                original: view.original,
-                initial: editablePreview(plan, view.original),
-              })
-            }
-          />
-          {evidence && !offlineEdit && (
-            <SessionEvidence
-              profile={profile!}
-              source={evidence}
-              close={() => openEvidence(null)}
-              recheck={recheck}
-              refresh={() => {
+        !pro || denied ? (
+          <div data-tier-denied>
+            <div className="account-title">
+              <h1 tabIndex={-1}>{view.original ? t.optimize : t.generate}</h1>
+            </div>
+            <Notice kind="empty">
+              {t.featureRequired}
+              <a className="btn outlined program-tier" href="#subscription">
+                {t.subscription}
+              </a>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  go(
+                    view.original
+                      ? { kind: "detail", id: view.original.id }
+                      : { kind: "list" },
+                  )
+                }
+              >
+                {t.title}
+              </Button>
+            </Notice>
+          </div>
+        ) : (
+          <>
+            <Planner
+              onRequired={() => {
+                setDenied(true);
                 openEvidence(null);
-                void journal.reload();
+                state.retry();
               }}
+              profile={profile!}
+              library={library}
+              program={view.original}
+              history={journal.data.history}
+              onRefresh={reload}
+              onSource={(id) => {
+                const workout = journal.data?.history.find((w) => w.id === id);
+                if (workout)
+                  openEvidence({ sessionId: id, revision: workout.revision });
+              }}
+              disabled={
+                offlineEdit ||
+                busy ||
+                !!state.localOnly ||
+                local?.phase === "syncing"
+              }
+              recheck={recheck}
+              onCancel={() =>
+                go(
+                  view.original
+                    ? { kind: "detail", id: view.original.id }
+                    : { kind: "list" },
+                )
+              }
+              onEdit={(plan) =>
+                go({
+                  kind: "edit",
+                  original: view.original,
+                  initial: editablePreview(plan, view.original),
+                })
+              }
             />
-          )}
-        </>
+            {evidence && !offlineEdit && (
+              <SessionEvidence
+                profile={profile!}
+                source={evidence}
+                close={() => openEvidence(null)}
+                recheck={recheck}
+                refresh={() => {
+                  openEvidence(null);
+                  void journal.reload();
+                }}
+              />
+            )}
+          </>
+        )
       ) : editor ? (
         <Builder
           profile={profile!}
@@ -607,7 +677,15 @@ export function Programs({ state, journal, date }: Props) {
               initial: structuredClone(selected.plan),
             })
           }
-          onCopy={() => void execute(editCommand(selected, "copy"))}
+          onCopy={() => {
+            if (!pro && needsPro(selected.plan)) {
+              go({
+                kind: "edit",
+                original: null,
+                initial: editablePreview(selected.plan, null),
+              });
+            } else void execute(editCommand(selected, "copy"));
+          }}
           onMove={(id, date) =>
             void execute(editCommand(selected, "move", null, id, date))
           }
@@ -616,6 +694,7 @@ export function Programs({ state, journal, date }: Props) {
         />
       ) : (
         <Book
+          pro={pro}
           date={date}
           locale={locale}
           book={book}

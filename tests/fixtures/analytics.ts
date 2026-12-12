@@ -142,6 +142,6 @@ export function exampleReport(
     });
   }
   if (!previousOnly) populate(report.current, "kg", [9, 8, 7]);
-  populate(report.previous, "lb", [8, 7]);
+  populate(report.previous!, "lb", [8, 7]);
   return report;
 }

@@ -1983,7 +1983,6 @@
           {
             "name": "compareFrom",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "date"
@@ -1992,7 +1991,6 @@
           {
             "name": "compareTo",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "date"
@@ -3676,7 +3674,14 @@
             "$ref": "#/components/schemas/ProgressPeriod"
           },
           "previous": {
-            "$ref": "#/components/schemas/ProgressPeriod"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgressPeriod"
+              }
+            ]
           },
           "series": {
             "type": "array",
@@ -4736,6 +4741,9 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "restricted": {
+            "type": "boolean"
           }
         }
       },
@@ -5041,6 +5049,38 @@
               "lb"
             ],
             "type": "string"
+          }
+        }
+      },
+      "Entitlements": {
+        "required": [
+          "tier",
+          "pro",
+          "trainer",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "tier": {
+            "enum": [
+              "free",
+              "pro",
+              "trainer"
+            ],
+            "type": "string"
+          },
+          "pro": {
+            "type": "boolean"
+          },
+          "trainer": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -6550,6 +6590,16 @@
           },
           "onboarded": {
             "type": "boolean"
+          },
+          "entitlements": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Entitlements"
+              }
+            ]
           }
         }
       },
@@ -7270,6 +7320,7 @@
           },
           "observation": {
             "enum": [
+              "disabled",
               "insufficient",
               "changed",
               "steady",

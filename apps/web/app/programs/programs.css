@@ -295,3 +295,15 @@
   cursor: pointer;
   font: inherit;
 }
+.program-screen .program-tier {
+  text-decoration: none;
+  max-width: 100%;
+  white-space: normal;
+  min-height: 46px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.program-screen [data-tier-denied] {
+  display: grid;
+  gap: var(--gap);
+}

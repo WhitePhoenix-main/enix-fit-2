@@ -654,7 +654,7 @@ export interface components {
             userId: string;
             ruleVersion: string;
             current: components["schemas"]["ProgressPeriod"];
-            previous: components["schemas"]["ProgressPeriod"];
+            previous: null | components["schemas"]["ProgressPeriod"];
             series: components["schemas"]["StrengthSeries"][];
         };
         AppliedTarget: {
@@ -938,6 +938,7 @@ export interface components {
             acceptedWeight: null | number;
             /** Format: uuid */
             sessionId: null | string;
+            restricted?: boolean;
         };
         EngineCommand: {
             /** Format: uuid */
@@ -995,6 +996,14 @@ export interface components {
             rpe: (null | number)[];
             /** @enum {string} */
             unit: "kg" | "lb";
+        };
+        Entitlements: {
+            /** @enum {string} */
+            tier: "free" | "pro" | "trainer";
+            pro: boolean;
+            trainer: boolean;
+            /** Format: date-time */
+            expiresAt: null | string;
         };
         Exercise: {
             /** Format: uuid */
@@ -1388,6 +1397,7 @@ export interface components {
             unit: "kg" | "lb";
             timeZone: string;
             onboarded: boolean;
+            entitlements?: null | components["schemas"]["Entitlements"];
         };
         ProgramBook: {
             /** Format: uuid */
@@ -1573,7 +1583,7 @@ export interface components {
             previous: components["schemas"]["StrengthPoint"][];
             records: components["schemas"]["BestSet"][];
             /** @enum {string} */
-            observation: "insufficient" | "changed" | "steady" | "decline" | "varied";
+            observation: "disabled" | "insufficient" | "changed" | "steady" | "decline" | "varied";
         };
         TrainingLog: {
             /** Format: uuid */
@@ -3213,8 +3223,8 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                compareFrom: string;
-                compareTo: string;
+                compareFrom?: string;
+                compareTo?: string;
             };
             header?: never;
             path?: never;

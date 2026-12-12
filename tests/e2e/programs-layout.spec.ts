@@ -235,6 +235,12 @@ for (const locale of ["ru", "en"] as const) {
         unit: locale === "ru" ? "kg" : "lb",
         timeZone: "Asia/Irkutsk",
         onboarded: true,
+        entitlements: {
+          tier: "pro",
+          pro: true,
+          trainer: false,
+          expiresAt: null,
+        },
       };
       const program = await prepare(page, user);
       const text = programText[locale];

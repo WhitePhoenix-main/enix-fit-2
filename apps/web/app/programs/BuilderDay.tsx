@@ -10,6 +10,7 @@ import {
 import type { Exercise, Library, Profile, ProgramPlan } from "@enix/api-client";
 import { builderText, libraryText, scheduleText } from "@enix/i18n";
 import { Button, Field, Notice, Sheet } from "@enix/ui";
+import { basicStrategy } from "./tier";
 import { empty, matches } from "../library/search";
 import { Motion } from "../library/Motion";
 import { hasDiagram } from "../library/media";
@@ -223,6 +224,7 @@ function Item({
   );
   const name = exercise?.[locale].name ?? t.missing;
   const strategyLabels = scheduleText[locale].strategy;
+  const pro = profile.entitlements?.pro === true;
   const adding = useRef(false);
   useLayoutEffect(() => {
     if (!adding.current) return;
@@ -338,8 +340,13 @@ function Item({
             onChange={(event) => change({ strategy: event.target.value })}
           >
             {strategies.map((key) => (
-              <option key={key} value={key}>
+              <option
+                key={key}
+                value={key}
+                disabled={!pro && !basicStrategy(key)}
+              >
                 {strategyLabels[key]}
+                {!pro && !basicStrategy(key) && " · Pro"}
               </option>
             ))}
           </select>
@@ -559,6 +566,18 @@ export function BuilderDay({
               )}
             </div>
             {!day.items.length && <Notice kind="empty">{t.emptyDay}</Notice>}
+            {!!day.items.length && !profile.entitlements?.pro && (
+              <p className="pb-hint">
+                {t.advancedStrategies}{" "}
+                <a
+                  href="#subscription"
+                  data-tier-strategy
+                  className="pb-tier-link"
+                >
+                  {t.plans}
+                </a>
+              </p>
+            )}
             {day.items.map((item, index) => (
               <Item
                 key={item.id}

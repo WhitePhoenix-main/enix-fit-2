@@ -19,18 +19,27 @@ internal sealed partial class CoachingService
         if (await db.States.AnyAsync(s => s.OwnerId == owner && s.Suspended, token)) throw Missing();
         var receipt = await db.Operations.AsNoTracking().SingleOrDefaultAsync(r =>
             r.OwnerId == owner && r.OperationId == command.OperationId, token);
+        bool needsTrainer;
         if (receipt != null)
         {
             // A retry can never revive a grant. Only terminal operations can outlive a link.
-            if (receipt.LinkId is Guid id && !await Links(owner).AnyAsync(link => link.Id == id &&
-                (receipt.Action != "comment" || link.Feedback && link.Results), token))
-                throw Missing();
+            needsTrainer = receipt.Action == "invite";
+            if (receipt.LinkId is Guid id)
+            {
+                var existing = await Links(owner).AsNoTracking().SingleOrDefaultAsync(link => link.Id == id &&
+                    (receipt.Action != "comment" || link.Feedback && link.Results), token) ?? throw Missing();
+                needsTrainer = existing.CoachId == owner;
+            }
+            if (needsTrainer) await RequireTrainerAsync(owner, token);
             if (!CryptographicOperations.FixedTimeEquals(receipt.Fingerprint, hash))
                 throw Conflict("operation_reused");
         }
         else
         {
             var link = await AuthorizedLinkAsync(owner, command, token);
+            needsTrainer = command.Action == "invite" ||
+                link?.CoachId == owner && command.Action is not ("decline" or "revoke");
+            if (needsTrainer) await RequireTrainerAsync(owner, token);
             var state = await db.States.SingleOrDefaultAsync(s => s.OwnerId == owner, token);
             if ((state?.Revision ?? 0) != command.BaseRevision) throw Conflict("stale_revision");
             if (state == null)
@@ -63,6 +72,7 @@ internal sealed partial class CoachingService
             await db.SaveChangesAsync(token);
         }
         var book = await BookAsync(owner, token);
+        if (needsTrainer) await RequireTrainerAsync(owner, token);
         await tx.CommitAsync(token);
         return (book, receipt.Revision);
     }
@@ -198,6 +208,7 @@ internal sealed partial class CoachingService
             i.Alias != null && i.ExpiresAt > now &&
             !db.States.Any(s => s.OwnerId == i.OwnerId && s.Suspended), token) ?? throw Missing();
         var coach = code.OwnerId;
+        if (!(await access.GetAsync(coach, token)).Trainer) throw Missing();
         if (await Links(owner).AnyAsync(l => l.FirstId == coach || l.SecondId == coach, token)) throw Missing();
         var first = coach.CompareTo(owner) < 0;
         var link = new CoachingLink

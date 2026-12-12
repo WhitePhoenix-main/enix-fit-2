@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import {
   AccountError,
+  isFeatureRequired,
   previewPlan,
   type Profile,
   type Library,
@@ -39,6 +40,7 @@ type Props = {
   history: WorkoutSession[];
   disabled: boolean;
   recheck: () => void;
+  onRequired: () => void;
   onRefresh: () => void;
   onCancel: () => void;
   onSource: (id: string) => void;
@@ -83,6 +85,7 @@ function Screen({
   history,
   disabled,
   recheck,
+  onRequired,
   onRefresh,
   onCancel,
   onEdit,
@@ -177,6 +180,7 @@ function Screen({
       focus.current = "result";
     } catch (error) {
       if (task.current !== job) return;
+      if (isFeatureRequired(error)) return onRequired();
       const code = errorCode(error);
       if (code === "session") recheck();
       if (code !== "unavailable" && code !== "busy") {

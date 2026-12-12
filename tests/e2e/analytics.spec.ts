@@ -1,3 +1,4 @@
+import { testTier } from "./testTier";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
@@ -128,6 +129,7 @@ test("MVP · A offline, restart, lost reply, revision, B–D, A again, source an
   await field(page, "displayName").fill("Кира");
   await field(page, "timeZone").selectOption("Asia/Irkutsk");
   await submit(page);
+  await testTier(page, "pro");
   await go(page, "plans");
   await click(page, 'template="cycle"');
   await page.locator("[data-builder-name]").fill("Первый цикл");

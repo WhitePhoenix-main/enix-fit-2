@@ -109,3 +109,7 @@ C01–C04 объединяют [матрицу интерфейса](../tests/e2
 ### Связанные проверки Stage 14
 
 I01–I03 объединяют [матрицу экранов](../tests/e2e/transfer-layout.spec.ts), [сквозной перенос и отмену удаления](../tests/e2e/transfer.spec.ts), [правила форматов](../tests/backend/ImportTests.cs), [запись в журнал](../tests/backend/ImportApiTests.cs), [выгрузку](../tests/backend/AccountExportTests.cs), [повторное подтверждение](../tests/backend/PrivacyTests.cs) и [срок удаления](../tests/backend/AccountDeletionTests.cs). Сверить исходные строки и единицы, потерю ответа, повторную загрузку выгрузки, содержимое архива и отзыв доступа. После отмены проверить новый вход и сохранность истории. На границе семи суток проверить отказ отмены и очередь очистки фото.
+
+### Связанные проверки Stage 15
+
+L01 использует [серверную проверку тарифов](../tests/backend/TierAccessTests.cs), [аккаунт](../tests/backend/BillingApiTests.cs) и [кабинет](../tests/backend/BillingCoachingTests.cs). Сверить роль, владельца, разрешения, отзыв, истечение и применение ранее подготовленных целей. L02 проверяет [подпись, порядок, срок и конкурентные повторы](../tests/backend/BillingEventTests.cs) и [границы локальной команды](../tests/backend/BillingCommandTests.cs). В браузере пройти [смену тарифа](../tests/e2e/billing.spec.ts), [отзыв рекомендации после понижения](../tests/e2e/engine.spec.ts), [ограничения в двух языках и темах](../tests/e2e/billing-layout.spec.ts) и [закрытие карточки тренера после понижения](../tests/e2e/coach.spec.ts).

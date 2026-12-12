@@ -64,7 +64,7 @@ public sealed partial class PostgresTests
     }
 
     private static async Task WithPrivacyAsync(Func<PrivacyFixture, CancellationToken, Task> test,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null, bool realBilling = false)
     {
         var token = TestContext.Current.CancellationToken;
         var clock = new InviteClock();
@@ -76,7 +76,7 @@ public sealed partial class PostgresTests
             services.AddScoped<IAccountService>(sp => ActivatorUtilities.CreateInstance<AccountService>(sp, clock));
             services.AddScoped(sp => ActivatorUtilities.CreateInstance<AccountPurge>(sp, clock));
             configure?.Invoke(services);
-        }, Environments.Development);
+        }, Environments.Development, realBilling);
         using var a = Browser(app);
         using var b = Browser(app);
         var ids = new List<Guid>();

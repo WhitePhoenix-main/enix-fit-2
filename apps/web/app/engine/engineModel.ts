@@ -7,6 +7,20 @@ import type {
   PlanReference,
   RuleOptions,
 } from "@enix/api-client";
+import { basicStrategy } from "../programs/tier";
+
+// The book may reflect a more recent downgrade than the profile in this tab.
+export function proRules(pro: boolean, book?: EngineBook) {
+  return pro && !book?.cards.some((card) => card.restricted);
+}
+
+export function restrictedCard(card: EngineCard, pro: boolean) {
+  return (
+    (card.decision === "open" || card.decision === "accepted") &&
+    (card.restricted === true ||
+      (!pro && !basicStrategy(card.options.strategy)))
+  );
+}
 
 export const strategies = [
   "manual",
@@ -141,6 +155,7 @@ export function weightChoices(card: EngineCard): number[] {
   const { status, originalWeight, proposedWeight, availableWeights } =
     card.result;
   if (
+    card.restricted ||
     card.decision !== "open" ||
     status !== "suggest" ||
     originalWeight === null ||
@@ -164,6 +179,7 @@ export function weightChoices(card: EngineCard): number[] {
 export function canAccept(card: EngineCard, weight: number | null) {
   const { status, originalWeight, proposedWeight, proposedReps } = card.result;
   if (
+    card.restricted ||
     card.decision !== "open" ||
     status !== "suggest" ||
     proposedWeight === null ||

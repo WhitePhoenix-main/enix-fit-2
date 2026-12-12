@@ -1,3 +1,4 @@
+import { testTier } from "./testTier";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
@@ -85,6 +86,7 @@ test("G01–G02 · regenerate, respect exclusions, inspect sources, copy a templ
   await field("displayName").fill("Кира");
   await field("timeZone").selectOption("Asia/Irkutsk");
   await submit();
+  await testTier(p, "pro");
   await nav(p, "plans");
   await expect(el(p, "template")).toHaveCount(4);
   await tap(p, 'template="cycle"');

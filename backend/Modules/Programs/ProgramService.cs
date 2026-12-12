@@ -2,12 +2,14 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EnixFit.Billing;
 using EnixFit.Exercises;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Programs;
 
-internal sealed class ProgramService(ProgramStore db, IExerciseLookup lookup, TimeProvider clock) : IProgramService
+internal sealed class ProgramService(ProgramStore db, IExerciseLookup lookup, TimeProvider clock,
+    IEntitlements access) : IProgramService
 {
     private static readonly JsonSerializerOptions HashOptions = new(JsonSerializerDefaults.Web)
     {
@@ -59,6 +61,8 @@ internal sealed class ProgramService(ProgramStore db, IExerciseLookup lookup, Ti
         {
             var items = plan.Blocks.SelectMany(b => b.Days).SelectMany(d => d.Items).ToArray();
             await ProgramRules.CheckExercisesAsync(lookup, owner, items, token);
+            if (ProgramRules.RequiresPro(plan) && !(await access.GetAsync(owner, token)).Pro)
+                throw new ProgramFault(403, "feature_required");
             var slots = ProgramSchedule.Publish(row, create ? null : old, plan, now);
             row.Version++;
             db.Versions.Add(new ProgramVersion

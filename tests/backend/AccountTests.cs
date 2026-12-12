@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EnixFit.Billing;
 using EnixFit.Body;
 using EnixFit.Coaching;
 using EnixFit.Exercises;
@@ -20,15 +21,16 @@ namespace EnixFit.Api.Tests;
 public sealed partial class PostgresTests
 {
     private static async Task<ApiFactory> MigratedAppAsync(CancellationToken token,
-        Action<IServiceCollection>? configure = null, string? environment = null)
+        Action<IServiceCollection>? configure = null, string? environment = null, bool realBilling = false)
     {
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ENIX_TEST_POSTGRES"));
         Assert.EndsWith("_test", connection.Database, StringComparison.Ordinal);
-        var app = new ApiFactory(connection.ConnectionString, environment, configure);
+        var app = new ApiFactory(connection.ConnectionString, environment, configure, realBilling);
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityStore>();
         Assert.Equal(connection.Database, db.Database.GetDbConnection().Database);
         await app.Services.MigrateIdentityAsync(token);
+        await app.Services.MigrateBillingAsync(token);
         await app.Services.MigrateExercisesAsync(token);
         await app.Services.MigrateProgramsAsync(token);
         await app.Services.MigrateTrainingAsync(token);
@@ -62,7 +64,7 @@ public sealed partial class PostgresTests
             Assert.False(profile.Onboarded);
             Assert.Equal("", profile.DisplayName);
             using var json = JsonDocument.Parse(await registration.Content.ReadAsStringAsync(token));
-            Assert.Equal(8, json.RootElement.EnumerateObject().Count());
+            Assert.Equal(9, json.RootElement.EnumerateObject().Count());
             var csrf = await CsrfAsync(client, token);
             Assert.Equal(profile.Id, csrf.Id);
             var settings = new UpdateProfile("  Анна  ", "en", "light", "lb", "Asia/Irkutsk");
@@ -81,7 +83,10 @@ public sealed partial class PostgresTests
             Assert.Equal(profile, await client.GetFromJsonAsync<Profile>("/api/v1/profile", token));
             using var save = await SendAsync(client, "profile", csrf.Token, settings, token);
             Assert.Equal(HttpStatusCode.OK, save.StatusCode);
-            var expected = new Profile(profile.Id, email, "Анна", "en", "light", "lb", "Asia/Irkutsk", true);
+            var expected = new Profile(profile.Id, email, "Анна", "en", "light", "lb", "Asia/Irkutsk", true)
+            {
+                Entitlements = profile.Entitlements
+            };
             Assert.Equal(expected, await save.Content.ReadFromJsonAsync<Profile>(token));
 
             using var other = Browser(app);

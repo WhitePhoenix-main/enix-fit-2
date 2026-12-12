@@ -1,3 +1,4 @@
+import { testTier } from "./testTier";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type { ProgramBook, ProgramView, TrainingLog } from "@enix/api-client";
@@ -87,6 +88,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await field(page, "displayName").fill("Кира");
   await field(page, "timeZone").selectOption("Asia/Irkutsk");
   await submit(page);
+  await testTier(page, "pro");
   await section(page, "plans");
   await expect(page.locator("[data-new-program]")).toBeEnabled();
 });

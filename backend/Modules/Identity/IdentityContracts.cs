@@ -1,5 +1,6 @@
 using System.Net.Mail;
 using System.Text.Json.Serialization;
+using EnixFit.Billing;
 
 namespace EnixFit.Identity;
 
@@ -23,6 +24,9 @@ public sealed class Credentials
 public sealed record Profile(Guid Id, string Email, string DisplayName, string Locale,
     string Theme, string Unit, string TimeZone, bool Onboarded)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Entitlements? Entitlements { get; init; }
+
     internal static Profile From(ApplicationUser user)
     {
         var profile = user.Profile!;

@@ -1,3 +1,4 @@
+import { testTier } from "./testTier";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
@@ -56,6 +57,7 @@ async function create(page: Page) {
   await field(page, "timeZone").selectOption("Asia/Irkutsk");
   await submit(page);
   await expect(page.locator('[data-account="home"]')).toBeVisible();
+  await testTier(page, "pro");
   const csrf = await page.request.get("/api/v1/auth/csrf");
   const { token } = await csrf.json();
   const seed = await page.request.post("/api/v1/gyms", {
@@ -266,4 +268,50 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
   const logAfter = await log(page);
   expect(logAfter.history).toHaveLength(3);
   expect(logAfter.history[0]!.plan).toEqual(active.plan);
+});
+
+test("L01 · a downgraded user can revoke a previously accepted Pro adjustment", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.ENIX_LIVE !== "1", "Requires migrated local API");
+  expect(["http://127.0.0.1:3000", "http://localhost:3000"]).toContain(
+    new URL(baseURL!).origin,
+  );
+  const { gym, plan } = await create(page);
+  await click(page, "open-engine");
+  await command(page, 'mode="adaptive"');
+  await perform(page, plan.id);
+  await perform(page, plan.id);
+  await page.locator("[data-engine-gym]").selectOption(gym.id);
+  await page.locator("[data-engine-strategy]").selectOption("percentage");
+  await page.locator("[data-engine-percent]").fill("10");
+  await page.locator("[data-engine-step]").fill("5");
+  const suggestion = await evaluate(page, "increase");
+  expect(suggestion.result.proposedWeight).toBe(55);
+  const approved = (await command(page, "accept")).cards[0]!;
+  expect(approved.decision).toBe("accepted");
+  await expect(page.locator("[data-accepted-targets]")).toContainText("55");
+  await testTier(page, "free");
+  await section(page, "plans");
+  await click(page, 'open-program="' + plan.id + '"');
+  await click(page, "open-engine");
+  const limited = page.locator("[data-engine-restricted]");
+  await expect(limited).toBeVisible();
+  await expect(page.locator("[data-accepted-targets]")).toHaveCount(0);
+  await expect(limited.locator("[data-engine-accept]")).toHaveCount(0);
+  await expect(limited.locator("[data-engine-reject]")).toBeEnabled();
+  await shot(page, "restricted", "[data-engine-restricted]");
+  const revoke = await command(page, "reject");
+  expect(revoke.cards.find((c) => c.id === approved.id)?.decision).toBe(
+    "rejected",
+  );
+  await testTier(page, "pro");
+  const book: EngineBook = await (
+    await page.request.get("/api/v1/engine")
+  ).json();
+  expect(book.cards.find((c) => c.id === approved.id)?.decision).toBe(
+    "rejected",
+  );
+  expect((await log(page)).history).toHaveLength(2);
 });

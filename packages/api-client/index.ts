@@ -27,6 +27,10 @@ export class AccountError extends Error {
     super("Account request failed (" + status + ")");
   }
 }
+export const isFeatureRequired = (cause: unknown) =>
+  cause instanceof AccountError &&
+  cause.status === 403 &&
+  cause.code === "feature_required";
 const checked = <T>(result: {
   data?: T;
   error?: unknown;
@@ -282,7 +286,7 @@ export type StrengthPoint = Models["StrengthPoint"];
 export type BestSet = Models["BestSet"];
 export async function getAnalytics(
   userId: string,
-  query: { from: string; to: string; compareFrom: string; compareTo: string },
+  query: { from: string; to: string; compareFrom?: string; compareTo?: string },
   signal: AbortSignal,
 ) {
   const report = checked(

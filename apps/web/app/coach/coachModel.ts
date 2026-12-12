@@ -47,6 +47,23 @@ export type Draft = {
 };
 export type Side = "trainer" | "client";
 export type Begin = (intent: Intent) => void;
+// Keep a trainer-side link only for declining a request or ending a former
+// connection. Client-side access is independent of a trainer entitlement.
+export function scopedBook(book: CoachBook, trainer: boolean): CoachBook {
+  if (trainer) return book;
+  const clients = new Set(
+    book.links.filter((row) => !row.asCoach).map((row) => row.id),
+  );
+  return {
+    ...book,
+    links: book.links.map((row) =>
+      row.asCoach
+        ? { ...row, alias: "", results: false, feedback: false }
+        : row,
+    ),
+    notices: book.notices.filter((n) => clients.has(n.linkId)),
+  };
+}
 // Preserve the civil workout day, independently of the viewer's time zone.
 export function civilDay(date: string, locale: "ru" | "en") {
   return new Date(date + "T00:00:00Z").toLocaleDateString(locale, {
@@ -256,7 +273,9 @@ export function validate(
     case "seen":
       return book.notices.some((n) => n.id === id && !n.seen) ? ok() : fail();
     case "revoke":
-      return connected ? ok() : fail();
+      return connected || (!room && link?.asCoach && link.status === "active")
+        ? ok()
+        : fail();
     case "permissions":
       if (!connected || coach) return fail();
       if (results === room.link.results && feedback === room.link.feedback)
@@ -357,6 +376,7 @@ export function failureOf(
   code?: string,
   action?: CoachCommand["action"],
 ): Failure {
+  if (status === 403 && code === "feature_required") return "tier";
   if (status === 401 || status === 403 || code === "actor_changed")
     return "access";
   if (status === 404) return action === "claim" ? "invalidCode" : "missing";

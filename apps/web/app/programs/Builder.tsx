@@ -17,6 +17,7 @@ import { builderText, libraryText, scheduleText } from "@enix/i18n";
 import { Button, Notice, Panel, Segment, Sheet } from "@enix/ui";
 import { timeZones } from "../account/calendar";
 import { BuilderDay } from "./BuilderDay";
+import { needsPro } from "./tier";
 import {
   focusInvalid,
   IconButton,
@@ -53,12 +54,14 @@ type Props = {
 
 function Weeks({
   block,
+  pro,
   fixed,
   t,
   feedback,
   change,
 }: {
   block: DraftBlock;
+  pro: boolean;
   fixed: boolean;
   t: Text;
   feedback: Feedback;
@@ -78,6 +81,18 @@ function Weeks({
         {fixed ? t.weeks : t.cycles}
       </h2>
       <p className="pb-hint">{t.loadingHint}</p>
+      {!pro && (
+        <p className="pb-hint">
+          {t.periodization}{" "}
+          <a
+            href="#subscription"
+            data-tier-periodization
+            className="pb-tier-link"
+          >
+            {t.plans}
+          </a>
+        </p>
+      )}
       <div className="pb-weeks">
         {weeks.map((week, n) => (
           <div key={n} className="pb-week" data-builder-week={n}>
@@ -89,6 +104,7 @@ function Weeks({
                 <input
                   type="checkbox"
                   data-builder-deload
+                  disabled={!pro && !week.deload}
                   checked={week.deload}
                   onChange={(event) =>
                     patch(n, { deload: event.target.checked })
@@ -99,6 +115,7 @@ function Weeks({
             </div>
             <Input
               data-builder-delta
+              disabled={!pro && week.weightDeltaPct === "0"}
               label={t.delta}
               value={week.weightDeltaPct}
               autoComplete="off"
@@ -154,6 +171,8 @@ export function Builder({
   const t = builderText[locale];
   const muscles: Record<string, string> = libraryText[locale].muscles;
   const [draft, setDraft] = useState(() => draftOf(initial, locale));
+  const pro = profile.entitlements?.pro === true;
+  const simplify = !pro && needsPro(draft);
   const [selected, select] = useState(draft.blocks[0]!.id);
   const [opened, open] = useState<string | null>(null);
   const [checked, check] = useState(false);
@@ -197,6 +216,7 @@ export function Builder({
     change({ days: days.map((day) => (day.id === next.id ? next : day)) });
   }
   function addBlock() {
+    if (!pro) return;
     const id = crypto.randomUUID();
     const next = {
       id,
@@ -231,7 +251,7 @@ export function Builder({
     ask(null);
   }
   function save() {
-    if (busy || needsConsent) return;
+    if (busy || needsConsent || simplify) return;
     if (result.value) return onSave(result.value);
     check(true);
     const first = result.issues[0];
@@ -268,12 +288,17 @@ export function Builder({
           <Button
             type="submit"
             data-builder-save
-            disabled={busy || needsConsent}
+            disabled={busy || needsConsent || simplify}
           >
             <Check size={18} />
             {editing ? t.update : t.save}
           </Button>
         </div>
+        {simplify && (
+          <p className="pb-tier-hint" data-tier-simplify role="status">
+            {t.simplify}
+          </p>
+        )}
         {resetsCoachEdits && (
           <label className="pb-check">
             <input
@@ -386,9 +411,15 @@ export function Builder({
             );
           })}
           {blocks.length < limits.blocks && (
-            <Button variant="quiet" data-builder-add-block onClick={addBlock}>
+            <Button
+              variant="quiet"
+              data-builder-add-block
+              disabled={!pro}
+              onClick={addBlock}
+            >
               <Plus size={18} />
               {t.addBlock}
+              {!pro && " · Pro"}
             </Button>
           )}
         </div>
@@ -564,7 +595,7 @@ export function Builder({
               </Button>
             )}
           </Panel>
-          <Weeks {...{ block, fixed, t, feedback, change }} />
+          <Weeks {...{ block, pro, fixed, t, feedback, change }} />
         </div>
       </form>
       {current && (

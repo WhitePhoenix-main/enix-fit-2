@@ -1,4 +1,5 @@
 using System.Net;
+using EnixFit.Billing;
 using EnixFit.Body;
 using EnixFit.Coaching;
 using EnixFit.Exercises;
@@ -16,6 +17,16 @@ namespace EnixFit.Api.Tests;
 
 public sealed partial class PostgresTests
 {
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("billingHistory")]
+    [InlineData("billingStates")]
+    [InlineData("billingReceipts")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenBillingStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<BillingStore>(condition);
+
     [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
         SkipUnless = nameof(HasTestDatabase))]
     [Trait("Category", "PostgreSQL")]
@@ -139,6 +150,9 @@ public sealed partial class PostgresTests
             }
             var statement = condition switch
             {
+                "billingHistory" => """ALTER TABLE billing."__EFMigrationsHistory" RENAME TO missing_history""",
+                "billingStates" => """ALTER TABLE billing."States" RENAME TO missing_states""",
+                "billingReceipts" => """ALTER TABLE billing."Receipts" RENAME TO missing_receipts""",
                 "history" => """ALTER TABLE exercises."__EFMigrationsHistory" RENAME TO missing_history""",
                 "custom" => """ALTER TABLE exercises."CustomExercises" RENAME TO missing_custom""",
                 "notes" => """ALTER TABLE exercises."Notes" RENAME TO missing_notes""",

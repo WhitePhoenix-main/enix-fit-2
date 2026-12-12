@@ -1,5 +1,6 @@
 import {
   AccountError,
+  isFeatureRequired,
   applyWorkout,
   getEngine,
   type EngineBook,
@@ -51,6 +52,7 @@ type State = {
 function authFailure(e: unknown) {
   return (
     e instanceof AccountError &&
+    !isFeatureRequired(e) &&
     ([401, 403].includes(e.status) ||
       e.code === "actor_changed" ||
       (e.status === 409 && !e.code))

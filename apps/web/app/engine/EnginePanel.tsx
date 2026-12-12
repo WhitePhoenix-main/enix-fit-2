@@ -13,12 +13,15 @@ import type {
 import { engineText, scheduleText } from "@enix/i18n";
 import { Button, Field, Notice, Panel } from "@enix/ui";
 import { planSnapshot } from "../programs/schedule";
+import { basicStrategy } from "../programs/tier";
 import { decisionText, Evaluation, goalText, mass, when } from "./EngineResult";
 import {
   canAccept,
   currentCard,
   engineCommand,
   parseRule,
+  proRules,
+  restrictedCard,
   restoreForm,
   ruleForm,
   sameInputs,
@@ -40,6 +43,31 @@ type Props = {
   onRefresh: () => void;
 };
 
+type CardAction = Pick<Props, "profile" | "busy" | "onCommand"> & {
+  book: EngineBook;
+  card: EngineCard;
+};
+
+function Reject({ profile, card, book, busy, onCommand }: CardAction) {
+  const t = engineText[profile.locale];
+  return (
+    <Button
+      data-engine-reject
+      variant="outline"
+      disabled={busy}
+      onClick={() =>
+        onCommand(engineCommand(book, { action: "reject", cardId: card.id }))
+      }
+    >
+      {card.decision === "accepted"
+        ? t.revoke
+        : card.result.status === "suggest"
+          ? t.reject
+          : t.close}
+    </Button>
+  );
+}
+
 function Actions({
   card,
   profile,
@@ -49,17 +77,18 @@ function Actions({
   weight,
   changed,
   choose,
-}: Pick<Props, "profile" | "busy" | "onCommand"> & {
-  book: EngineBook;
-  card: EngineCard;
+  restricted,
+}: CardAction & {
   weight: number | null;
   changed: boolean;
+  restricted: boolean;
   choose: (value: number) => void;
 }) {
   const { locale } = profile;
   const t = engineText[locale];
   if (card.decision !== "open" && card.decision !== "accepted") return null;
-  const canApprove = book.mode === "adaptive" && canAccept(card, weight);
+  const canApprove =
+    !restricted && book.mode === "adaptive" && canAccept(card, weight);
   const choices = weightChoices(card);
   const accepted = card.decision === "accepted";
   return (
@@ -81,7 +110,9 @@ function Actions({
           </select>
         </label>
       )}
-      {(canApprove || accepted) && <p className="engine-meta">{t.scope}</p>}
+      {!restricted && (canApprove || accepted) && (
+        <p className="engine-meta">{t.scope}</p>
+      )}
       <div className="engine-buttons">
         {canApprove && (
           <Button
@@ -101,25 +132,7 @@ function Actions({
             {t.accept}
           </Button>
         )}
-        <Button
-          data-engine-reject
-          variant="outline"
-          disabled={busy}
-          onClick={() =>
-            onCommand(
-              engineCommand(book, {
-                action: "reject",
-                cardId: card.id,
-              }),
-            )
-          }
-        >
-          {accepted
-            ? t.revoke
-            : card.result.status === "suggest"
-              ? t.reject
-              : t.close}
-        </Button>
+        <Reject {...{ book, card, profile, busy, onCommand }} />
       </div>
     </div>
   );
@@ -148,6 +161,7 @@ export function EnginePanel({
   const { locale } = profile;
   const t = engineText[locale];
   const schedule = scheduleText[locale];
+  const pro = proRules(profile.entitlements?.pro === true, book);
   const { next, plan } = program;
   if (next?.status !== "pending") return null;
   const title = (
@@ -167,7 +181,11 @@ export function EnginePanel({
   if (!book || book.userId !== profile.id || library.userId !== profile.id) {
     const loading = !book && !error;
     return (
-      <Panel className="engine-panel engine-stack" data-engine-panel>
+      <Panel
+        className="engine-panel engine-stack"
+        data-engine-panel
+        data-tier-denied={error === t.featureRequired ? "" : undefined}
+      >
         {title}
         <Notice kind={loading ? "loading" : "error"}>
           {loading ? t.loading : (error ?? t.unavailable)}
@@ -192,6 +210,7 @@ export function EnginePanel({
     configure({ scope, form: { ...form, ...patch }, checked });
   };
   const current = currentCard(book.cards, reference, item.id);
+  const paused = !!current && restrictedCard(current, pro);
   const history = book.cards.filter(
     (card) =>
       card.reference.programId === program.id && card.id !== current?.id,
@@ -202,6 +221,7 @@ export function EnginePanel({
       : (current?.result.proposedWeight ?? null);
   const work = item.sets.filter((row) => row.kind === "work");
   const parsed = parseRule(form);
+  const restricted = !pro && !basicStrategy(form.strategy);
   const changed =
     !!current && !sameInputs(current, selectedGym?.id ?? null, parsed.options);
   const help = strategies.find((key) => key === form.strategy);
@@ -269,7 +289,7 @@ export function EnginePanel({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
+          if (busy || restricted) return;
           if (!parsed.options) {
             configure({ scope, form, checked: true });
             const field = event.currentTarget.elements.namedItem(
@@ -322,13 +342,16 @@ export function EnginePanel({
                     library.exercises.find((e) => e.id === row.exerciseId)?.[
                       locale
                     ].name ?? schedule.unknown;
-                  const approved =
-                    currentCard(book.cards, reference, row.id)?.decision ===
-                    "accepted";
+                  const card = currentCard(book.cards, reference, row.id);
                   return (
                     <option key={row.id} value={row.id}>
                       {i + 1}. {name}
-                      {approved ? " · " + t.decision.accepted : ""}
+                      {card &&
+                      (card.decision === "accepted" ||
+                        restrictedCard(card, pro))
+                        ? " · " +
+                          decisionText(card, locale, restrictedCard(card, pro))
+                        : ""}
                     </option>
                   );
                 })}
@@ -357,17 +380,25 @@ export function EnginePanel({
                 onChange={(event) => change({ strategy: event.target.value })}
               >
                 {strategies.map((key) => (
-                  <option key={key} value={key}>
+                  <option
+                    key={key}
+                    value={key}
+                    disabled={!pro && !basicStrategy(key)}
+                  >
                     {schedule.strategy[key]}
+                    {!pro && !basicStrategy(key) && " · Pro"}
                   </option>
                 ))}
               </select>
             </label>
             {numberField("maxStep", t.maxStep + ", " + unit)}
-            {form.strategy === "percentage" &&
+            {!restricted &&
+              form.strategy === "percentage" &&
               numberField("percent", t.percent)}
-            {form.strategy === "total" && numberField("total", t.total)}
-            {form.strategy === "custom" && (
+            {!restricted &&
+              form.strategy === "total" &&
+              numberField("total", t.total)}
+            {!restricted && form.strategy === "custom" && (
               <>
                 <label className="field">
                   {t.metric}
@@ -392,7 +423,21 @@ export function EnginePanel({
               </>
             )}
           </div>
-          {help && <p className="engine-meta">{t.strategyHelp[help]}</p>}
+          {!pro && (
+            <p className="engine-meta">
+              {t.basicRules} {restricted && t.chooseBasic}{" "}
+              <a
+                href="#subscription"
+                data-tier-engine
+                className="engine-tier-link"
+              >
+                {t.proRules}
+              </a>
+            </p>
+          )}
+          {help && !restricted && (
+            <p className="engine-meta">{t.strategyHelp[help]}</p>
+          )}
           {!selectedGym && !library.gyms.length && (
             <p className="engine-meta">{t.gymHelp}</p>
           )}
@@ -419,7 +464,11 @@ export function EnginePanel({
             <p className="engine-meta">{t.recalcWarning}</p>
           )}
           <div className="engine-buttons">
-            <Button type="submit" data-engine-evaluate disabled={busy}>
+            <Button
+              type="submit"
+              data-engine-evaluate
+              disabled={busy || restricted}
+            >
               <SlidersHorizontal size={17} />
               {current ? t.recalculate : t.evaluate}
             </Button>
@@ -428,7 +477,7 @@ export function EnginePanel({
       </form>
       {current ? (
         <div data-engine-current>
-          {changed && (
+          {changed && !paused && (
             <div className="engine-previous" data-engine-previous>
               <strong>{t.previous}</strong>
               <p>
@@ -437,29 +486,36 @@ export function EnginePanel({
                   ? t.changed
                   : t.changedResult}
               </p>
-              {(current.gymId === null ||
-                library.gyms.some((g) => g.id === current.gymId)) && (
-                <Button
-                  variant="outline"
-                  data-engine-restore
-                  disabled={busy}
-                  onClick={() => {
-                    setOverride(null);
-                    configure({
-                      scope,
-                      form: restoreForm(current, item, locale),
-                      checked: false,
-                    });
-                  }}
-                >
-                  {t.restore}
-                </Button>
-              )}
+              {(pro || basicStrategy(current.options.strategy)) &&
+                (current.gymId === null ||
+                  library.gyms.some((g) => g.id === current.gymId)) && (
+                  <Button
+                    variant="outline"
+                    data-engine-restore
+                    disabled={busy}
+                    onClick={() => {
+                      setOverride(null);
+                      configure({
+                        scope,
+                        form: restoreForm(current, item, locale),
+                        checked: false,
+                      });
+                    }}
+                  >
+                    {t.restore}
+                  </Button>
+                )}
             </div>
           )}
-          <Evaluation card={current} profile={profile} library={library}>
+          <Evaluation
+            card={current}
+            profile={profile}
+            library={library}
+            restricted={paused}
+          >
             <Actions
               card={current}
+              restricted={paused}
               {...{ book, profile, busy, onCommand, weight, changed }}
               choose={(value) =>
                 setOverride({ cardId: current.id, weight: value })
@@ -487,13 +543,20 @@ export function EnginePanel({
             >
               <summary>
                 {locale === "ru" ? card.nameRu : card.nameEn} ·{" "}
-                {decisionText(card, locale)}
+                {decisionText(card, locale, restrictedCard(card, pro))}
                 <span className="engine-meta">
                   {when(card.createdAt, profile)}
                 </span>
               </summary>
               {expanded === card.id && (
-                <Evaluation {...{ card, library, profile }} />
+                <Evaluation
+                  {...{ card, library, profile }}
+                  restricted={restrictedCard(card, pro)}
+                >
+                  {restrictedCard(card, pro) && (
+                    <Reject {...{ book, card, profile, busy, onCommand }} />
+                  )}
+                </Evaluation>
               )}
             </details>
           ))}

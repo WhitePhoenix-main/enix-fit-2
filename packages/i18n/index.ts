@@ -36,4 +36,5 @@ export { photoText } from "./photos";
 export { coachText } from "./coach";
 export { transferText } from "./transfer";
 export { deletionText } from "./deletion";
+export { billingText } from "./billing";
 export { socialText } from "./social";

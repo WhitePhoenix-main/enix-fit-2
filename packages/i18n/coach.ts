@@ -1,4 +1,10 @@
 const ru = {
+  trainerAccess: "Работа с клиентами",
+  trainerLimit:
+    "Приглашать клиентов, назначать программы и предлагать правки можно на тарифе Trainer. Клиенту подходит любой тариф.",
+  restrictedLinks:
+    "Вы можете завершить прежние связи и отклонить заявки. Данные клиентов скрыты.",
+  subscription: "Посмотреть тарифы",
   upcoming: "Будущие цели",
   future:
     "Пока связь активна и клиент не опубликовал свою версию, тренер видит будущие цели назначения без дат, даже при скрытых результатах.",
@@ -179,6 +185,7 @@ const ru = {
   offline: "Кабинет доступен только при подключении к сети.",
   unavailable: "Кабинет пока недоступен в этом окружении.",
   errors: {
+    tier: "Для работы с клиентами требуется тариф Trainer. Ваши программы и доступ клиента сохраняются.",
     alias: "Введите псевдоним от 1 до 36 символов без управляющих знаков.",
     code: "Введите 64 символа от 0 до 9 и от a до f.",
     text: "Введите от 1 до 700 символов в одну строку.",
@@ -209,6 +216,12 @@ const ru = {
 };
 
 const en: typeof ru = {
+  trainerAccess: "Client management",
+  trainerLimit:
+    "Trainer lets you invite clients, assign programs and propose edits. Clients can use any plan.",
+  restrictedLinks:
+    "You can end existing connections and decline requests. Client data is hidden.",
+  subscription: "View plans",
   upcoming: "Upcoming targets",
   future:
     "While connected, the coach can see upcoming targets without dates even if results are private, until the client publishes a personal version.",
@@ -388,6 +401,7 @@ const en: typeof ru = {
   offline: "Connect to the network to open coaching.",
   unavailable: "Coaching is not available in this environment yet.",
   errors: {
+    tier: "Managing clients requires Trainer. Your programs and access as a client are still available.",
     alias: "Enter an alias of 1–36 characters without control characters.",
     code: "Enter 64 characters from 0–9 and a–f.",
     text: "Enter 1–700 characters on one line.",

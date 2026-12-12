@@ -56,6 +56,7 @@ export function Navigation({ state }: { state: AccountState }) {
               (screen === "body" && key === "progress") ||
               ((screen === "friends" ||
                 screen === "coach" ||
+                screen === "subscription" ||
                 screen === "data") &&
                 key === "profile")
                 ? "page"

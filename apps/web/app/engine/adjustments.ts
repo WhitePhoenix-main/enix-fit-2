@@ -5,6 +5,7 @@ import type {
   ProgramView,
 } from "@enix/api-client";
 import { planSnapshot } from "../programs/schedule";
+import { basicStrategy } from "../programs/tier";
 
 export type SavedTargets = {
   revision: number;
@@ -14,6 +15,8 @@ export type SavedTargets = {
     slotId: string;
     exerciseId: string;
     unit: string;
+    // Older encrypted snapshots have no strategy. Use them only with Pro.
+    strategy?: string;
     target: AppliedTarget;
   }[];
 };
@@ -26,6 +29,7 @@ export function acceptedOnly(book: EngineBook): SavedTargets {
       book.mode === "adaptive"
         ? book.cards.flatMap((card) => {
             if (
+              card.restricted ||
               card.decision !== "accepted" ||
               card.sessionId !== null ||
               card.result.status !== "suggest" ||
@@ -37,6 +41,7 @@ export function acceptedOnly(book: EngineBook): SavedTargets {
                 ...card.reference,
                 exerciseId: card.exerciseId,
                 unit: card.unit,
+                strategy: card.options.strategy,
                 target: {
                   cardId: card.id,
                   itemId: card.itemId,
@@ -54,6 +59,7 @@ export function acceptedOnly(book: EngineBook): SavedTargets {
 export function forNext(
   program: ProgramView,
   saved?: SavedTargets,
+  pro = false,
 ): AppliedTarget[] {
   const slot = program.next;
   if (!saved || !slot || slot.status !== "pending") return [];
@@ -72,6 +78,7 @@ export function forNext(
     const target = decisions[0]?.target;
     if (
       decisions.length !== 1 ||
+      (!pro && !basicStrategy(decisions[0]?.strategy)) ||
       !target ||
       !Number.isFinite(target.weight) ||
       target.weight <= 0
@@ -97,7 +104,9 @@ export function selectedTargets(
   ids: string[] | null | undefined,
 ) {
   if (!ids?.length) return [];
-  const chosen = forNext(program, saved).filter((target) =>
+  // Replay already selected IDs exactly. Server revalidation resolves loss of
+  // rights as a conflict without rewriting any recorded workout.
+  const chosen = forNext(program, saved, true).filter((target) =>
     ids.includes(target.cardId),
   );
   return chosen.length === ids.length ? chosen : null;

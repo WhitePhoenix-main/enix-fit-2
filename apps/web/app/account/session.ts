@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -18,6 +19,7 @@ import {
   type Settings,
 } from "@enix/api-client";
 import { accountText } from "@enix/i18n";
+import { currentAccess } from "../billing/access";
 import { useDevice } from "../offline/useDevice";
 import { friendsRoute, programRoute } from "./friendsRoute";
 
@@ -28,6 +30,7 @@ type Mode =
   | "friends"
   | "coach"
   | "data"
+  | "subscription"
   | "library"
   | "login"
   | "register"
@@ -53,6 +56,7 @@ function currentScreen(
     case "body":
     case "coach":
     case "data":
+    case "subscription":
     case "profile":
       return hash;
     default:
@@ -100,16 +104,41 @@ export function useAccount() {
     void client.invalidateQueries({ queryKey: key });
   }, [client]);
   const storage = useDevice(session.data, session.error, offline, recheck);
-  const profile =
+  const sourceProfile =
     session.error instanceof AccountError &&
     [401, 403].includes(session.error.status)
       ? null
       : (session.data ?? storage.local?.data.profile ?? session.data);
+  const [expiredAt, expire] = useState<number | null>(null);
+  const profile = useMemo(
+    () => currentAccess(sourceProfile, Math.max(expiredAt ?? 0, Date.now())),
+    [sourceProfile, expiredAt],
+  );
   const screen = storage.prompt
     ? "unlock"
     : storage.waiting
       ? "loading"
       : currentScreen(route, profile, session.isError);
+  const refresh = session.refetch;
+  const expiresAt = sourceProfile?.entitlements?.expiresAt;
+  // Expiry can change while an editor is open. The API remains authoritative for every action.
+  useEffect(() => {
+    if (!expiresAt) return;
+    const deadline = Date.parse(expiresAt);
+    if (!Number.isFinite(deadline)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function schedule() {
+      const remaining = deadline - Date.now();
+      if (remaining > 0)
+        timer = setTimeout(schedule, Math.min(remaining, 86400000));
+      else {
+        expire(deadline);
+        if (!offline) void refresh();
+      }
+    }
+    schedule();
+    return () => clearTimeout(timer);
+  }, [offline, expiresAt, refresh]);
   const editing = screen === "profile" || screen === "setup";
   const friends = friendsRoute(route);
   const programId = programRoute(route);
@@ -305,6 +334,9 @@ export function useAccount() {
       setPreview(value);
       setMessage(null);
     },
+    refreshProfile: refresh,
+    checking: session.isFetching,
+    refreshFailed: session.isError,
     retry: () => void session.refetch(),
     recheck,
     signin: (credentials: Credentials) => {
