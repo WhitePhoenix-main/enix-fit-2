@@ -15,6 +15,7 @@ public static class TrainingModule
             options.UseNpgsql(connection, pg =>
                 pg.MigrationsHistoryTable("__EFMigrationsHistory", TrainingStore.Schema));
         });
+        services.AddScoped<ITrainingEvidence, TrainingEvidence>();
         services.AddHealthChecks().AddCheck<TrainingReadiness>("training", timeout: TimeSpan.FromSeconds(4));
     }
 

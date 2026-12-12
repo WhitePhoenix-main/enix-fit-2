@@ -225,3 +225,39 @@ export async function changeProgram(userId: string, body: ProgramCommand) {
     }),
   );
 }
+
+export type EngineBook = Models["EngineBook"];
+export type EngineCommand = Models["EngineCommand"];
+export type EngineCard = Models["EngineCard"];
+export type EngineResult = Models["EngineResult"];
+export type EngineSource = Models["EngineSource"];
+export type RuleOptions = Models["RuleOptions"];
+export type AppliedTarget = Models["AppliedTarget"];
+
+function currentBook(userId: string, book: EngineBook) {
+  if (book.userId !== userId) throw new AccountError(409, "actor_changed");
+  return book;
+}
+export async function getEngine(userId: string, signal: AbortSignal) {
+  return currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/engine", {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+      }),
+    ),
+  );
+}
+export async function changeEngine(userId: string, body: EngineCommand) {
+  const { params, signal } = await mutation(userId);
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/engine/operations", {
+        params: { header: { ...params.header, "X-Expected-Actor": userId } },
+        signal,
+        body,
+      }),
+    ),
+  );
+}

@@ -58,6 +58,10 @@ async function mockAccount(
         return route.fulfill({ json: { userId, active: null, history: [] } });
       case "/api/v1/programs":
         return route.fulfill({ json: { userId, programs: [] } });
+      case "/api/v1/engine":
+        return route.fulfill({
+          json: { userId, revision: 0, mode: "manual", cards: [] },
+        });
       case "/api/v1/offline/access":
         return route.fulfill({
           json: {

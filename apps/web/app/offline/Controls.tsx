@@ -358,7 +358,11 @@ export function SyncStatus({ state }: Props) {
                 />
                 {allowFree ? (
                   <>
-                    <p>{t.planRejected}</p>
+                    <p>
+                      {issue.code === "adjustment_changed"
+                        ? t.adjustmentRejected
+                        : t.planRejected}
+                    </p>
                     <Button data-keep-free onClick={() => change("free")}>
                       {t.chooseFree}
                     </Button>

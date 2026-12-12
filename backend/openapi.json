@@ -1403,10 +1403,223 @@
           }
         ]
       }
+    },
+    "/api/v1/engine": {
+      "get": {
+        "tags": [
+          "Progression"
+        ],
+        "operationId": "GetEngine",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineBook"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/engine/operations": {
+      "post": {
+        "tags": [
+          "Progression"
+        ],
+        "operationId": "ApplyEngineOperation",
+        "parameters": [
+          {
+            "name": "X-Expected-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineBook"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AppliedTarget": {
+        "required": [
+          "cardId",
+          "itemId",
+          "ruleVersion",
+          "weight",
+          "reps"
+        ],
+        "type": "object",
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleVersion": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "reps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
       "Credentials": {
         "required": [
           "email",
@@ -1439,6 +1652,433 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "EngineBook": {
+        "required": [
+          "userId",
+          "revision",
+          "mode",
+          "cards"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mode": {
+            "enum": [
+              "manual",
+              "adaptive"
+            ],
+            "type": "string"
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EngineCard"
+            }
+          }
+        }
+      },
+      "EngineCard": {
+        "required": [
+          "id",
+          "reference",
+          "itemId",
+          "exerciseId",
+          "nameRu",
+          "nameEn",
+          "unit",
+          "gymId",
+          "options",
+          "createdAt",
+          "result",
+          "decision",
+          "acceptedWeight",
+          "sessionId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/PlanReference"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameRu": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "lb"
+            ],
+            "type": "string"
+          },
+          "gymId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "options": {
+            "$ref": "#/components/schemas/RuleOptions"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "$ref": "#/components/schemas/EngineResult"
+          },
+          "decision": {
+            "enum": [
+              "open",
+              "accepted",
+              "rejected",
+              "expired",
+              "applied"
+            ],
+            "type": "string"
+          },
+          "acceptedWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "EngineCommand": {
+        "required": [
+          "operationId",
+          "baseRevision",
+          "action",
+          "mode",
+          "reference",
+          "itemId",
+          "gymId",
+          "options",
+          "cardId",
+          "weight"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "action": {
+            "enum": [
+              "mode",
+              "evaluate",
+              "accept",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "manual",
+              "adaptive",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanReference"
+              }
+            ]
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "gymId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "options": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RuleOptions"
+              }
+            ]
+          },
+          "cardId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EngineResult": {
+        "required": [
+          "ruleVersion",
+          "status",
+          "reason",
+          "originalWeight",
+          "proposedWeight",
+          "originalReps",
+          "proposedReps",
+          "availableWeights",
+          "sources",
+          "goals",
+          "exerciseVersion",
+          "equipment"
+        ],
+        "type": "object",
+        "properties": {
+          "ruleVersion": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "manual",
+              "unsupported",
+              "insufficient",
+              "hold",
+              "suggest",
+              "conflict"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "manual",
+              "invalid",
+              "deload",
+              "unsupported",
+              "mixedTargets",
+              "noWeight",
+              "noHistory",
+              "needTwo",
+              "incomplete",
+              "changed",
+              "unit",
+              "effortMissing",
+              "effortLimit",
+              "effortTarget",
+              "belowRange",
+              "threshold",
+              "confirm",
+              "noGym",
+              "equipment",
+              "step",
+              "increase",
+              "addRep"
+            ],
+            "type": "string"
+          },
+          "originalWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "proposedWeight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "originalReps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "proposedReps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "availableWeights": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EngineSource"
+            }
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanGoal"
+            }
+          },
+          "exerciseVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EngineSource": {
+        "required": [
+          "sessionId",
+          "revision",
+          "finishedAt",
+          "entryId",
+          "setIds",
+          "done",
+          "weights",
+          "reps",
+          "rir",
+          "rpe",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "setIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "done": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            }
+          },
+          "weights": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "number"
+              ],
+              "format": "double"
+            }
+          },
+          "reps": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "integer"
+              ],
+              "format": "int32"
+            }
+          },
+          "rir": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "number"
+              ],
+              "format": "double"
+            }
+          },
+          "rpe": {
+            "type": "array",
+            "items": {
+              "type": [
+                "null",
+                "number"
+              ],
+              "format": "double"
+            }
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "lb"
+            ],
+            "type": "string"
           }
         }
       },
@@ -2105,6 +2745,15 @@
             "items": {
               "$ref": "#/components/schemas/PlanExerciseName"
             }
+          },
+          "adjustments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AppliedTarget"
+            }
           }
         }
       },
@@ -2385,6 +3034,68 @@
           }
         }
       },
+      "RuleOptions": {
+        "required": [
+          "strategy",
+          "maxStep",
+          "percent",
+          "total",
+          "threshold",
+          "metric"
+        ],
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "enum": [
+              "manual",
+              "linear",
+              "double",
+              "percentage",
+              "effort",
+              "total",
+              "custom"
+            ],
+            "type": "string"
+          },
+          "maxStep": {
+            "type": "number",
+            "format": "double"
+          },
+          "percent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "threshold": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "metric": {
+            "enum": [
+              "minReps",
+              "minRir",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "SaveNote": {
         "required": [
           "text"
@@ -2528,6 +3239,16 @@
                 "$ref": "#/components/schemas/PlanReference"
               }
             ]
+          },
+          "adjustmentIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false
@@ -2838,6 +3559,9 @@
     },
     {
       "name": "Training"
+    },
+    {
+      "name": "Progression"
     }
   ]
 }

@@ -1,5 +1,6 @@
 import type {
   Exercise,
+  AppliedTarget,
   Library,
   Profile,
   ProgramPlan,
@@ -13,6 +14,7 @@ import { programText } from "../../../../packages/i18n/programs";
 import { command, freshSet } from "../training/model";
 import { localStart } from "../training/historyModel";
 import { planSnapshot } from "./schedule";
+import { draftValues } from "../engine/adjustments";
 
 export type Template = "blank" | "body" | "cycle";
 const uuid = () => crypto.randomUUID();
@@ -104,21 +106,22 @@ export function editCommand(
 export function plannedStart(
   profile: Profile,
   program: ProgramView,
+  targets: AppliedTarget[] = [],
 ): WorkoutCommand {
   const slot = program.next;
   if (!slot || slot.status !== "pending") throw new Error("Missing session");
-  const { reference, day } = planSnapshot(program, slot);
-  const entries = day.items.map(({ id, exerciseId, group, sets }) => ({
+  const plan = planSnapshot(program, slot);
+  const { reference, day } = plan;
+  const values = draftValues(plan, targets);
+  const entries = day.items.map(({ id, exerciseId, group, sets }, index) => ({
     id,
     exerciseId,
     group,
     notes: "",
-    sets: sets.map((target) => ({
+    sets: sets.map((target, n) => ({
       ...freshSet(),
-      id: target.id,
+      ...values[index]![n]!,
       kind: target.kind,
-      weight: target.weight,
-      reps: target.repsMin,
     })),
   }));
   const request = command(profile, "start", {
@@ -133,6 +136,7 @@ export function plannedStart(
     unit: program.plan.unit,
     timeZone: program.plan.timeZone,
     plan: reference,
+    ...(targets.length ? { adjustmentIds: targets.map((t) => t.cardId) } : {}),
   };
 }
 export function targetLabel(goal: PlanGoal, unit: string, locale: "ru" | "en") {

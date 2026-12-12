@@ -11,6 +11,7 @@ import {
 import { Button, Notice, Panel } from "@enix/ui";
 import {
   AccountError,
+  type AppliedTarget,
   changeProgram,
   getLibrary,
   getPrograms,
@@ -386,7 +387,7 @@ export function Programs({ state, journal, date }: Props) {
       wait(false);
     }
   }
-  async function start() {
+  async function start(targets: AppliedTarget[]) {
     if (
       !selected?.next ||
       pending ||
@@ -397,7 +398,9 @@ export function Programs({ state, journal, date }: Props) {
       (!device && offline)
     )
       return;
-    const result = await journal.send(plannedStart(profile!, selected));
+    const result = await journal.send(
+      plannedStart(profile!, selected, targets),
+    );
     if (result) location.hash = "workout";
     else window.scrollTo(0, 0);
   }
@@ -491,6 +494,8 @@ export function Programs({ state, journal, date }: Props) {
         />
       ) : selected ? (
         <PlanDetail
+          key={selected.id}
+          state={state}
           profile={profile!}
           library={library}
           program={selected}
@@ -518,7 +523,7 @@ export function Programs({ state, journal, date }: Props) {
             void execute(editCommand(selected, "move", null, id, date))
           }
           onSkip={(id) => void execute(editCommand(selected, "skip", null, id))}
-          onStart={() => void start()}
+          onStart={(targets) => void start(targets)}
         />
       ) : (
         <Book

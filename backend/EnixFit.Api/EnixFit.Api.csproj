@@ -7,6 +7,7 @@
     <ProjectReference Include="../Modules/Exercises/EnixFit.Exercises.csproj" />
     <ProjectReference Include="../Modules/Identity/EnixFit.Identity.csproj" />
     <ProjectReference Include="../Modules/Programs/EnixFit.Programs.csproj" />
+    <ProjectReference Include="../Modules/Progression/EnixFit.Progression.csproj" />
     <ProjectReference Include="../Modules/Training/EnixFit.Training.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />

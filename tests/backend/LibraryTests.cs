@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
+using EnixFit.Progression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -79,6 +80,10 @@ public sealed partial class PostgresTests
         Assert.False(await programs.Cycles.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await programs.Versions.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await programs.Operations.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        var progression = scope.ServiceProvider.GetRequiredService<ProgressionStore>();
+        Assert.False(await progression.States.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await progression.Cards.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await progression.Operations.AnyAsync(row => ids.Contains(row.OwnerId), token));
     }
 
     [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",

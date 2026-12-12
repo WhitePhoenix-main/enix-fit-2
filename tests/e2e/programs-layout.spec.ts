@@ -98,6 +98,7 @@ async function prepare(page: Page, user: Profile) {
     ["/api/v1/profile", user],
     ["/api/v1/library", library],
     ["/api/v1/programs", { userId, programs: [program] }],
+    ["/api/v1/engine", { userId, mode: "manual", revision: 0, cards: [] }],
     ["/api/v1/training", { userId, active: null, history: [] }],
   ]);
   await page.route("**/api/**", (route) => {

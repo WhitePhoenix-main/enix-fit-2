@@ -112,6 +112,15 @@ internal static class ProgramSchedule
         row.WriteSlots(Generate(plan, slots.Max(s => s.Ordinal) + 1));
     }
 
+    internal static PlanSnapshot Snapshot(ProgramRow row, ProgramPlan plan, PlanSlot slot)
+    {
+        var block = plan.Blocks.Single(b => b.Id == slot.BlockId);
+        var week = block.Weeks[slot.Week - 1];
+        var day = Targets(block.Days.Single(d => d.Id == slot.DayId), week);
+        return new(new(row.Id, row.Version, slot.Id), plan.Name, block.Name, slot.Week, day,
+            week.Deload, week.WeightDeltaPct);
+    }
+
     public static PlanDay Targets(PlanDay day, PlanWeek week) => day with
     {
         Items = day.Items.Select(item => item with

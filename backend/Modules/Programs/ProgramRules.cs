@@ -68,7 +68,7 @@ internal static class ProgramRules
     {
         if (item == null || !ids.Add(item.Id) || item.ExerciseId == Guid.Empty ||
             item.AlternativeId == Guid.Empty || item.AlternativeId == item.ExerciseId ||
-            item.Strategy is not ("manual" or "linear" or "double" or "percentage" or "effort" or "total") ||
+            item.Strategy is not ("manual" or "linear" or "double" or "percentage" or "effort" or "total" or "custom") ||
             item.Group is < 0 or > 12 || item.RestSeconds is < 0 or > 3600 ||
             item.Sets is not { Length: >= 1 and <= 12 })
             return false;

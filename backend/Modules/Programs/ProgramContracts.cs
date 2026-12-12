@@ -86,5 +86,9 @@ public sealed record PlanReference(
 public sealed record PlanExerciseName(Guid ExerciseId, string Ru, string En);
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record AppliedTarget(Guid CardId, Guid ItemId, string RuleVersion, decimal Weight, int[] Reps);
+
+[JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record PlanSnapshot(PlanReference Reference, string ProgramName, string BlockName, int Week,
-    PlanDay Day, bool Deload, int WeightDeltaPct, PlanExerciseName[]? Exercises = null);
+    PlanDay Day, bool Deload, int WeightDeltaPct, PlanExerciseName[]? Exercises = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AppliedTarget[]? Adjustments = null);

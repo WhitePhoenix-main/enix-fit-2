@@ -14,7 +14,7 @@ import {
   offlineAccess,
   type Profile,
 } from "@enix/api-client";
-import { Device } from "./device";
+import { Device, preparedTargets } from "./device";
 import { snapshot, type LocalData } from "./queue";
 import { prepareShell } from "./shell";
 import {
@@ -185,17 +185,22 @@ export function useDevice(
     const before = generation.current;
     await run(async () => {
       const signal = new AbortController().signal;
-      const [library, log, book] = await Promise.all([
+      const [library, log, book, targets] = await Promise.all([
         getLibrary(id, signal),
         getTraining(id, signal),
         getPrograms(id, signal),
+        preparedTargets(id, signal),
         prepareShell(),
       ]);
       const grant = await offlineAccess(id);
       if (before !== generation.current) throw new VaultError("locked");
       if (!canOpenOffline(grant)) throw new VaultError("expired");
       return new Device(
-        await createVault(grant, phrase, snapshot(remote, library, log, book)),
+        await createVault(
+          grant,
+          phrase,
+          snapshot(remote, library, log, book, targets),
+        ),
       );
     });
   }

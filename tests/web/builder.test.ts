@@ -164,7 +164,7 @@ test("P01 · changing load type clears weight, alternatives must be accessible a
   expect(validate(draft).issues[0]?.code).toBe("exercise");
 });
 
-test("P01 · all six strategies, a group and repeated movements are allowed", () => {
+test("P01 · all seven strategies, a group and repeated movements are allowed", () => {
   const { draft, day } = fixture();
   day.items = strategies.map((strategy) => ({
     ...freshItem(bench.id),

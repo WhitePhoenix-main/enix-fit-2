@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EnixFit.Identity;
 using EnixFit.Programs;
+using EnixFit.Progression;
 using EnixFit.Training;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
@@ -72,6 +73,32 @@ internal static class ApiContract
                 AddChoices(schema, "status", "pending", "started", "done", "skipped");
             if (context.JsonTypeInfo.Type == typeof(PlanGoal))
                 AddChoices(schema, "kind", "warmup", "work");
+            if (context.JsonTypeInfo.Type == typeof(EngineBook))
+                AddChoices(schema, "mode", "manual", "adaptive");
+            if (context.JsonTypeInfo.Type == typeof(EngineCommand))
+            {
+                AddChoices(schema, "action", "mode", "evaluate", "accept", "reject");
+                AddChoices(schema, "mode", "manual", "adaptive");
+            }
+            if (context.JsonTypeInfo.Type == typeof(RuleOptions))
+            {
+                AddChoices(schema, "strategy", "manual", "linear", "double", "percentage", "effort", "total", "custom");
+                AddChoices(schema, "metric", "minReps", "minRir");
+            }
+            if (context.JsonTypeInfo.Type == typeof(EngineCard))
+            {
+                AddChoices(schema, "decision", "open", "accepted", "rejected", "expired", "applied");
+                AddChoices(schema, "unit", "kg", "lb");
+            }
+            if (context.JsonTypeInfo.Type == typeof(EngineSource))
+                AddChoices(schema, "unit", "kg", "lb");
+            if (context.JsonTypeInfo.Type == typeof(EngineResult))
+            {
+                AddChoices(schema, "status", "manual", "unsupported", "insufficient", "hold", "suggest", "conflict");
+                AddChoices(schema, "reason", "manual", "invalid", "deload", "unsupported", "mixedTargets", "noWeight",
+                    "noHistory", "needTwo", "incomplete", "changed", "unit", "effortMissing", "effortLimit",
+                    "effortTarget", "belowRange", "threshold", "confirm", "noGym", "equipment", "step", "increase", "addRep");
+            }
             if (context.JsonTypeInfo.Type == typeof(WorkoutCommand) &&
                 schema.Properties?["occurredAt"] is OpenApiSchema occurredAt)
             {
@@ -80,21 +107,28 @@ internal static class ApiContract
                 occurredAt.Format = "date-time";
                 occurredAt.Description = "UTC (Z or +00:00). Omit for server time.";
             }
-            if (context.JsonTypeInfo.Type == typeof(WorkoutSet) || context.JsonTypeInfo.Type == typeof(WorkoutSegment)
-                || context.JsonTypeInfo.Type == typeof(PlanGoal) || context.JsonTypeInfo.Type == typeof(PlanDay))
+            var type = context.JsonTypeInfo.Type;
+            if (type == typeof(WorkoutSet) || type == typeof(WorkoutSegment)
+                || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)
+                || type == typeof(EngineCommand) || type == typeof(RuleOptions) || type == typeof(EngineCard)
+                || type == typeof(EngineResult) || type == typeof(EngineSource))
             {
                 // Nullable numbers otherwise inherit the web default permitting JSON strings.
                 foreach (var property in schema.Properties!.Values.OfType<OpenApiSchema>())
                 {
-                    if ((property.Type & (JsonSchemaType.Integer | JsonSchemaType.Number)) is > 0)
-                    {
-                        property.Type &= ~JsonSchemaType.String;
-                        property.Pattern = null;
-                    }
+                    StrictNumber(property);
+                    if (property.Items is OpenApiSchema item) StrictNumber(item);
                 }
             }
             return Task.CompletedTask;
         });
+    }
+
+    private static void StrictNumber(OpenApiSchema property)
+    {
+        if ((property.Type & (JsonSchemaType.Integer | JsonSchemaType.Number)) is not > 0) return;
+        property.Type &= ~JsonSchemaType.String;
+        property.Pattern = null;
     }
 
     private static void AddChoices(OpenApiSchema schema, string name, params string[] choices)
@@ -102,6 +136,7 @@ internal static class ApiContract
         if (schema.Properties?[name] is OpenApiSchema property)
         {
             property.Enum = [.. choices.Select(choice => JsonValue.Create(choice))];
+            if ((property.Type & JsonSchemaType.Null) is > 0) property.Enum.Add(null!);
         }
     }
 }

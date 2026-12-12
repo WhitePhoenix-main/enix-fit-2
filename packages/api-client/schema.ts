@@ -294,10 +294,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEngine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engine/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApplyEngineOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AppliedTarget: {
+            /** Format: uuid */
+            cardId: string;
+            /** Format: uuid */
+            itemId: string;
+            ruleVersion: string;
+            /** Format: double */
+            weight: number;
+            reps: number[];
+        };
         Credentials: {
             email: string;
             password: string;
@@ -306,6 +348,97 @@ export interface components {
             token: string;
             /** Format: uuid */
             id: null | string;
+        };
+        EngineBook: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: int32 */
+            revision: number;
+            /** @enum {string} */
+            mode: "manual" | "adaptive";
+            cards: components["schemas"]["EngineCard"][];
+        };
+        EngineCard: {
+            /** Format: uuid */
+            id: string;
+            reference: components["schemas"]["PlanReference"];
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            nameRu: string;
+            nameEn: string;
+            /** @enum {string} */
+            unit: "kg" | "lb";
+            /** Format: uuid */
+            gymId: null | string;
+            options: components["schemas"]["RuleOptions"];
+            /** Format: date-time */
+            createdAt: string;
+            result: components["schemas"]["EngineResult"];
+            /** @enum {string} */
+            decision: "open" | "accepted" | "rejected" | "expired" | "applied";
+            /** Format: double */
+            acceptedWeight: null | number;
+            /** Format: uuid */
+            sessionId: null | string;
+        };
+        EngineCommand: {
+            /** Format: uuid */
+            operationId: string;
+            /** Format: int32 */
+            baseRevision: number;
+            /** @enum {string} */
+            action: "mode" | "evaluate" | "accept" | "reject";
+            /** @enum {null|string} */
+            mode: "manual" | "adaptive" | null;
+            reference: null | components["schemas"]["PlanReference"];
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            gymId: null | string;
+            options: null | components["schemas"]["RuleOptions"];
+            /** Format: uuid */
+            cardId: null | string;
+            /** Format: double */
+            weight: null | number;
+        };
+        EngineResult: {
+            ruleVersion: string;
+            /** @enum {string} */
+            status: "manual" | "unsupported" | "insufficient" | "hold" | "suggest" | "conflict";
+            /** @enum {string} */
+            reason: "manual" | "invalid" | "deload" | "unsupported" | "mixedTargets" | "noWeight" | "noHistory" | "needTwo" | "incomplete" | "changed" | "unit" | "effortMissing" | "effortLimit" | "effortTarget" | "belowRange" | "threshold" | "confirm" | "noGym" | "equipment" | "step" | "increase" | "addRep";
+            /** Format: double */
+            originalWeight: null | number;
+            /** Format: double */
+            proposedWeight: null | number;
+            originalReps: number[];
+            proposedReps: number[];
+            availableWeights: number[];
+            sources: components["schemas"]["EngineSource"][];
+            goals: components["schemas"]["PlanGoal"][];
+            /** Format: int32 */
+            exerciseVersion: number;
+            equipment: string[];
+        };
+        EngineSource: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: date-time */
+            finishedAt: string;
+            /** Format: uuid */
+            entryId: string;
+            setIds: string[];
+            done: boolean[];
+            weights: (null | number)[];
+            reps: (null | number)[];
+            rir: (null | number)[];
+            rpe: (null | number)[];
+            /** @enum {string} */
+            unit: "kg" | "lb";
         };
         Exercise: {
             /** Format: uuid */
@@ -482,6 +615,7 @@ export interface components {
             /** Format: int32 */
             weightDeltaPct: number;
             exercises?: null | components["schemas"]["PlanExerciseName"][];
+            adjustments?: null | components["schemas"]["AppliedTarget"][];
         };
         PlanWeek: {
             /** Format: int32 */
@@ -552,6 +686,20 @@ export interface components {
             next: null | components["schemas"]["PlanSlot"];
             slots: components["schemas"]["PlanSlot"][];
         };
+        RuleOptions: {
+            /** @enum {string} */
+            strategy: "manual" | "linear" | "double" | "percentage" | "effort" | "total" | "custom";
+            /** Format: double */
+            maxStep: number;
+            /** Format: double */
+            percent: null | number;
+            /** Format: int32 */
+            total: null | number;
+            /** Format: double */
+            threshold: null | number;
+            /** @enum {null|string} */
+            metric: "minReps" | "minRir" | null;
+        };
         SaveNote: {
             text: string;
         };
@@ -590,6 +738,7 @@ export interface components {
              */
             occurredAt?: null | string;
             plan?: null | components["schemas"]["PlanReference"];
+            adjustmentIds?: null | string[];
         };
         WorkoutData: {
             title: string;
@@ -1690,6 +1839,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkoutSession"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetEngine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineBook"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApplyEngineOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineBook"];
                 };
             };
             /** @description Bad Request */

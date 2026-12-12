@@ -14,6 +14,9 @@ internal static class WorkoutRules
 
     public static bool ValidShape(WorkoutCommand command)
     {
+        if (command.AdjustmentIds is { } cards && (command.Plan == null || cards.Length > 12 ||
+            cards.Contains(Guid.Empty) || cards.Distinct().Count() != cards.Length))
+            return false;
         if (command.Plan is { } plan &&
             (command.Action != "start" || command.RepeatedFrom != null || plan.ProgramId == Guid.Empty ||
                 plan.SlotId == Guid.Empty || plan.Version < 1))
@@ -55,22 +58,34 @@ internal static class WorkoutRules
         };
     }
 
-    public static bool MatchesPlan(WorkoutData data, PlanDay day)
+    public static bool MatchesPlan(WorkoutData data, PlanSnapshot plan)
     {
+        var day = plan.Day;
         if (data.Title != day.Name || data.Notes != "" || data.RestUntil != null || data.RestLeftMs != 0 ||
             data.Entries.Length != day.Items.Length) return false;
         foreach (var (entry, item) in data.Entries.Zip(day.Items))
         {
             if (entry.Id != item.Id || entry.ExerciseId != item.ExerciseId || entry.Group != item.Group ||
                 entry.Notes != "" || entry.Sets.Length != item.Sets.Length) return false;
+            var adjustment = plan.Adjustments?.SingleOrDefault(target => target.ItemId == item.Id);
+            var work = 0;
             foreach (var (set, goal) in entry.Sets.Zip(item.Sets))
             {
-                if (set.Id != goal.Id || set.Kind != goal.Kind || set.Weight != goal.Weight ||
-                    set.Reps != goal.RepsMin || set.Rir != null || set.Rpe != null || set.Done ||
+                var weight = goal.Weight;
+                var reps = goal.RepsMin;
+                if (adjustment != null && goal.Kind == "work")
+                {
+                    if (work >= adjustment.Reps.Length) return false;
+                    weight = adjustment.Weight;
+                    reps = adjustment.Reps[work++];
+                }
+                if (set.Id != goal.Id || set.Kind != goal.Kind || set.Weight != weight ||
+                    set.Reps != reps || set.Rir != null || set.Rpe != null || set.Done ||
                     set.Structure != "regular" || set.Role != "normal" || set.Side != "both" ||
                     set.DurationSeconds != null || set.DistanceMeters != null || set.Amrap || set.Notes != "")
                     return false;
             }
+            if (adjustment != null && work != adjustment.Reps.Length) return false;
         }
         return true;
     }

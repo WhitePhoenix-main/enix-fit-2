@@ -1,0 +1,175 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace EnixFit.Progression;
+
+internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence, TimeProvider clock) : IEngineService
+{
+    public async Task<EngineBook> ReadAsync(Guid owner, CancellationToken token)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        var state = await db.States.AsNoTracking().SingleOrDefaultAsync(s => s.OwnerId == owner, token);
+        if (state == null) return new(owner, 0, "manual", []);
+        await evidence.JoinAsync(tx.GetDbTransaction(), owner, false, token);
+        var book = await BookAsync(state, token);
+        await tx.CommitAsync(token);
+        return book;
+    }
+
+    private async Task<EngineBook> BookAsync(EngineState state, CancellationToken token)
+    {
+        var cards = db.Cards.AsNoTracking().Where(c => c.OwnerId == state.OwnerId);
+        var recent = cards.OrderByDescending(c => c.ChangedRevision).ThenBy(c => c.Decision == "expired")
+            .ThenByDescending(c => c.Id).Take(40).Select(c => c.Id);
+        var rows = await cards.Where(c => c.Decision == "accepted" || recent.Contains(c.Id))
+            .OrderByDescending(c => c.ChangedRevision).ThenBy(c => c.Decision == "expired")
+            .ThenByDescending(c => c.Id).ToArrayAsync(token);
+        var results = rows.Select(row => row.Read()).ToArray();
+        var pending = results.Where(card => card.Decision is "open" or "accepted").ToArray();
+        if (pending.Length != 0)
+        {
+            var context = await evidence.ReadAsync(state.OwnerId,
+                pending.Select(card => card.Reference.ProgramId).ToArray(), pending.Select(card => card.GymId).ToArray(),
+                false, token);
+            for (var index = 0; index < results.Length; index++)
+            {
+                var card = results[index];
+                if (card.Decision is "open" or "accepted" && !context.Current(state.Mode, card, rows[index].GymRevision))
+                    results[index] = card with { Decision = "expired" };
+            }
+        }
+        return new(state.OwnerId, state.Revision, state.Mode,
+            results.Where((card, i) => i < 40 || card.Decision == "accepted").ToArray());
+    }
+
+    public async Task<(EngineBook Book, int Revision)> ApplyAsync(Guid owner, EngineCommand command,
+        CancellationToken token)
+    {
+        if (!Valid(command)) throw new EngineFault(400, "invalid_engine_command");
+        var fingerprint = EngineHash.Compute(command);
+        await using var tx = await db.Database.BeginTransactionAsync(token);
+        await evidence.JoinAsync(tx.GetDbTransaction(), owner, true, token);
+        var state = await db.States.SingleOrDefaultAsync(s => s.OwnerId == owner, token);
+        var receipt = await db.Operations.AsNoTracking().SingleOrDefaultAsync(
+            row => row.OwnerId == owner && row.OperationId == command.OperationId, token);
+        if (receipt != null)
+        {
+            if (!CryptographicOperations.FixedTimeEquals(receipt.Fingerprint, fingerprint))
+                throw new EngineFault(409, "operation_reused");
+            var current = await BookAsync(state!, token);
+            await tx.CommitAsync(token);
+            return (current, receipt.Revision);
+        }
+        if (state == null)
+        {
+            state = new EngineState { OwnerId = owner };
+            db.States.Add(state);
+        }
+        if (state.Revision != command.BaseRevision) throw new EngineFault(409, "stale_revision");
+        state.Revision++;
+        if (command.Action == "mode")
+        {
+            if (state.Mode != command.Mode) await ExpireAsync(state, null, null, token);
+            state.Mode = command.Mode!;
+        }
+        else if (command.Action == "evaluate") await EvaluateAsync(state, command, token);
+        else await DecideAsync(state, command, token);
+
+        db.Operations.Add(new EngineReceipt
+        {
+            OwnerId = owner,
+            OperationId = command.OperationId,
+            Revision = state.Revision,
+            Fingerprint = fingerprint
+        });
+        await db.SaveChangesAsync(token);
+        var book = await BookAsync(state, token);
+        await tx.CommitAsync(token);
+        return (book, state.Revision);
+    }
+
+    private Task ExpireAsync(EngineState state, Guid? slot, Guid? item, CancellationToken token)
+    {
+        var active = db.Cards.Where(c => c.OwnerId == state.OwnerId &&
+            (c.Decision == "open" || c.Decision == "accepted"));
+        if (slot != null) active = active.Where(c => c.SlotId == slot && c.ItemId == item);
+        return active.ExecuteUpdateAsync(updates => updates.SetProperty(c => c.Decision, "expired")
+            .SetProperty(c => c.ChangedRevision, state.Revision), token);
+    }
+
+    private async Task EvaluateAsync(EngineState state, EngineCommand command, CancellationToken token)
+    {
+        var reference = command.Reference!;
+        var item = command.ItemId!.Value;
+        var context = await evidence.ReadAsync(state.OwnerId, [reference.ProgramId], [command.GymId], true, token);
+        var input = context.Input(state.Mode, reference, item, command.GymId, command.Options!);
+        var result = EnixEngine.Evaluate(input);
+        await ExpireAsync(state, reference.SlotId, item, token);
+        var card = new EngineCard(Guid.NewGuid(), reference, item, input.Exercise.Id,
+            input.Exercise.Ru.Name, input.Exercise.En.Name, input.Unit, command.GymId, input.Options,
+            clock.GetUtcNow(), result, "open", null, null);
+        db.Cards.Add(new CardRow
+        {
+            OwnerId = state.OwnerId,
+            Id = card.Id,
+            ProgramId = reference.ProgramId,
+            SlotId = reference.SlotId,
+            ItemId = item,
+            ChangedRevision = state.Revision,
+            GymRevision = command.GymId is Guid gymId ? context.Gyms[gymId].Revision : null,
+            Snapshot = JsonSerializer.Serialize(card, JsonSerializerOptions.Web)
+        });
+    }
+
+    private async Task DecideAsync(EngineState state, EngineCommand command, CancellationToken token)
+    {
+        var row = await db.Cards.SingleOrDefaultAsync(c => c.OwnerId == state.OwnerId && c.Id == command.CardId, token)
+            ?? throw new EngineFault(404, "not_found");
+        var card = row.Read();
+        if (card.Decision != "open" && !(command.Action == "reject" && card.Decision == "accepted"))
+            throw new EngineFault(409, "decision_changed");
+        var context = await evidence.ReadAsync(state.OwnerId, [row.ProgramId], [card.GymId], true, token);
+        if (!context.Current(state.Mode, card, row.GymRevision)) throw new EngineFault(409, "adjustment_changed");
+        if (command.Action == "accept")
+        {
+            var result = card.Result;
+            if (state.Mode != "adaptive" || result.Status != "suggest" ||
+                result.ProposedWeight is not decimal proposed || result.OriginalWeight is not decimal original)
+                throw new EngineFault(409, "not_suggested");
+            var chosen = command.Weight ?? proposed;
+            if (chosen != proposed && (chosen <= original || chosen > proposed ||
+                chosen > original + card.Options.MaxStep || !result.AvailableWeights.Contains(chosen)))
+                throw new EngineFault(400, "invalid_weight");
+            row.AcceptedWeight = chosen;
+            row.Decision = "accepted";
+        }
+        else row.Decision = "rejected";
+        row.ChangedRevision = state.Revision;
+    }
+
+    private static bool Valid(EngineCommand command)
+    {
+        if (command.OperationId == Guid.Empty || command.BaseRevision < 0 ||
+            command.ItemId == Guid.Empty || command.GymId == Guid.Empty || command.CardId == Guid.Empty)
+            return false;
+        if (command.Action == "evaluate")
+            return command.Mode == null && command.Reference is { Version: > 0 } reference &&
+                reference.ProgramId != Guid.Empty && reference.SlotId != Guid.Empty && command.ItemId != null &&
+                command.Options != null && EnixEngine.Valid(command.Options) &&
+                command.CardId == null && command.Weight == null;
+        if (command.Reference != null || command.ItemId != null || command.GymId != null || command.Options != null)
+            return false;
+        if (command.Action == "mode")
+            return command.Mode is "manual" or "adaptive" && command.CardId == null && command.Weight == null;
+        return command.Mode == null && command.CardId != null && (command.Action switch
+        {
+            "accept" => command.Weight == null || command.Weight is > 0 and <= 99999.999m &&
+                decimal.Round(command.Weight.Value, 3) == command.Weight.Value,
+            "reject" => command.Weight == null,
+            _ => false
+        });
+    }
+}

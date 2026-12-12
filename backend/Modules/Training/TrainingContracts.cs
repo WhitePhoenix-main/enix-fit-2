@@ -29,7 +29,8 @@ public sealed record WorkoutCommand(
     [property: JsonRequired] WorkoutData Data,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [property: JsonConverter(typeof(UtcOccurrenceConverter))] DateTimeOffset? OccurredAt = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanReference? Plan = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanReference? Plan = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid[]? AdjustmentIds = null);
 
 // Require an explicit UTC offset even if the API host runs in UTC. A missing
 // occurrence also stays absent when hashing a command accepted before Stage 06.

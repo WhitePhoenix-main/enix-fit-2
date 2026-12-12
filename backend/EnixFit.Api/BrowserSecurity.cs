@@ -35,6 +35,7 @@ internal static class BrowserSecurity
             options.AddPolicy("library", context => PerAddress(context, 240));
             options.AddPolicy("training", context => PerAddress(context, 240));
             options.AddPolicy("programs", context => PerAddress(context, 240));
+            options.AddPolicy("engine", context => PerAddress(context, 240));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }

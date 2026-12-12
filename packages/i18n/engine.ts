@@ -1,0 +1,301 @@
+const ru = {
+  title: "Enix Engine",
+  loading: "Загружаем расчёты…",
+  refresh: "Обновить",
+  unavailable: "Не удалось получить расчёты для этого аккаунта.",
+  mode: "Режим аккаунта",
+  manual: "Ручной",
+  adaptive: "Адаптивный",
+  manualInfo:
+    "В ручном режиме цели задаёте вы. Для предложений включите адаптивный режим.",
+  adaptiveInfo:
+    "Каждое изменение требует вашего согласия. Можно начать тренировку с исходными целями.",
+  modeWarning:
+    "Смена режима отменит все открытые и принятые предложения, которые ещё не использованы.",
+  evaluate: "Рассчитать",
+  recalculate: "Рассчитать заново",
+  previous: "Предыдущий расчёт",
+  changed:
+    "Зал или параметры в форме отличаются. Чтобы принять это предложение, верните прежние настройки. Для новых параметров рассчитайте заново.",
+  changedResult:
+    "Зал или параметры в форме отличаются. Чтобы обновить результат, рассчитайте заново.",
+  restore: "Вернуть параметры расчёта",
+  review: "Просмотр",
+  closed: "Закрыто",
+  close: "Закрыть результат",
+  recalcWarning:
+    "Новый расчёт заменит принятое изменение для этого упражнения.",
+  item: "Упражнение",
+  gym: "Зал",
+  noGym: "Без зала",
+  missingGym: "Зал недоступен",
+  gymHelp:
+    "Для подбора веса добавьте зал и доступные веса в библиотеке упражнений.",
+  strategy: "Стратегия",
+  maxStep: "Максимальный шаг",
+  percent: "Прирост, %",
+  total: "Сумма повторений",
+  metric: "Условие для каждого подхода",
+  minReps: "Минимум повторений",
+  minRir: "Минимальный RIR",
+  threshold: "Порог",
+  plan: "Цель программы",
+  original: "Исходная цель",
+  draft: "Стартовые повторы",
+  proposal: "Предложение",
+  accepted: "Выбрано",
+  initial:
+    "Выберите упражнение и проверьте параметры. Расчёт учитывает только рабочие подходы.",
+  scope:
+    "Только для этой тренировки. Разминка, программа и прошлые результаты сохранятся без изменений.",
+  limit:
+    "Правило сравнивает два последних выполнения упражнения среди 50 завершённых тренировок. RIR и RPE — ваши субъективные оценки.",
+  decision: {
+    open: "Открыто",
+    accepted: "Принято",
+    rejected: "Отклонено",
+    expired: "Устарело",
+    applied: "Применено",
+  },
+  status: {
+    manual: "Ручное управление",
+    unsupported: "Правило неприменимо",
+    insufficient: "Не хватает данных",
+    hold: "Сохранить цель",
+    suggest: "Новая цель",
+    conflict: "Данные несопоставимы",
+  },
+  reason: {
+    manual:
+      "Ручной режим или стратегия оставляет цели программы без изменений.",
+    invalid: "Проверьте параметры выбранного правила.",
+    deload:
+      "Предстоящая тренировка или одна из предыдущих отмечена как разгрузочная. Повышение нагрузки пропущено.",
+    unsupported:
+      "Нужны обычные двусторонние рабочие подходы с общим весом снаряда и подходящим инвентарём.",
+    mixedTargets:
+      "У рабочих подходов различаются цели по весу, повторениям или усилию. Правилу нужны одинаковые цели.",
+    noWeight: "Укажите положительный вес для рабочих подходов в программе.",
+    noHistory:
+      "В последних 50 тренировках нет выполнений этого упражнения. Для сравнения нужны два.",
+    needTwo:
+      "Для сравнения нужно ещё одно выполнение этого упражнения с теми же целями.",
+    incomplete: "В истории есть пропуски или неполные данные рабочих подходов.",
+    changed:
+      "Проверьте программу, упражнение, его версию, инвентарь, рабочий вес и схему подходов. Два выполнения нельзя однозначно сопоставить.",
+    unit: "Единицы веса не совпадают. Автоматического пересчёта нет.",
+    effortMissing:
+      "В истории не хватает оценок RIR или RPE для сравнения с целью.",
+    effortLimit:
+      "Усилие превысило цель или в подходе отмечены RIR 0 либо RPE 10 без заданной цели усилия.",
+    effortTarget:
+      "Для этой стратегии задайте целевое значение RIR или RPE в программе.",
+    belowRange: "Хотя бы один подход ниже минимального числа повторений.",
+    threshold:
+      "Не во всех тренировках выполнено условие стратегии или есть результат выше диапазона.",
+    confirm:
+      "Для повышения веса верхняя граница нужна во всех рабочих подходах двух тренировок.",
+    noGym: "Выберите зал с нужным инвентарём и доступными весами.",
+    equipment:
+      "Проверьте наличие всего инвентаря и исходного веса в выбранном зале.",
+    step: "В зале нет подходящего веса в пределах разрешённого шага.",
+    increase:
+      "В обеих тренировках выполнены условия стратегии. Для нового веса выбрана нижняя граница повторений.",
+    addRep:
+      "К первому подходу ниже верхней границы добавлено одно повторение при прежнем весе.",
+  },
+  strategyHelp: {
+    manual: "Оставляет исходные цели без предложений.",
+    linear: "При достижении верхней границы прибавляет ровно заданный шаг.",
+    double:
+      "Сначала увеличивает повторения в диапазоне, затем выбирает ближайший больший вес.",
+    percentage:
+      "Выбирает наибольший доступный вес в пределах процента и максимального шага.",
+    effort:
+      "Проверяет верхнюю границу повторений и целевые RIR или RPE в обеих тренировках.",
+    total:
+      "Проверяет сумму повторений по рабочим подходам в каждой из двух тренировок.",
+    custom:
+      "Проверяет выбранный порог во всех рабочих подходах двух тренировок. Для RIR также нужна верхняя граница повторений.",
+  },
+  invalid: {
+    maxStep: "От 0,001 до 500. До трёх знаков после запятой.",
+    percent: "От 0,1 до 100. Один знак после запятой.",
+    total: "Целое число от 1 до 11 988.",
+    minReps: "Целое число от 1 до 999.",
+    minRir: "От 0 до 10 с шагом 0,5.",
+  },
+  choose: "Вес для этой тренировки",
+  accept: "Принять",
+  reject: "Отклонить",
+  revoke: "Отменить принятие",
+  rule: "Правило",
+  equipment: "Инвентарь",
+  weights: "Доступные веса",
+  details: "Как получен результат",
+  exerciseVersion: "Версия упражнения",
+  sources: "Выполнения в истории",
+  noSources: "В расчёте нет исходных тренировок.",
+  history: "Ранее по этой программе",
+  version: "Версия программы",
+  revision: "Ревизия",
+  work: "Рабочие подходы",
+  set: "Подход",
+  reps: "повт.",
+  weight: "Вес",
+  skipped: "Не выполнен",
+  unknown: "Нет данных",
+  check: "Проверьте выделенные поля.",
+  stale: "Обновите данные и выполните новый расчёт перед принятием.",
+};
+
+const en: typeof ru = {
+  title: "Enix Engine",
+  loading: "Loading evaluations…",
+  refresh: "Refresh",
+  unavailable: "Could not load evaluations for this account.",
+  mode: "Account mode",
+  manual: "Manual",
+  adaptive: "Adaptive",
+  manualInfo:
+    "In manual mode, you set the targets. Switch to adaptive mode to get suggestions.",
+  adaptiveInfo:
+    "Each change needs your approval. You can start the workout with the original targets.",
+  modeWarning:
+    "Switching modes will cancel all open and accepted suggestions that have not been used.",
+  evaluate: "Evaluate",
+  recalculate: "Evaluate again",
+  previous: "Previous evaluation",
+  changed:
+    "The gym or rule settings differ. Restore the original settings to accept this suggestion, or evaluate again with the new settings.",
+  changedResult:
+    "The gym or rule settings differ. Evaluate again to update the result.",
+  restore: "Restore evaluation settings",
+  review: "Review",
+  closed: "Closed",
+  close: "Close result",
+  recalcWarning:
+    "A new evaluation will replace the accepted change for this exercise.",
+  item: "Exercise",
+  gym: "Gym",
+  noGym: "No gym",
+  missingGym: "Gym unavailable",
+  gymHelp:
+    "To find a weight, add a gym and available weights in the exercise library.",
+  strategy: "Strategy",
+  maxStep: "Maximum step",
+  percent: "Increase, %",
+  total: "Total reps",
+  metric: "Condition for each set",
+  minReps: "Minimum reps",
+  minRir: "Minimum RIR",
+  threshold: "Threshold",
+  plan: "Program target",
+  original: "Original target",
+  draft: "Starting reps",
+  proposal: "Suggestion",
+  accepted: "Selected",
+  initial:
+    "Choose an exercise and review the settings. Only working sets count.",
+  scope:
+    "For this workout only. Warm-ups, the program and previous results stay unchanged.",
+  limit:
+    "The rule compares the last two performances of this exercise in 50 completed workouts. RIR and RPE are your own ratings.",
+  decision: {
+    open: "Open",
+    accepted: "Accepted",
+    rejected: "Rejected",
+    expired: "Expired",
+    applied: "Applied",
+  },
+  status: {
+    manual: "Manual control",
+    unsupported: "Rule unavailable",
+    insufficient: "More data needed",
+    hold: "Keep target",
+    suggest: "New target",
+    conflict: "Data mismatch",
+  },
+  reason: {
+    manual: "Manual mode or a manual strategy keeps the original targets.",
+    invalid: "Check the selected rule’s settings.",
+    deload:
+      "The upcoming workout or a recent performance is a deload. No increase is suggested.",
+    unsupported:
+      "The rule needs regular bilateral working sets, total implement weight and supported equipment.",
+    mixedTargets:
+      "The working sets differ in weight, rep range or effort. The rule requires matching targets.",
+    noWeight: "Set a positive working weight in the program.",
+    noHistory:
+      "There are no performances of this exercise in the last 50 workouts. Two are needed.",
+    needTwo:
+      "One more performance of this exercise with matching targets is needed.",
+    incomplete: "Some working sets were skipped or have incomplete records.",
+    changed:
+      "Check the program, exercise, version, equipment, working weight and set structure. The two performances cannot be matched reliably.",
+    unit: "Weight units differ. No automatic conversion is applied.",
+    effortMissing: "RIR or RPE ratings are missing from the history.",
+    effortLimit:
+      "Effort exceeded the target, or a set with no effort target recorded RIR 0 or RPE 10.",
+    effortTarget: "Set a target RIR or RPE in the program for this strategy.",
+    belowRange: "At least one set is below the minimum rep count.",
+    threshold:
+      "The strategy condition was not met in both workouts, or a set exceeded its rep range.",
+    confirm:
+      "Increasing weight requires the upper rep target in every working set of both workouts.",
+    noGym: "Choose a gym with the required equipment and available weights.",
+    equipment:
+      "Check that the selected gym has all required equipment and the starting weight.",
+    step: "No available weight meets the allowed step.",
+    increase:
+      "Both workouts meet the strategy criteria. The new weight starts at the lower end of the rep range.",
+    addRep:
+      "The first set below the upper end of the range gets one more rep at the same weight.",
+  },
+  strategyHelp: {
+    manual: "Keeps the original targets without suggestions.",
+    linear:
+      "Adds exactly the selected step when the upper rep target is reached.",
+    double:
+      "Increases reps within the range first, then picks the next available weight.",
+    percentage:
+      "Picks the highest available weight within the percentage and maximum step.",
+    effort:
+      "Checks the upper rep target and target RIR or RPE in both workouts.",
+    total:
+      "Checks the total reps across working sets in each of the two workouts.",
+    custom:
+      "Checks the selected threshold in all working sets of both workouts. RIR also requires the upper rep target.",
+  },
+  invalid: {
+    maxStep: "Use 0.001–500 with up to three decimal places.",
+    percent: "Use 0.1–100 with up to one decimal place.",
+    total: "Enter a whole number from 1 to 11,988.",
+    minReps: "Enter a whole number from 1 to 999.",
+    minRir: "Use 0–10 in increments of 0.5.",
+  },
+  choose: "Weight for this workout",
+  accept: "Accept",
+  reject: "Reject",
+  revoke: "Withdraw approval",
+  rule: "Rule",
+  equipment: "Equipment",
+  weights: "Available weights",
+  details: "How this was calculated",
+  exerciseVersion: "Exercise version",
+  sources: "Workout history used",
+  noSources: "No workouts were used in this evaluation.",
+  history: "Earlier in this program",
+  version: "Program version",
+  revision: "Revision",
+  work: "Working sets",
+  set: "Set",
+  reps: "reps",
+  weight: "Weight",
+  skipped: "Skipped",
+  unknown: "No data",
+  check: "Check the highlighted fields.",
+  stale: "Refresh and evaluate again before accepting.",
+};
+
+export const engineText = { ru, en };

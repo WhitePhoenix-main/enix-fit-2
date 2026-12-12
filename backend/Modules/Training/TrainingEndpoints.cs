@@ -55,7 +55,7 @@ public static class TrainingEndpoints
 
     private static async Task<IResult> ApplyAsync([FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
         WorkoutCommand command, HttpContext http, TrainingStore db, IExerciseLookup lookup,
-        IPlanRuns plans, TimeProvider clock, CancellationToken token)
+        IPlanRuns plans, IWorkoutAdjustments adjustments, TimeProvider clock, CancellationToken token)
     {
         var owner = OwnerId(http);
         if (owner != expectedActor) return Results.StatusCode(403);
@@ -63,14 +63,7 @@ public static class TrainingEndpoints
 
         var fingerprint = CommandFingerprint.Compute(command);
         await using var transaction = await db.Database.BeginTransactionAsync(token);
-        // The row lock serializes even concurrent first writes by the same athlete.
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO training."OwnerClocks" ("OwnerId", "Sequence")
-            VALUES ({owner}, 0) ON CONFLICT ("OwnerId") DO NOTHING
-            """, token);
-        var counter = await db.OwnerClocks.FromSql($"""
-            SELECT * FROM training."OwnerClocks" WHERE "OwnerId" = {owner} FOR UPDATE
-            """).SingleAsync(token);
+        var counter = await db.LockAsync(owner, token);
         var receipt = await db.Operations.AsNoTracking().SingleOrDefaultAsync(
             row => row.OwnerId == owner && row.OperationId == command.OperationId, token);
         if (receipt != null && !CryptographicOperations.FixedTimeEquals(receipt.Fingerprint, fingerprint))
@@ -145,7 +138,11 @@ public static class TrainingEndpoints
             {
                 startedPlan = await plans.StartAsync(transaction.GetDbTransaction(), owner, row.Id,
                     reference, occurredAt, row.Unit, row.TimeZone, token);
-                if (!WorkoutRules.MatchesPlan(command.Data, startedPlan.Day)) return Results.BadRequest();
+                var targets = await adjustments.ApplyAsync(transaction.GetDbTransaction(), owner, row.Id,
+                    startedPlan, row.Unit, command.AdjustmentIds ?? [], token);
+                if (targets == null) return Conflict(http, "adjustment_changed");
+                if (targets.Length > 0) startedPlan = startedPlan with { Adjustments = targets };
+                if (!WorkoutRules.MatchesPlan(command.Data, startedPlan)) return Results.BadRequest();
             }
             if (previous?.Plan is { } plan && command.Action is "finish" or "discard")
                 await plans.CloseAsync(transaction.GetDbTransaction(), owner, row.Id, plan.Reference,
@@ -153,6 +150,8 @@ public static class TrainingEndpoints
         }
         catch (ProgramFault fault)
         {
+            if (command.AdjustmentIds is { Length: > 0 } && fault.Status == 409)
+                return Conflict(http, "adjustment_changed");
             return Results.Problem(statusCode: fault.Status, extensions: new Dictionary<string, object?>
             {
                 ["code"] = fault.Code,

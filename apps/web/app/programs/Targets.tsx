@@ -1,11 +1,13 @@
 import type { PlanItem, WorkoutSession } from "@enix/api-client";
 import {
   programText,
+  adjustmentText,
   scheduleText,
   workoutText,
   type Locale,
 } from "@enix/i18n";
 import { targetLabel } from "./model";
+import { appliedLabel } from "../engine/adjustments";
 
 type Props = { session: WorkoutSession; locale: Locale };
 function goalLines(item: PlanItem, unit: string, locale: Locale) {
@@ -49,6 +51,9 @@ export function PlanStamp({ session, locale }: Props) {
         </summary>
         <ul>
           {plan.day.items.map((item) => {
+            const applied = plan.adjustments?.find(
+              (row) => row.itemId === item.id,
+            );
             const name =
               names?.find((e) => e.exerciseId === item.exerciseId)?.[locale] ??
               session.snapshots.find((s) => s.exerciseId === item.exerciseId)?.[
@@ -65,6 +70,13 @@ export function PlanStamp({ session, locale }: Props) {
               <li key={item.id}>
                 <b>{name}</b>
                 <span>{goalLines(item, unit, locale)}</span>
+                {applied && (
+                  <span data-applied-goal>
+                    {adjustmentText[locale].applied} ·{" "}
+                    {appliedLabel(applied, locale, unit)} ·{" "}
+                    {applied.ruleVersion}
+                  </span>
+                )}
                 <small>
                   {strategy} · {workoutText[locale].rest} {item.restSeconds}{" "}
                   {workoutText[locale].seconds}
@@ -90,13 +102,23 @@ export function Targets({
   blocked,
 }: Props & { item: PlanItem; replace?: () => void; blocked: boolean }) {
   const t = programText[locale];
+  const applied = session.plan?.adjustments?.find(
+    (row) => row.itemId === item.id,
+  );
+  const change = adjustmentText[locale];
   const alternate = session.plan?.exercises?.find(
     (e) => e.exerciseId === item.alternativeId,
   )?.[locale];
   return (
     <div className="plan-targets" data-targets>
+      {applied && (
+        <p data-applied-goal>
+          <strong>{change.applied}</strong>
+          {appliedLabel(applied, locale, session.unit)}
+        </p>
+      )}
       <p>
-        <strong>{t.target}</strong>
+        <strong>{applied ? change.initial : t.target}</strong>
         {goalLines(item, session.unit, locale)}
       </p>
       <p>

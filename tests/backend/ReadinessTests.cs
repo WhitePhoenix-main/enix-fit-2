@@ -1,6 +1,7 @@
 using System.Net;
 using EnixFit.Exercises;
 using EnixFit.Programs;
+using EnixFit.Progression;
 using EnixFit.Training;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,17 @@ public sealed partial class PostgresTests
     public Task ReadinessFailsClosedWhenProgramStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<ProgramStore>(condition);
 
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("engineHistory")]
+    [InlineData("engineStates")]
+    [InlineData("engineCards")]
+    [InlineData("engineOperations")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenProgressionStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<ProgressionStore>(condition);
+
     private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
         var token = TestContext.Current.CancellationToken;
@@ -91,6 +103,10 @@ public sealed partial class PostgresTests
                 "versions" => """ALTER TABLE programs."Versions" RENAME TO missing_versions""",
                 "cycles" => """ALTER TABLE programs."Cycles" RENAME TO missing_cycles""",
                 "programOperations" => """ALTER TABLE programs."Operations" RENAME TO missing_operations""",
+                "engineHistory" => """ALTER TABLE progression."__EFMigrationsHistory" RENAME TO missing_history""",
+                "engineStates" => """ALTER TABLE progression."States" RENAME TO missing_states""",
+                "engineCards" => """ALTER TABLE progression."Cards" RENAME TO missing_cards""",
+                "engineOperations" => """ALTER TABLE progression."Operations" RENAME TO missing_operations""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };

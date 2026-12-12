@@ -51,6 +51,8 @@ const ru = {
   gone: "Тренировка отменена или недоступна.",
   chooseLocal: "Сохранить мою версию",
   chooseRemote: "Оставить серверную версию",
+  adjustmentRejected:
+    "Принятые цели устарели. Сервер не принял старт этой тренировки.",
   planRejected:
     "Программа или расписание изменились. Сервер не принял старт этой тренировки.",
   chooseFree: "Сохранить как свободную",
@@ -117,6 +119,8 @@ const en: typeof ru = {
   gone: "Workout cancelled or unavailable.",
   chooseLocal: "Save my version",
   chooseRemote: "Keep server version",
+  adjustmentRejected:
+    "Accepted targets are out of date. The server could not start this workout.",
   planRejected:
     "The program or its schedule changed. The server could not start this workout.",
   chooseFree: "Save as a free workout",

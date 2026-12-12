@@ -8,6 +8,11 @@ import type {
   WorkoutSession,
 } from "@enix/api-client";
 import { asOf, planSnapshot } from "../programs/schedule";
+import {
+  selectedTargets,
+  draftValues,
+  type SavedTargets,
+} from "../engine/adjustments";
 export type LocalData = {
   profile: Profile;
   library: Library;
@@ -15,6 +20,7 @@ export type LocalData = {
   queue: WorkoutCommand[];
   // Absent from Stage 06 entries until their first successful refresh.
   book?: ProgramBook;
+  targets?: SavedTargets;
 };
 export type Collision = {
   operationId: string;
@@ -28,6 +34,7 @@ export function snapshot(
   library: Library,
   log: TrainingLog,
   book?: ProgramBook,
+  targets?: SavedTargets,
 ): LocalData {
   if (
     profile.id !== library.userId ||
@@ -40,6 +47,7 @@ export function snapshot(
     library: { ...library, notes: [] },
     log,
     ...(book ? { book } : {}),
+    ...(targets ? { targets } : {}),
     queue: [],
   };
 }
@@ -68,13 +76,15 @@ export function lookup(log: TrainingLog, id: string) {
 }
 export class Changed extends Error {}
 function project(
-  { library, log, queue, book }: LocalData,
+  { library, log, queue, book, targets }: LocalData,
   cmd: WorkoutCommand,
   time: string,
 ): WorkoutSession {
   const { sessionId: id, action, unit, timeZone, repeatedFrom, data } = cmd;
   const previous = lookup(log, id);
   let plan = previous?.plan;
+  if (cmd.adjustmentIds && (!cmd.plan || !cmd.adjustmentIds.length))
+    throw new Changed();
   if (cmd.plan) {
     const ref = cmd.plan;
     const cached = book?.programs.find(
@@ -90,11 +100,38 @@ function project(
     )
       throw new Changed();
     const target = planSnapshot(program, program.next);
+    const applied = selectedTargets(program, targets, cmd.adjustmentIds);
+    if (!applied) throw new Changed();
+    if (applied.length) {
+      const values = draftValues(target, applied);
+      if (
+        values.length !== data.entries.length ||
+        values.some((sets, i) => {
+          const entry = data.entries[i]!;
+          return (
+            entry.id !== target.day.items[i]!.id ||
+            entry.exerciseId !== target.day.items[i]!.exerciseId ||
+            sets.length !== entry.sets.length ||
+            sets.some((goal, n) => {
+              const draft = entry.sets[n]!;
+              return (
+                draft.id !== goal.id ||
+                draft.done ||
+                draft.weight !== goal.weight ||
+                draft.reps !== goal.reps
+              );
+            })
+          );
+        })
+      )
+        throw new Changed();
+    }
     const ids = new Set(
       target.day.items.flatMap((x) => [x.exerciseId, x.alternativeId]),
     );
     plan = {
       ...target,
+      ...(applied.length ? { adjustments: applied } : {}),
       exercises: library.exercises
         .filter((x) => ids.has(x.id))
         .map((x) => ({ exerciseId: x.id, ru: x.ru.name, en: x.en.name })),
@@ -245,7 +282,9 @@ export function canKeepFree(current: LocalData, issue: Collision) {
   const { local, remote, code, operationId } = issue;
   const reference = local?.plan?.reference;
   return !!(
-    (code === "plan_changed" || code === "slot_changed") &&
+    (code === "plan_changed" ||
+      code === "slot_changed" ||
+      (code === "adjustment_changed" && !!first?.adjustmentIds?.length)) &&
     remote === null &&
     first?.action === "start" &&
     first.operationId === operationId &&
@@ -270,6 +309,7 @@ export function keepFree(current: LocalData, issue: Collision): LocalData {
   const start = { ...first, operationId: crypto.randomUUID() };
   const session = { ...issue.local };
   delete start.plan;
+  delete start.adjustmentIds;
   delete session.plan;
   const { log } = current;
   return {
@@ -321,6 +361,7 @@ export function resolve(
       baseRevision: remote.revision,
       operationId: crypto.randomUUID(),
       plan: null,
+      adjustmentIds: null,
       data: local.data,
     },
   );

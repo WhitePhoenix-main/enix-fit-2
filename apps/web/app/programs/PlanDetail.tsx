@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CalendarCheck2,
   CheckCircle2,
+  ChartNoAxesCombined,
   ChevronLeft,
   ChevronRight,
   CircleDashed,
@@ -22,14 +23,24 @@ import {
   TrendingDown,
 } from "lucide-react";
 import type {
+  AppliedTarget,
   Library,
   PlanSlot,
   PlanSnapshot,
   Profile,
   ProgramView,
 } from "@enix/api-client";
-import { libraryText, scheduleText, type Locale } from "@enix/i18n";
-import { Button, Field, Panel, Sheet } from "@enix/ui";
+import {
+  libraryText,
+  scheduleText,
+  adjustmentText,
+  type Locale,
+} from "@enix/i18n";
+import { Button, Field, Panel, Sheet, Notice } from "@enix/ui";
+import { EnginePanel } from "../engine/EnginePanel";
+import { useProgression } from "../engine/useProgression";
+import { appliedLabel } from "../engine/adjustments";
+import type { AccountState } from "../account/session";
 import {
   daysInWeek,
   maxMoveDate,
@@ -42,6 +53,7 @@ import {
 import "./schedule.css";
 
 type Props = {
+  state: AccountState;
   profile: Profile;
   library: Library;
   program: ProgramView;
@@ -53,7 +65,7 @@ type Props = {
   onCopy: () => void;
   onMove: (slotId: string, date: string) => void;
   onSkip: (slotId: string) => void;
-  onStart: () => void;
+  onStart: (targets: AppliedTarget[]) => void;
 };
 
 function formatDate(date: string, locale: Locale, short = false) {
@@ -402,7 +414,7 @@ export function PlanDetail(props: Props) {
     program,
     profile,
     library,
-    busy,
+    busy: locked,
     offline,
     active,
     onBack,
@@ -413,6 +425,16 @@ export function PlanDetail(props: Props) {
   const { locale } = profile;
   const t = scheduleText[locale];
   const { plan, next, slots } = program;
+  const inProgress = active || next?.status === "started";
+  const advice = useProgression(
+    props.state,
+    program,
+    !!next && !inProgress,
+    offline,
+  );
+  const a = adjustmentText[locale];
+  const busy = locked || advice.saving;
+  const changes = advice.accepted;
   const fixed = plan.mode === "fixed";
   const Mode = fixed ? CalendarDays : Repeat2;
   const [selection, select] = useState<string>();
@@ -438,7 +460,6 @@ export function PlanDetail(props: Props) {
   const disabled = busy || offline;
   const snapshot = slot && planSnapshot(program, slot);
   const actions = slot && slotActions(program, slot, today);
-  const inProgress = active || next?.status === "started";
   const moved = slot?.date !== slot?.originalDate;
   return (
     <div data-plan-detail className="schedule-detail">
@@ -513,6 +534,25 @@ export function PlanDetail(props: Props) {
                   ? t.weight + " " + delta(snapshot.weightDeltaPct)
                   : t.base}
               </p>
+              {actions.start && !inProgress && changes.length > 0 && (
+                <div data-accepted-targets className="once-summary">
+                  <strong>{a.accepted}</strong>
+                  {changes.map((change) => {
+                    const item = snapshot.day.items.find(
+                      (row) => row.id === change.itemId,
+                    )!;
+                    const exercise = library.exercises.find(
+                      (ex) => ex.id === item.exerciseId,
+                    );
+                    return (
+                      <p key={change.cardId}>
+                        {exercise?.[locale].name}
+                        <b>{appliedLabel(change, locale, plan.unit)}</b>
+                      </p>
+                    );
+                  })}
+                </div>
+              )}
               <div className="schedule-actions">
                 {inProgress ? (
                   <a className="btn primary" href="#workout" data-open-workout>
@@ -520,9 +560,19 @@ export function PlanDetail(props: Props) {
                     <ArrowRight size={18} aria-hidden />
                   </a>
                 ) : actions.start ? (
-                  <Button data-start-plan disabled={busy} onClick={onStart}>
+                  <Button
+                    data-start-plan
+                    disabled={busy || advice.waiting}
+                    onClick={() => onStart(changes)}
+                  >
                     <Play size={16} fill="currentColor" aria-hidden />
-                    {t.start}
+                    {advice.waiting && !advice.saving
+                      ? a.syncing
+                      : changes.length
+                        ? a.apply
+                        : advice.warning
+                          ? a.original
+                          : t.start}
                   </Button>
                 ) : next ? (
                   <Button
@@ -575,7 +625,71 @@ export function PlanDetail(props: Props) {
                   </div>
                 )}
               </div>
+              {actions.start && !inProgress && (
+                <div className="once-actions">
+                  {changes.length > 0 && (
+                    <Button
+                      variant="outline"
+                      disabled={busy || advice.waiting}
+                      data-start-original
+                      onClick={() => onStart([])}
+                    >
+                      {a.original}
+                    </Button>
+                  )}
+                  {!offline ? (
+                    <Button
+                      variant="quiet"
+                      data-open-engine
+                      aria-expanded={advice.visible}
+                      onClick={() => advice.toggle(!advice.visible)}
+                    >
+                      <ChartNoAxesCombined size={18} />
+                      {advice.visible ? a.close : a.open}
+                    </Button>
+                  ) : (
+                    <small>{a.online}</small>
+                  )}
+                </div>
+              )}
             </Panel>
+            {actions.start && !inProgress && !offline && (
+              <>
+                {advice.warning && (!advice.visible || advice.retry) && (
+                  <Notice kind="error">
+                    {advice.warning}
+                    {advice.retry && (
+                      <Button
+                        disabled={busy}
+                        data-retry-decision
+                        onClick={() => advice.panel.onCommand(advice.retry!)}
+                      >
+                        {a.retry}
+                      </Button>
+                    )}
+                    {advice.needsRefresh && (
+                      <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={advice.refresh}
+                      >
+                        {a.refresh}
+                      </Button>
+                    )}
+                  </Notice>
+                )}
+                {advice.visible && (
+                  <EnginePanel
+                    key={slot.id}
+                    program={program}
+                    profile={profile}
+                    library={library}
+                    {...advice.panel}
+                    busy={locked || advice.panel.busy}
+                  />
+                )}
+              </>
+            )}
             <Targets
               snapshot={snapshot}
               library={library}

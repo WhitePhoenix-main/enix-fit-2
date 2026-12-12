@@ -1,6 +1,8 @@
 import {
   AccountError,
   applyWorkout,
+  getEngine,
+  type EngineBook,
   getLibrary,
   getPrograms,
   getSession,
@@ -11,6 +13,7 @@ import {
   type ProgramView,
   type WorkoutCommand,
 } from "@enix/api-client";
+import { acceptedOnly } from "../engine/adjustments";
 import {
   acknowledge,
   Changed,
@@ -31,6 +34,15 @@ import {
   type Vault,
 } from "./vault";
 
+export async function preparedTargets(id: string, signal: AbortSignal) {
+  try {
+    return acceptedOnly(await getEngine(id, signal));
+  } catch (error) {
+    if (authFailure(error)) throw error;
+    // A recommendation outage must not prevent manual logging.
+    return undefined;
+  }
+}
 type State = {
   data: LocalData;
   phase: "ready" | "syncing" | "waiting" | "storage";
@@ -169,6 +181,28 @@ export class Device {
       JSON.stringify({ ...profile, email: "" });
     this.profile = { ...profile, email: "" };
     if (changed) this.sync();
+  }
+  async setTargets(book: EngineBook) {
+    if (book.userId !== this.id || !canOpenOffline(this.grant)) return false;
+    try {
+      return await this.inOrder(async () => {
+        await this.refresh();
+        const { data, issue } = this.state;
+        if (
+          issue ||
+          data.queue.length ||
+          (data.targets?.revision ?? 0) > book.revision
+        )
+          return false;
+        const targets = acceptedOnly(book);
+        if (JSON.stringify(targets) !== JSON.stringify(data.targets))
+          await this.persist({ ...data, targets });
+        return true;
+      });
+    } catch (error) {
+      if (!this.blocked(error)) this.update({ phase: "storage" });
+      return false;
+    }
   }
   async setProgram(program: ProgramView) {
     try {
@@ -335,16 +369,17 @@ export class Device {
     // Never replace edits accepted while the network reads were in flight.
     const version = this.vault.version;
     const signal = new AbortController().signal;
-    const [log, library, book] = await Promise.all([
+    const [log, library, book, targets] = await Promise.all([
       getTraining(this.id, signal),
       getLibrary(this.id, signal),
       getPrograms(this.id, signal),
+      preparedTargets(this.id, signal),
     ]);
     await this.inOrder(async () => {
       await this.refresh();
       if (this.vault.version !== version || this.state.data.queue.length)
         return;
-      const data = snapshot(this.profile, library, log, book);
+      const data = snapshot(this.profile, library, log, book, targets);
       if (JSON.stringify(data) !== JSON.stringify(this.state.data))
         await this.persist(data);
     });

@@ -11,6 +11,18 @@ internal sealed class TrainingStore(DbContextOptions<TrainingStore> options) : D
     public DbSet<OperationReceipt> Operations => Set<OperationReceipt>();
     public DbSet<OwnerClock> OwnerClocks => Set<OwnerClock>();
 
+    internal async Task<OwnerClock> LockAsync(Guid owner, CancellationToken token)
+    {
+        // Serialize even concurrent first writes by the same athlete.
+        await Database.ExecuteSqlAsync($"""
+            INSERT INTO training."OwnerClocks" ("OwnerId", "Sequence")
+            VALUES ({owner}, 0) ON CONFLICT ("OwnerId") DO NOTHING
+            """, token);
+        return await OwnerClocks.FromSql($"""
+            SELECT * FROM training."OwnerClocks" WHERE "OwnerId" = {owner} FOR UPDATE
+            """).SingleAsync(token);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.HasDefaultSchema(Schema);

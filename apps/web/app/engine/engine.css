@@ -1,0 +1,313 @@
+.engine-panel {
+  container: engine / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 600;
+  --engine-alert: #ffada6;
+}
+[data-theme="light"] .engine-panel {
+  --engine-alert: #a42a23;
+}
+.engine-panel * {
+  min-width: 0;
+}
+.engine-panel :is(button, input, select, summary, [tabindex]) {
+  scroll-margin-block: 96px;
+}
+.engine-panel svg {
+  flex: none;
+}
+.engine-stack,
+.engine-grid,
+.engine-setting,
+.engine-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-content: start;
+  align-items: start;
+}
+.engine-panel.engine-stack {
+  gap: var(--gap);
+}
+.engine-panel h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 800;
+}
+.engine-panel h4 {
+  font-size: 15px;
+  font-weight: 800;
+}
+.engine-row,
+.engine-buttons,
+.engine-plan {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.engine-row {
+  justify-content: space-between;
+}
+.engine-panel .btn {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 15px;
+  line-height: 1.35;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.engine-head .btn {
+  color: var(--accent);
+  padding-inline: 0;
+}
+.engine-head h2:focus {
+  outline: none;
+}
+.engine-setting {
+  background: var(--chip);
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.engine-setting .segment > div {
+  background: var(--canvas);
+}
+.engine-setting .segment button {
+  min-height: 44px;
+}
+.engine-setting .engine-meta {
+  margin-top: 6px;
+}
+.engine-form {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.engine-form legend {
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.engine-panel .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.engine-panel .field select,
+.engine-panel .field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 46px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--chip);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  text-overflow: ellipsis;
+}
+.engine-panel .field [aria-invalid="true"] {
+  border-color: var(--engine-alert);
+}
+.engine-error {
+  display: block;
+  color: var(--engine-alert);
+  font-weight: 700;
+  font-size: 13px;
+  margin-top: 5px;
+}
+.engine-panel .engine-meta,
+.engine-targets small,
+.engine-evidence dt,
+.engine-plan > span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.engine-plan {
+  border-inline-start: 3px solid var(--line);
+  padding-inline-start: 10px;
+  gap: 3px 10px;
+  font-size: 14px;
+}
+.engine-buttons .btn {
+  flex: 1 1 auto;
+}
+.engine-previous {
+  display: grid;
+  gap: 7px;
+  margin-bottom: var(--gap);
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  font-size: 14px;
+}
+.engine-previous .btn {
+  justify-self: start;
+  border-color: var(--muted);
+}
+.engine-result,
+.engine-history,
+.engine-evidence {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space);
+}
+.engine-result[data-engine-status="suggest"] h3 {
+  color: var(--accent);
+}
+.engine-badge {
+  background: var(--chip);
+  color: var(--muted);
+  border-radius: 40px;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 5px 11px;
+}
+.engine-result:is(
+    [data-engine-decision="accepted"],
+    [data-engine-decision="applied"]
+  )
+  .engine-badge {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.engine-targets {
+  margin: 9px 0 0;
+  list-style: none;
+  padding: 3px 12px;
+  background: var(--canvas);
+  border-radius: 14px;
+}
+.engine-targets li {
+  display: grid;
+  grid-template-columns: 29px minmax(0, 1fr);
+  gap: 7px 10px;
+  align-items: start;
+  padding-block: 11px;
+  font-size: 14px;
+}
+.engine-targets li + li,
+.engine-source li + li,
+.engine-history details + details {
+  border-top: 1px solid var(--line);
+}
+.engine-index {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  color: var(--muted);
+  background: var(--chip);
+  font-weight: 800;
+}
+.engine-targets li div {
+  grid-column: 2;
+}
+.engine-targets small,
+.engine-targets b,
+.engine-targets strong {
+  display: block;
+}
+.engine-targets strong {
+  color: var(--accent);
+}
+.engine-evidence {
+  gap: 10px;
+}
+.engine-evidence dl {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 4px;
+}
+.engine-evidence dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.engine-evidence dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.engine-source {
+  align-self: stretch;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 13px;
+  font-size: 14px;
+}
+.engine-source time {
+  font-weight: 800;
+}
+.engine-source ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.engine-source li {
+  padding-block: 5px;
+}
+.engine-source li > span {
+  display: block;
+}
+.engine-history {
+  gap: 0;
+}
+.engine-history summary {
+  padding-block: 13px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 800;
+}
+.engine-history summary .engine-meta {
+  display: block;
+}
+.engine-history .engine-result {
+  padding-bottom: var(--space);
+}
+@container engine (min-width: 420px) {
+  .engine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .engine-buttons .btn {
+    flex: none;
+  }
+  .engine-targets li {
+    grid-template-columns: 29px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .engine-targets li div:last-child:not(:nth-child(2)) {
+    grid-column: 3;
+  }
+  .engine-targets li div:only-of-type {
+    grid-column: 2 / -1;
+  }
+  .engine-evidence dl > div {
+    grid-template-columns: minmax(148px, 1fr) minmax(0, 2fr);
+  }
+}
+@container engine (min-width: 560px) {
+  .engine-setting {
+    grid-template-columns: minmax(244px, 1fr) minmax(0, 1.25fr);
+    align-items: center;
+  }
+  .engine-sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .engine-source:only-child {
+    grid-column: 1 / -1;
+  }
+  .engine-actions .field {
+    max-width: 260px;
+  }
+}

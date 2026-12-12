@@ -29,6 +29,7 @@ export const strategies = [
   "percentage",
   "effort",
   "total",
+  "custom",
 ] as const;
 export const limits = {
   blocks: 6,
