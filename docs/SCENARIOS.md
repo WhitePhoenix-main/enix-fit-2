@@ -93,3 +93,7 @@
 ### Связанные проверки Stage 10
 
 Для G01 и G02 предусмотрены [правила подбора](../tests/backend/PlannerRuleTests.cs), [запросы к серверу](../tests/backend/PlannerApiTests.cs), [экраны](../tests/e2e/planner-layout.spec.ts) и [сквозная проверка](../tests/e2e/planner.spec.ts). Для каждого готового примера проверяется [инвентарь основных и запасных движений](../tests/web/programs.test.ts).
+
+### Связанные проверки Stage 11
+
+B01 объединяет [команды замеров](../tests/backend/BodyTests.cs), [владение и хранение снимков](../tests/backend/PhotoApiTests.cs), [формат и обработку отказов](../tests/backend/PhotoTests.cs), [модель отображения](../tests/web/bodyModel.test.ts), [подготовку пикселей](../tests/web/photo.test.ts), [экраны](../tests/e2e/body-layout.spec.ts) и [сквозную проверку](../tests/e2e/body.spec.ts). Для Stage 12 и 13 повторить проверку прав после связывания двух аккаунтов.

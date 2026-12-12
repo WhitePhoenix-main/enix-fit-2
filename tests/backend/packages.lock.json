@@ -22,6 +22,28 @@
           "xunit.v3.mtp-v2": "[4.0.4]"
         }
       },
+      "AWSSDK.Core": {
+        "type": "Transitive",
+        "resolved": "4.1.2",
+        "contentHash": "AGRWhHs2x2m8f7DdghQ28whJ8zPFljwpFFJgNkKzuN3g2aXy3CuFZay/ewGuTSYkEL1lk+U5XgOIvMqaOW++Ag==",
+        "dependencies": {
+          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
+          "System.IO.Hashing": "11.0.0"
+        }
+      },
+      "AWSSDK.Extensions.Numerics": {
+        "type": "Transitive",
+        "resolved": "4.1.0",
+        "contentHash": "hhoiXT1aUyVgIiQbQoqG3L1EEneqXDh2GKyH5izUlO6Rzi9GAAi8S6mlLiVwow23+EGg77zHjdmUi+ia3RSUTg=="
+      },
+      "AWSSDK.S3": {
+        "type": "Transitive",
+        "resolved": "4.1.4.1",
+        "contentHash": "7BE9TbQuynQL9JZmqjGQFVSBT7cIIfcD/Da9Sa89aapFlNSfgS1i65wE9MQ4FGlKHjPFxp5n9AN+tPZSHQDXvw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.2, 5.0.0)"
+        }
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -545,6 +567,11 @@
         "resolved": "10.0.16",
         "contentHash": "GXiV+e8OfUV0IKyZc103jnnL4UR3t8c1iTopRLO5/vrtI7SvtsdLhLwz94GU7fDT1Z+t9slpfqmj8PDunjUTeA=="
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "ES2UAKbqf2VlwjGDGDj3kosrDEJ9BtEQ45MBmNKZ72wXgGsyyuv+FDORkunOYfWgf14PVbSFzLwaOeBgyXZwTg=="
+      },
       "System.Security.AccessControl": {
         "type": "Transitive",
         "resolved": "6.0.1",
@@ -629,6 +656,7 @@
         "type": "Project",
         "dependencies": {
           "EnixFit.Analytics": "[1.0.0, )",
+          "EnixFit.Body": "[1.0.0, )",
           "EnixFit.Exercises": "[1.0.0, )",
           "EnixFit.Identity": "[1.0.0, )",
           "EnixFit.Programs": "[1.0.0, )",
@@ -638,6 +666,15 @@
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )"
+        }
+      },
+      "enixfit.body": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.S3": "[4.1.4.1, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "System.IO.Hashing": "[11.0.1, )"
         }
       },
       "enixfit.exercises": {

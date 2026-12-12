@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EnixFit.Analytics;
+using EnixFit.Body;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
@@ -51,6 +52,9 @@ internal static class ApiContract
                     Schema = new OpenApiSchema { Type = JsonSchemaType.String }
                 });
             }
+            if (operation.OperationId == "ReadBodyPhoto" &&
+                operation.Responses?["200"].Content?["image/png"] is OpenApiMediaType image)
+                image.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Format = "binary" };
             return Task.CompletedTask;
         });
         options.AddSchemaTransformer((schema, context, _) =>
@@ -63,6 +67,19 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
                 AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+            if (context.JsonTypeInfo.Type == typeof(BodyCommand))
+                AddChoices(schema, "action", "addMetric", "addEntry", "editEntry", "removeEntry", "setGoal", "clearGoal");
+            if (context.JsonTypeInfo.Type == typeof(BodyCommand) || context.JsonTypeInfo.Type == typeof(BodyEntry) ||
+                context.JsonTypeInfo.Type == typeof(BodyGoal))
+                AddChoices(schema, "unit", "kg", "lb", "percent", "cm", "in");
+            if (context.JsonTypeInfo.Type == typeof(PhotoChange))
+                AddChoices(schema, "action", "editDate", "delete");
+            if (context.JsonTypeInfo.Type == typeof(PhotoUpload) && schema.Properties?["rgb"] is OpenApiSchema rgb)
+            {
+                rgb.Type = JsonSchemaType.String;
+                rgb.Format = "byte";
+                rgb.Description = "Base64 RGB24, top-down rows, exactly width × height × 3 decoded bytes.";
+            }
             if (context.JsonTypeInfo.Type == typeof(ProgramPlan))
             {
                 AddChoices(schema, "mode", "floating", "fixed");
@@ -124,6 +141,9 @@ internal static class ApiContract
             }
             var type = context.JsonTypeInfo.Type;
             if (type == typeof(WorkoutData) || type == typeof(WorkoutSet) || type == typeof(WorkoutSegment)
+                || type == typeof(BodyCommand) || type == typeof(BodyEntry) || type == typeof(BodyGoal)
+                || type == typeof(BodyBook) || type == typeof(BodyPhoto) || type == typeof(PhotoUpload)
+                || type == typeof(PhotoChange)
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)

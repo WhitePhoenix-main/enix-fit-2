@@ -22,11 +22,27 @@ dotnet run --project backend/EnixFit.Api --no-build
 
 Скачайте архив 18.7 x64 с [официальной страницы EDB](https://www.enterprisedb.com/download-postgresql-binaries), проверьте SHA-256 по ссылке checksum и распакуйте в .local/postgres так, чтобы существовал файл .local/postgres/pgsql/bin/pg_ctl.exe. Выполните `. ./infrastructure/local.ps1 portable` вместо вызова без параметра. Варианты используют один порт, одновременно их не запускают. Для остановки запустите `& .local/postgres/pgsql/bin/pg_ctl.exe -D .local/data -m fast -w stop`.
 
+### Фотографии и замеры
+
+Обычная миграция добавляет схему body. Замеры доступны и без фотографий. Для полной проверки B01 дополнительно запустите в отдельном терминале PowerShell 7 на Windows или Linux x64 [локальное хранилище](../infrastructure/photos.ps1). Используйте только синтетические данные.
+
+```powershell
+. ./infrastructure/photos.ps1 install
+. ./infrastructure/photos.ps1 serve
+```
+
+Для [rclone serve s3](https://rclone.org/commands/rclone_serve_s3/) взята версия 1.76.1. Установщик сверяет SHA-256 архива с закреплёнными значениями из [списка контрольных сумм](https://downloads.rclone.org/v1.76.1/SHA256SUMS). Программа, случайный локальный ключ и тестовые объекты остаются в .local/photos вне Git. Сервис слушает только 127.0.0.1 на порту 55904. При анонимном запросе к корню ожидается 403. Не запускайте его с открытым портом или отключённой аутентификацией.
+
+Перед запуском API в его терминале выполните `. ./infrastructure/photos.ps1 env`. Служба использует enix-fit-dev. Для серверных тестов в отдельном терминале укажите enix-fit-test, как показано ниже. Без локальных параметров для S3 соответствующая интеграционная проверка сервера пропускается. Для отдельной проверки клиента выполните `npm run e2e -- body --workers=3` с собранным web. При ENIX_LIVE=1 нужны работающие API, PostgreSQL и S3. Проверка создаёт два тестовых аккаунта. При ENIX_SHOTS=1 снимки сохраняются в test-results/body. Остановить сервис можно через Ctrl+C. Эти параметры непригодны для публичной среды.
+
 ### Проверки
 
 ```powershell
 . ./infrastructure/local.ps1 env
+. ./infrastructure/photos.ps1 env
+$env:BodyPhotos__Bucket = 'enix-fit-test'
 dotnet test --solution backend/EnixFit.slnx --no-build
+Remove-Item Env:BodyPhotos__AccessKey, Env:BodyPhotos__SecretKey
 npm run typecheck
 npm test
 npm run build
@@ -101,3 +117,5 @@ Stage 09 не добавляет миграцию. Соберите обновл
 ### Проверка подбора программ
 
 Для Stage 10 обновите API и сгенерированный клиент. Схема БД не меняется. При ENIX_LIVE=1 и свободном порте 3000 выполните `npm run e2e -- planner --workers=3`. Сквозная проверка регистрирует отдельный тестовый аккаунт, создаёт программу, завершает занятие и запрашивает подбор и оптимизацию. Для изолированной проверки компоновки есть `npm run e2e -- planner-layout`. Снимки при ENIX_SHOTS=1 сохраняются в test-results/planner, результаты общего прогона для исходной страницы программ — в test-results/programs.
+
+Для Stage 11 генерация клиента выполняется после сборки API. В [CI](../.github/workflows/ci.yml) подготовка [тестовых параметров](../infrastructure/ci-photos.sh) включает проверку ответа 403 на анонимный запрос. Ключ создаётся на время работы изолированной машины и исключается из окружения браузерных тестов. Облачные ключи не требуются.

@@ -234,7 +234,7 @@ export type EngineSource = Models["EngineSource"];
 export type RuleOptions = Models["RuleOptions"];
 export type AppliedTarget = Models["AppliedTarget"];
 
-function currentBook(userId: string, book: EngineBook) {
+function currentBook<T extends { userId: string }>(userId: string, book: T) {
   if (book.userId !== userId) throw new AccountError(409, "actor_changed");
   return book;
 }
@@ -309,4 +309,82 @@ export async function previewPlan(
   );
   if (preview.userId !== userId) throw new AccountError(409, "actor_changed");
   return preview;
+}
+
+export type BodyBook = Models["BodyBook"];
+export type BodyEntry = Models["BodyEntry"];
+export type BodyPhoto = Models["BodyPhoto"];
+export type BodyGoal = Models["BodyGoal"];
+export type BodyMetric = Models["BodyMetric"];
+export type BodyCommand = Models["BodyCommand"];
+export type PhotoUpload = Models["PhotoUpload"];
+export type PhotoChange = Models["PhotoChange"];
+
+async function actorMutation(userId: string) {
+  const { params, signal } = await mutation(userId);
+  return {
+    params: { header: { ...params.header, "X-Expected-Actor": userId } },
+    signal,
+  };
+}
+
+export async function getBody(userId: string, signal: AbortSignal) {
+  return currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/body", {
+        params: { header: { "X-Expected-Actor": userId } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
+    ),
+  );
+}
+export async function changeBody(userId: string, body: BodyCommand) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/body/operations", {
+        ...(await actorMutation(userId)),
+        body,
+      }),
+    ),
+  );
+}
+export async function uploadBodyPhoto(userId: string, body: PhotoUpload) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/body/photos/upload", {
+        ...(await actorMutation(userId)),
+        body,
+        signal: AbortSignal.timeout(60000),
+      }),
+    ),
+  );
+}
+export async function changeBodyPhoto(userId: string, body: PhotoChange) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/body/photos/operations", {
+        ...(await actorMutation(userId)),
+        body,
+      }),
+    ),
+  );
+}
+export async function readBodyPhoto(
+  userId: string,
+  id: string,
+  signal: AbortSignal,
+): Promise<Blob> {
+  const file = checked(
+    await api.GET("/api/v1/body/photos/{id}", {
+      params: { path: { id }, header: { "X-Expected-Actor": userId } },
+      parseAs: "blob",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    }),
+  );
+  if (file.type !== "image/png" || !file.size) throw new AccountError(502);
+  return file;
 }

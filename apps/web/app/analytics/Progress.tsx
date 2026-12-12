@@ -8,6 +8,7 @@ import {
   ChartNoAxesCombined,
   Check,
   RefreshCw,
+  Ruler,
 } from "lucide-react";
 import { AccountError, getAnalytics, type Profile } from "@enix/api-client";
 import { libraryText, reportText } from "@enix/i18n";
@@ -165,15 +166,21 @@ export function Progress({
           <p>{date}</p>
           <h1 tabIndex={-1}>{t.title}</h1>
         </div>
-        <Button
-          variant="outline"
-          aria-label={t.retry}
-          disabled={!online || query.isFetching}
-          data-report-refresh
-          onClick={refresh}
-        >
-          <RefreshCw size={18} />
-        </Button>
+        <div className="report-actions">
+          <a href="#body" className="btn outlined" data-open-body>
+            <Ruler size={18} />
+            {t.body}
+          </a>
+          <Button
+            variant="outline"
+            aria-label={t.retry}
+            disabled={!online || query.isFetching}
+            data-report-refresh
+            onClick={refresh}
+          >
+            <RefreshCw size={18} />
+          </Button>
+        </div>
       </header>
       <div className="report-periods">
         <div className="report-presets" role="group" aria-label={t.period}>

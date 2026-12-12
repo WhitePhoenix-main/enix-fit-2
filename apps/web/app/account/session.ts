@@ -21,7 +21,14 @@ import { useDevice } from "../offline/useDevice";
 
 export type Section = "home" | "workout" | "plans" | "progress" | "profile";
 type Mode =
-  Section | "library" | "login" | "register" | "setup" | "loading" | "error";
+  | Section
+  | "body"
+  | "library"
+  | "login"
+  | "register"
+  | "setup"
+  | "loading"
+  | "error";
 
 function currentScreen(
   hash: string,
@@ -36,6 +43,7 @@ function currentScreen(
     case "library":
     case "plans":
     case "progress":
+    case "body":
     case "profile":
       return hash;
     default:

@@ -45,17 +45,30 @@ jobs:
       - run: docker compose up -d --wait
       - run: dotnet restore backend/EnixFit.slnx --locked-mode
       - run: dotnet build backend/EnixFit.slnx -c Release --no-restore
-      - run: dotnet test --solution backend/EnixFit.slnx -c Release --no-build
+      - name: Local S3 for synthetic photo tests
+        shell: pwsh
+        run: |
+          . ./infrastructure/photos.ps1 install
+          . ./infrastructure/photos.ps1 env
+          Write-Output "::add-mask::$env:BodyPhotos__SecretKey"
       - run: npm ci
       - run: node tests/docs/check.mjs
       - run: npm run api:generate && git diff --exit-code -- backend/openapi.json packages/api-client/schema.ts
       - run: npm run typecheck && npm test && npm run build
       - run: npm run storybook:build
       - run: npx playwright install --with-deps chromium --only-shell
-      - name: Live web and PostgreSQL
+      - name: Server and browser tests with local PostgreSQL and S3
         run: |
+          pwsh -NoProfile -File ./infrastructure/photos.ps1 serve &
+          photos=$!
+          trap 'kill "$photos"' EXIT
+          source infrastructure/ci-photos.sh enix-fit-test
+          dotnet test --solution backend/EnixFit.slnx -c Release --no-build
+          export BodyPhotos__Bucket=enix-fit-dev
           dotnet run --project backend/EnixFit.Api -c Release --no-build -- --migrate
           dotnet run --project backend/EnixFit.Api -c Release --no-build &
-          trap 'kill "$!"' EXIT
+          api=$!
+          trap 'kill "$api" "$photos"' EXIT
+          unset BodyPhotos__AccessKey BodyPhotos__SecretKey
           curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5080/api/health/ready
           ENIX_LIVE=1 npm run e2e:full

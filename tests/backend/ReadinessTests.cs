@@ -1,4 +1,5 @@
 using System.Net;
+using EnixFit.Body;
 using EnixFit.Exercises;
 using EnixFit.Programs;
 using EnixFit.Progression;
@@ -59,6 +60,21 @@ public sealed partial class PostgresTests
     public Task ReadinessFailsClosedWhenProgressionStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<ProgressionStore>(condition);
 
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("bodyHistory")]
+    [InlineData("bodyStates")]
+    [InlineData("bodyMetrics")]
+    [InlineData("bodyEntries")]
+    [InlineData("bodyGoals")]
+    [InlineData("bodyPhotos")]
+    [InlineData("bodyPhotoDeletes")]
+    [InlineData("bodyOperations")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenBodyStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<BodyStore>(condition);
+
     private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
         var token = TestContext.Current.CancellationToken;
@@ -107,6 +123,14 @@ public sealed partial class PostgresTests
                 "engineStates" => """ALTER TABLE progression."States" RENAME TO missing_states""",
                 "engineCards" => """ALTER TABLE progression."Cards" RENAME TO missing_cards""",
                 "engineOperations" => """ALTER TABLE progression."Operations" RENAME TO missing_operations""",
+                "bodyHistory" => """ALTER TABLE body."__EFMigrationsHistory" RENAME TO missing_history""",
+                "bodyStates" => """ALTER TABLE body."States" RENAME TO missing_states""",
+                "bodyMetrics" => """ALTER TABLE body."Metrics" RENAME TO missing_metrics""",
+                "bodyEntries" => """ALTER TABLE body."Entries" RENAME TO missing_entries""",
+                "bodyGoals" => """ALTER TABLE body."Goals" RENAME TO missing_goals""",
+                "bodyPhotos" => """ALTER TABLE body."Photos" RENAME TO missing_photos""",
+                "bodyPhotoDeletes" => """ALTER TABLE body."PhotoDeletes" RENAME TO missing_deletes""",
+                "bodyOperations" => """ALTER TABLE body."Operations" RENAME TO missing_operations""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };

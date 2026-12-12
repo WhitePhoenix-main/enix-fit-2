@@ -12,7 +12,7 @@ test.describe.configure({ mode: "parallel", timeout: 140000 });
 const audit = auditScreen.bind(
   null,
   "analytics",
-  ".progress-screen, .progress-screen :is(button,h1,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong,table,th,td,summary),[data-date-form], [data-date-form] :is(button,input,label,legend,fieldset),[data-analytics-evidence]",
+  ".progress-screen, .progress-screen :is(a,button,h1,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong,table,th,td,summary),[data-date-form], [data-date-form] :is(button,input,label,legend,fieldset),[data-analytics-evidence]",
 );
 for (const locale of ["ru", "en"] as const)
   for (const theme of ["dark", "light"] as const) {

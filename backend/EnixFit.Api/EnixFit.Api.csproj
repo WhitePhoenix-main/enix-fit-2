@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Modules/Analytics/EnixFit.Analytics.csproj" />
+    <ProjectReference Include="../Modules/Body/EnixFit.Body.csproj" />
     <ProjectReference Include="../Modules/Exercises/EnixFit.Exercises.csproj" />
     <ProjectReference Include="../Modules/Identity/EnixFit.Identity.csproj" />
     <ProjectReference Include="../Modules/Programs/EnixFit.Programs.csproj" />

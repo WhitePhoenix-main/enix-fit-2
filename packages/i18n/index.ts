@@ -31,3 +31,5 @@ export { adjustmentText } from "./adjustment";
 export { analyticsText } from "./analytics";
 export { reportText } from "./report";
 export { plannerText } from "./planner";
+export { bodyText } from "./body";
+export { photoText } from "./photos";

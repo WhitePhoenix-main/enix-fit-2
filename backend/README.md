@@ -1,4 +1,4 @@
-# Enix Fit API · Identity, Exercises, Programs, Training, Progression и Analytics
+# Enix Fit API · Identity, Exercises, Programs, Training, Progression, Analytics и Body
 
 ## Контракт перед реализацией
 
@@ -7,7 +7,7 @@
 | Маршрут GET | Доступ | Ответ |
 |---|---|---|
 | `/api/health/live` | публичный | 200, `{"status":"healthy"}` независимо от БД |
-| `/api/health/ready` | публичный | 200 при доступной БД, применённых миграциях, доступности таблиц пользователей и сеансов, четырёх таблиц Exercises, четырёх таблиц Programs, трёх таблиц Training и трёх таблиц Progression. При отказе 503 и `{"status":"unhealthy"}`, при превышении лимита 429 |
+| `/api/health/ready` | публичный | 200 при доступной БД, применённых миграциях, доступности таблиц пользователей и сеансов, четырёх таблиц Exercises, четырёх таблиц Programs, трёх таблиц Training, трёх таблиц Progression и семи таблиц Body. При отказе 503 и `{"status":"unhealthy"}`, при превышении лимита 429 |
 | `/openapi/v1.json` | Development | описание HTTP-контракта без адреса конкретной машины |
 
 Проверки состояния не возвращают идентификаторы, строки подключения или подробности ошибок.
@@ -224,6 +224,48 @@ GET /api/v1/analytics?from=2026-03-01&to=2026-03-31&compareFrom=2026-02-01&compa
 
 Публикация возможна отдельной командой Programs. При ручной правке в редакторе меняется план, проверка ограничений генератора при публикации не повторяется. См. [ADR 0008](../docs/adr/0008-planner.md), [тесты API](../tests/backend/PlannerApiTests.cs) и [проверки правил](../tests/backend/PlannerRuleTests.cs).
 
+## Контракт Stage 11
+
+[Модуль Body](Modules/Body/BodyModule.cs) хранит личные измерения, цели и метаданные фотографий в схеме PostgreSQL `body`. Для всех операций нужны активная сессия и совпадение `X-Expected-Actor` с владельцем. Для POST обязательны допустимый Origin и заголовок `X-CSRF-TOKEN`. Ответы используют `Cache-Control: no-store`. Лимит на адрес в минуту для загрузки фотографий составляет 20 запросов, для остальных маршрутов Body вместе — 240.
+
+| Метод и путь | Назначение |
+|---|---|
+| GET `/api/v1/body` | `BodyBook` с владельцем, ревизией, пользовательскими метриками, измерениями, целями, метаданными фотографий и `photosEnabled` |
+| POST `/api/v1/body/operations` | `BodyCommand` для метрики, измерения или цели. До 16 КиБ |
+| POST `/api/v1/body/photos/upload` | `PhotoUpload` с датой, шириной, высотой и пикселями RGB24 в Base64. До 7 МиБ |
+| GET `/api/v1/body/photos/{id}` | Закрытая выдача PNG по UUID владельцу фотографии |
+| POST `/api/v1/body/photos/operations` | `PhotoChange` с UUID фотографии. Для `editDate` нужна дата, для `delete` передайте `date=null`. До 16 КиБ |
+
+Каждая команда POST передаёт новый UUID `operationId` и текущую ревизию книги `baseRevision`. Все поля [BodyCommand](Modules/Body/BodyContracts.cs) обязательны. Для неиспользуемых полей укажите `null`.
+
+| `action` | Дополнительные поля со значением |
+|---|---|
+| `addMetric` | `name` от 1 до 48 символов после удаления крайних пробелов. До 50 собственных метрик |
+| `addEntry` | `metric`, `date`, `value`, `unit` |
+| `editEntry` | `id`, прежняя `metric`, `date`, `value`, `unit` |
+| `removeEntry` | `id` |
+| `setGoal` | `metric`, `value`, `unit`. Создаёт или заменяет цель |
+| `clearGoal` | `metric` |
+
+Для `weight` допустимы `kg` или `lb`, для `fat` — `percent`, для собственного ключа в виде UUID в нижнем регистре — `cm` или `in`. Дата от `1970-01-01` до `9998-12-31` включительно. Значение от 0,001 до 9999,999, для доли жира от 0 до 100. Используйте числа JSON с точностью до трёх десятичных знаков. Исходные единицы возвращаются без пересчёта.
+
+Успешная запись возвращает полную книгу и заголовки `X-Operation-Id` и `X-Applied-Revision`. При потере ответа повторите ту же команду с исходным UUID. Квитанция сохраняет первоначальную ревизию, книга отражает актуальные данные. Конфликты 409 различаются кодами `stale_revision`, `operation_reused`, `duplicate_day`, `duplicate_metric` и `metric_limit`. Для недоступного объекта возвращается 404. См. [правила ввода](Modules/Body/BodyRules.cs), [описание хранения](../docs/DATA_MODEL.md) и [тесты журнала](../tests/backend/BodyTests.cs).
+
+### Фотографии
+
+[Загрузка](Modules/Body/PhotoModule.cs) принимает от 1 до 1280 пикселей по каждой стороне, ровно `width × height × 3` байт после декодирования Base64, порядок строк сверху вниз. Максимум две одновременные загрузки и четыре выдачи на процесс. [Сервис](Modules/Body/PhotoStorage.cs) защищает сформированный PNG с помощью ASP.NET Core Data Protection. Для чтения после перезапуска нужен прежний набор ключей.
+
+Параметры S3 задаются через `BodyPhotos__Endpoint`, `BodyPhotos__Bucket`, `BodyPhotos__AccessKey` и `BodyPhotos__SecretKey` вне Git. Отсутствие настройки оставляет журнал измерений доступным. `photosEnabled` показывает наличие допустимой настройки. Ошибка хранилища при чтении или загрузке возвращает 503. Проверка готовности БД к S3 не обращается. Откат загрузки и очередь физического удаления описаны в [ADR 0009](../docs/adr/0009-body.md).
+
+При локальной проверке используйте только синтетические пиксели. Для [интеграционного теста S3](../tests/backend/PhotoApiTests.cs) нужен локальный [сервис](../infrastructure/photos.ps1) на `http://127.0.0.1:55904` и отдельный бакет `enix-fit-test`. После подготовки локальной БД и запуска сервиса задайте переменные в отдельном сеансе PowerShell из корня репозитория.
+
+```powershell
+. ./infrastructure/local.ps1 env
+. ./infrastructure/photos.ps1 env
+$env:BodyPhotos__Bucket = 'enix-fit-test'
+dotnet test --solution backend/EnixFit.slnx -c Release --no-build
+```
+
 ## Сборка и запуск
 
 Выполняйте команды из корня репозитория. Требуется SDK .NET 10 согласно [global.json](../global.json). Для локальной работы используйте актуальный патч безопасности. Восстановление зависимостей проверяет `packages.lock.json` каждого проекта. Сборка API автоматически генерирует [openapi.json](openapi.json). Обновляйте клиент при изменении этого файла.
@@ -241,9 +283,9 @@ dotnet run --project backend/EnixFit.Api --no-build -- --migrate
 dotnet run --project backend/EnixFit.Api --no-build
 ```
 
-Задайте `ENIX_TEST_POSTGRES` отдельно для интеграционных тестов. Используйте изолированный экземпляр PostgreSQL и одноразовую базу с суффиксом `_test`. Тест хранилища выполняет миграции дважды, проверяет готовность БД и уникальность почты, затем откатывает транзакцию. HTTP-тесты создают синтетические аккаунты с уникальными адресами в example.invalid и удаляют их после проверок. Миграции остаются в тестовой базе. Без переменной проверки PostgreSQL отображаются как пропущенные. В CI требуются все тесты.
+Задайте `ENIX_TEST_POSTGRES` отдельно для интеграционных тестов. Используйте изолированный экземпляр PostgreSQL и одноразовую базу с суффиксом `_test`. Тест хранилища выполняет миграции дважды, проверяет готовность БД и уникальность почты, затем откатывает транзакцию. HTTP-тесты создают синтетические аккаунты с уникальными адресами в example.invalid и удаляют их после проверок. Миграции остаются в тестовой базе. Без переменной проверки PostgreSQL отображаются как пропущенные. Без отдельного тестового бакета также пропускается проверка реального обмена с S3. В CI требуются все тесты.
 
-[Сценарии отказа](../tests/backend/ReadinessTests.cs) временно переименовывают таблицу истории или одну из таблиц Exercises, Programs, Training и Progression в транзакции с откатом. Такое переименование может кратковременно блокировать конкурирующий запрос. Для одновременных браузерных проверок используйте другую БД. Отдельные тесты меняют роль исключительно на время транзакции через `SET LOCAL ROLE pg_read_all_stats`. Если учётная запись тестового сервера не может переключиться на [эту встроенную роль](https://www.postgresql.org/docs/18/predefined-roles.html), эти случаи отображаются как пропущенные. После каждого отката проверяется восстановление готовности.
+[Сценарии отказа](../tests/backend/ReadinessTests.cs) временно переименовывают таблицу истории или одну из таблиц Exercises, Programs, Training, Progression и Body в транзакции с откатом. Такое переименование может кратковременно блокировать конкурирующий запрос. Для одновременных браузерных проверок используйте другую БД. Отдельные тесты меняют роль исключительно на время транзакции через `SET LOCAL ROLE pg_read_all_stats`. Если учётная запись тестового сервера не может переключиться на [эту встроенную роль](https://www.postgresql.org/docs/18/predefined-roles.html), эти случаи отображаются как пропущенные. После каждого отката проверяется восстановление готовности.
 
 Для разработки миграций используется локальная версия `dotnet-ef`. Выполняйте следующие команды в каталоге `backend`. После генерации проверьте операции `Up` и `Down`, затем запустите тесты на чистой тестовой БД.
 
@@ -254,11 +296,14 @@ dotnet ef migrations add MigrationName --project Modules/Exercises --context Exe
 dotnet ef migrations add MigrationName --project Modules/Programs --context ProgramStore --startup-project EnixFit.Api
 dotnet ef migrations add MigrationName --project Modules/Training --context TrainingStore --startup-project EnixFit.Api
 dotnet ef migrations add MigrationName --project Modules/Progression --context ProgressionStore --startup-project EnixFit.Api
+dotnet ef migrations add MigrationName --project Modules/Body --context BodyStore --startup-project EnixFit.Api
 ```
 
-Для изменения схемы выберите команду соответствующего модуля. `--migrate` применяет миграции сначала для Identity, затем для Exercises, Programs, Training и Progression. При планировании отката учитывать обратный порядок. Готовность API зависит от применения миграций всех пяти модулей.
+Для изменения схемы выберите команду соответствующего модуля. `--migrate` применяет миграции сначала для Identity, затем для Exercises, Programs, Training, Progression и Body. При планировании отката учитывать обратный порядок. Готовность API зависит от применения миграций всех шести модулей.
 
 OpenTelemetry собирает метрики и трассировки ASP.NET Core под именем `EnixFit.Api`. Для передачи задайте `OTEL_EXPORTER_OTLP_ENDPOINT` доверенного коллектора. По умолчанию экспорт отключён.
+
+Для Stage 11 добавлен [AWSSDK.S3 4.1.4.1](https://www.nuget.org/packages/AWSSDK.S3/4.1.4.1). Его зависимость [AWSSDK.Core 4.1.2](https://www.nuget.org/packages/AWSSDK.Core/4.1.2) требует System.IO.Hashing начиная с 11.0.0. Выбран [System.IO.Hashing 11.0.1](https://www.nuget.org/packages/System.IO.Hashing/11.0.1) с поддержкой .NET 10.
 
 ## Источники выбора версий
 

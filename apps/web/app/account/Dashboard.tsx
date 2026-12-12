@@ -15,6 +15,7 @@ import { useJournal } from "../training/useJournal";
 import { Training } from "../training/Training";
 import { Programs } from "../programs/Programs";
 import { Progress } from "../analytics/Progress";
+import { Body } from "../body/Body";
 import { stats } from "../training/model";
 import { localStart } from "../training/historyModel";
 import { calendarAt } from "./calendar";
@@ -50,7 +51,9 @@ export function Navigation({ state }: { state: AccountState }) {
             href={"#" + key}
             data-section={key}
             aria-current={
-              key === screen || (screen === "library" && key === "workout")
+              key === screen ||
+              (screen === "library" && key === "workout") ||
+              (screen === "body" && key === "progress")
                 ? "page"
                 : undefined
             }
@@ -94,6 +97,8 @@ export function Dashboard({ state }: { state: AccountState }) {
         journal={journal}
       />
     );
+  if (screen === "body")
+    return <Body key={profile.id} date={date} state={state} />;
   if (screen === "progress") return <Progress state={state} date={date} />;
   const demo =
     "/demo?" +

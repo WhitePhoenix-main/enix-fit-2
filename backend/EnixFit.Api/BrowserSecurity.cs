@@ -37,6 +37,8 @@ internal static class BrowserSecurity
             options.AddPolicy("programs", context => PerAddress(context, 240));
             options.AddPolicy("engine", context => PerAddress(context, 240));
             options.AddPolicy("analytics", context => PerAddress(context, 240));
+            options.AddPolicy("body", context => PerAddress(context, 240));
+            options.AddPolicy("body-photo-upload", context => PerAddress(context, 20));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }
@@ -74,6 +76,8 @@ internal static class BrowserSecurity
                         limit = 1024 * 1024;
                     if (string.Equals(path, "/api/v1/engine/preview", StringComparison.OrdinalIgnoreCase))
                         limit = 64 * 1024;
+                    if (string.Equals(path, "/api/v1/body/photos/upload", StringComparison.OrdinalIgnoreCase))
+                        limit = 7 * 1024 * 1024;
                 }
                 if (http.Request.ContentLength > limit)
                 {

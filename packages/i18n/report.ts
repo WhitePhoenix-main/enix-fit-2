@@ -1,5 +1,6 @@
 const ru = {
   title: "Прогресс",
+  body: "Замеры",
   period: "Период",
   compare: "Сравнить с периодом",
   choose: "Выбрать даты",
@@ -34,6 +35,7 @@ const ru = {
 };
 const en: typeof ru = {
   title: "Progress",
+  body: "Body",
   period: "Date range",
   compare: "Compare with",
   choose: "Choose dates",

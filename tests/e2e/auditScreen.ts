@@ -42,6 +42,17 @@ export async function auditScreen(
           for (const item of document.querySelectorAll(query)) {
             if (!item.getClientRects().length) continue;
             const box = item.getBoundingClientRect();
+            if (item instanceof SVGTextElement && item.ownerSVGElement) {
+              const frame = item.ownerSVGElement.getBoundingClientRect();
+              if (
+                box.left < frame.left - 1 ||
+                box.right > frame.right + 1 ||
+                box.top < frame.top - 1 ||
+                box.bottom > frame.bottom + 1
+              )
+                issues.push("SVG text outside plot: " + item.textContent);
+              continue;
+            }
             if (
               box.left < -1 ||
               box.right > doc.clientWidth + 1 ||

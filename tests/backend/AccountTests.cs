@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EnixFit.Body;
 using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
@@ -30,6 +31,7 @@ public sealed partial class PostgresTests
         await app.Services.MigrateProgramsAsync(token);
         await app.Services.MigrateTrainingAsync(token);
         await app.Services.MigrateProgressionAsync(token);
+        await app.Services.MigrateBodyAsync(token);
         return app;
     }
 

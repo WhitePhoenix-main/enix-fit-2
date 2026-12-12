@@ -7,9 +7,21 @@
 }
 .report-heading {
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
-.report-heading .btn {
+.report-actions {
+  display: flex;
+  gap: 8px;
+}
+.report-actions [data-open-body] {
+  width: auto;
+  padding-inline: 12px;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.report-heading [data-report-refresh] {
   padding: 0;
   width: 44px;
   min-height: 44px;
@@ -121,6 +133,12 @@
   }
 }
 @media (max-width: 389px) {
+  .report-actions [data-open-body] svg {
+    display: none;
+  }
+  .report-actions [data-open-body] {
+    padding-inline: 9px;
+  }
   .report-form fieldset > div {
     grid-template-columns: 1fr;
   }
