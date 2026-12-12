@@ -41,6 +41,8 @@ internal static class BrowserSecurity
             options.AddPolicy("body-photo-upload", context => PerAddress(context, 20));
             options.AddPolicy("social", context => PerAddress(context, 240));
             options.AddPolicy("social-write", context => PerAddress(context, 60));
+            options.AddPolicy("coaching", context => PerAddress(context, 240));
+            options.AddPolicy("coaching-write", context => PerAddress(context, 60));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }

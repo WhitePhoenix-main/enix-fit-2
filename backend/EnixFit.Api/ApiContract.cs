@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EnixFit.Analytics;
 using EnixFit.Body;
+using EnixFit.Coaching;
 using EnixFit.Identity;
 using EnixFit.Programs;
 using EnixFit.Progression;
@@ -73,6 +74,16 @@ internal static class ApiContract
                     "cancel", "remove", "share", "revoke", "import");
             if (context.JsonTypeInfo.Type == typeof(SocialContact))
                 AddChoices(schema, "status", "incoming", "outgoing", "friends");
+            if (context.JsonTypeInfo.Type == typeof(CoachCommand))
+                AddChoices(schema, "action", "invite", "cancelInvite", "claim", "accept", "decline", "cancel",
+                    "revoke", "permissions", "assign", "take", "comment", "seen", "propose", "approve", "reject", "withdraw");
+            if (context.JsonTypeInfo.Type == typeof(CoachNotice))
+                AddChoices(schema, "kind", "request", "accepted", "assigned", "taken", "comment", "permissions",
+                    "proposed", "approved", "rejected");
+            if (context.JsonTypeInfo.Type == typeof(CoachLink))
+                AddChoices(schema, "status", "pending", "active");
+            if (context.JsonTypeInfo.Type == typeof(CoachWorkout))
+                AddChoices(schema, "unit", "kg", "lb");
             if (context.JsonTypeInfo.Type == typeof(BodyCommand))
                 AddChoices(schema, "action", "addMetric", "addEntry", "editEntry", "removeEntry", "setGoal", "clearGoal");
             if (context.JsonTypeInfo.Type == typeof(BodyCommand) || context.JsonTypeInfo.Type == typeof(BodyEntry) ||
@@ -151,6 +162,9 @@ internal static class ApiContract
                 || type == typeof(BodyBook) || type == typeof(BodyPhoto) || type == typeof(PhotoUpload)
                 || type == typeof(PhotoChange)
                 || type == typeof(SocialBook) || type == typeof(SocialCommand) || type == typeof(SocialShare)
+                || type == typeof(CoachBook) || type == typeof(CoachRoom) || type == typeof(CoachAssignment)
+                || type == typeof(CoachCommand) || type == typeof(CoachEdit) || type == typeof(CoachSlot)
+                || type == typeof(CoachWorkout)
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)

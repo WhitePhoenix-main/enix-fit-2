@@ -436,3 +436,56 @@ export async function changeSocial(userId: string, body: SocialCommand) {
     ),
   );
 }
+
+export type CoachBook = Models["CoachBook"];
+export type CoachInvite = Models["CoachInvite"];
+export type CoachLink = Models["CoachLink"];
+export type CoachNotice = Models["CoachNotice"];
+export type CoachRoom = Models["CoachRoom"];
+export type CoachAssignment = Models["CoachAssignment"];
+export type CoachWorkout = Models["CoachWorkout"];
+export type CoachMessage = Models["CoachMessage"];
+export type CoachSlot = Models["CoachSlot"];
+export type CoachEdit = Models["CoachEdit"];
+export type CoachProposal = Models["CoachProposal"];
+export type CoachCommand = Models["CoachCommand"];
+
+export async function getCoaching(userId: string, signal: AbortSignal) {
+  return currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/coaching", {
+        params: { header: { "X-Expected-Actor": userId } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
+    ),
+  );
+}
+export async function getCoachRoom(
+  userId: string,
+  id: string,
+  signal: AbortSignal,
+) {
+  const result = currentBook(
+    userId,
+    checked(
+      await api.GET("/api/v1/coaching/links/{id}", {
+        params: { header: { "X-Expected-Actor": userId }, path: { id } },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }),
+    ),
+  );
+  if (result.link.id !== id) throw new AccountError(409, "actor_changed");
+  return result;
+}
+export async function changeCoaching(userId: string, body: CoachCommand) {
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/coaching/operations", {
+        ...(await actorMutation(userId)),
+        body,
+      }),
+    ),
+  );
+}

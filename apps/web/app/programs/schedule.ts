@@ -27,17 +27,26 @@ export function planSnapshot(
     week: slot.week,
     deload: week.deload,
     weightDeltaPct: week.weightDeltaPct,
-    day: {
-      ...day,
-      items: day.items.map((item) => ({
-        ...item,
-        sets: item.sets.map((goal) => ({
-          ...goal,
-          weight: weeklyWeight(goal.weight, week.weightDeltaPct),
-        })),
-      })),
-    },
+    // CoachDay already contains this week’s effective targets.
+    day: slot.coachDay
+      ? structuredClone(slot.coachDay)
+      : {
+          ...day,
+          items: day.items.map((item) => ({
+            ...item,
+            sets: item.sets.map((goal) => ({
+              ...goal,
+              weight: weeklyWeight(goal.weight, week.weightDeltaPct),
+            })),
+          })),
+        },
   };
+}
+
+export function hasCoachEdits(program: ProgramView) {
+  return program.slots.some(
+    (slot) => slot.status === "pending" && slot.coachDay,
+  );
 }
 
 export function daysInWeek(

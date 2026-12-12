@@ -3,6 +3,7 @@ import type { PlanGoal, PlanSlot, ProgramView } from "@enix/api-client";
 import {
   asOf,
   daysInWeek,
+  hasCoachEdits,
   moveDateIssue,
   planSnapshot,
   slotActions,
@@ -145,6 +146,26 @@ describe("weekly goals", () => {
     expect(planSnapshot(view, view.slots[1]!)).toEqual(second);
     view.plan.blocks[0]!.days[0]!.items[0]!.sets[1]!.repsMin = 3;
     expect(second.day.items[0]!.sets[1]!.repsMin).toBe(6);
+  });
+  it("keeps an accepted edit local to its occurrence without reapplying a weekly delta", () => {
+    const view = program(85, -20);
+    const second = view.slots[1]!;
+    const untouched = structuredClone(view.plan);
+    second.coachDay = planSnapshot(view, second).day;
+    const edited = second.coachDay.items[0]!.sets[1]!;
+    edited.weight = 70;
+    edited.repsMin = 7;
+    const value = planSnapshot(view, second);
+    expect(value.day.items[0]!.sets.map((g) => g.weight)).toEqual([4, 70]);
+    expect(planSnapshot(view, view.next!).day.items[0]!.sets[1]!.weight).toBe(
+      85,
+    );
+    expect(view.plan).toEqual(untouched);
+    expect(hasCoachEdits(view)).toBe(true);
+    edited.repsMin = 8;
+    expect(value.day.items[0]!.sets[1]!.repsMin).toBe(7);
+    second.status = "started";
+    expect(hasCoachEdits(view)).toBe(false);
   });
   it("rejects a stale slot instead of silently using the first day", () => {
     for (const change of [

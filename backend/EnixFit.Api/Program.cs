@@ -1,6 +1,7 @@
 using EnixFit.Analytics;
 using EnixFit.Api;
 using EnixFit.Body;
+using EnixFit.Coaching;
 using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
@@ -20,6 +21,7 @@ builder.Services.AddTrainingModule();
 builder.Services.AddProgressionModule();
 builder.Services.AddBodyModule();
 builder.Services.AddSocialModule();
+builder.Services.AddCoachingModule();
 builder.AddBrowserSecurity();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(ApiContract.Configure);
@@ -43,6 +45,7 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
     await app.Services.MigrateProgressionAsync(app.Lifetime.ApplicationStopping);
     await app.Services.MigrateBodyAsync(app.Lifetime.ApplicationStopping);
     await app.Services.MigrateSocialAsync(app.Lifetime.ApplicationStopping);
+    await app.Services.MigrateCoachingAsync(app.Lifetime.ApplicationStopping);
     return;
 }
 
@@ -61,6 +64,11 @@ app.MapEngineEndpoints();
 app.MapAnalyticsEndpoints();
 app.MapBodyEndpoints();
 app.MapSocialEndpoints();
+// The build-time OpenAPI tool inspects the route metadata without accepting requests.
+// Runtime access is restricted to Development until the entitlement layer is available.
+if (app.Environment.IsDevelopment() ||
+    System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+    app.MapCoachingEndpoints();
 await app.RunAsync();
 
 public partial class Program;

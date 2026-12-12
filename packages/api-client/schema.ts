@@ -486,6 +486,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCoaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/links/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCoachRoom"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coaching/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChangeCoaching"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -603,6 +651,152 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+        };
+        CoachAssignment: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            version: number;
+            /** Format: uuid */
+            copyId: null | string;
+            taken: boolean;
+            plan: components["schemas"]["ProgramPlan"];
+            exercises: components["schemas"]["PlanExerciseName"][];
+        };
+        CoachBook: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: int32 */
+            revision: number;
+            invite: null | components["schemas"]["CoachInvite"];
+            links: components["schemas"]["CoachLink"][];
+            notices: components["schemas"]["CoachNotice"][];
+        };
+        CoachCommand: {
+            /** Format: uuid */
+            operationId: string;
+            /** Format: int32 */
+            baseRevision: number;
+            /** @enum {string} */
+            action: "invite" | "cancelInvite" | "claim" | "accept" | "decline" | "cancel" | "revoke" | "permissions" | "assign" | "take" | "comment" | "seen" | "propose" | "approve" | "reject" | "withdraw";
+            /** Format: uuid */
+            id: null | string;
+            code: null | string;
+            alias: null | string;
+            results: null | boolean;
+            feedback: null | boolean;
+            /** Format: uuid */
+            programId: null | string;
+            /** Format: int32 */
+            version: null | number;
+            /** Format: uuid */
+            workoutId: null | string;
+            text: null | string;
+            edit: null | components["schemas"]["CoachEdit"];
+        };
+        CoachEdit: {
+            /** Format: uuid */
+            slotId: string;
+            /** Format: uuid */
+            goalId: string;
+            /** Format: int32 */
+            programRevision: number;
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            repsMin: number;
+            /** Format: int32 */
+            repsMax: number;
+        };
+        CoachInvite: {
+            /** Format: uuid */
+            id: string;
+            alias: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        CoachLink: {
+            /** Format: uuid */
+            id: string;
+            asCoach: boolean;
+            alias: string;
+            myAlias: string;
+            /** @enum {string} */
+            status: "pending" | "active";
+            results: boolean;
+            feedback: boolean;
+        };
+        CoachMessage: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workoutId: string;
+            byCoach: boolean;
+            text: string;
+            /** Format: date-time */
+            at: string;
+        };
+        CoachNotice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            linkId: string;
+            /** @enum {string} */
+            kind: "request" | "accepted" | "assigned" | "taken" | "comment" | "permissions" | "proposed" | "approved" | "rejected";
+            /** Format: date-time */
+            at: string;
+            seen: boolean;
+        };
+        CoachProposal: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            edit: components["schemas"]["CoachEdit"];
+            previous: components["schemas"]["PlanGoal"];
+            stale: boolean;
+        };
+        CoachRoom: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: int32 */
+            revision: number;
+            link: components["schemas"]["CoachLink"];
+            assignments: components["schemas"]["CoachAssignment"][];
+            workouts: components["schemas"]["CoachWorkout"][];
+            messages: components["schemas"]["CoachMessage"][];
+            upcoming: components["schemas"]["CoachSlot"][];
+            proposals: components["schemas"]["CoachProposal"][];
+        };
+        CoachSlot: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            slotId: string;
+            /** Format: int32 */
+            ordinal: number;
+            /** Format: int32 */
+            programRevision: number;
+            day: components["schemas"]["PlanDay"];
+        };
+        CoachWorkout: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: date */
+            date: string;
+            /** @enum {string} */
+            unit: "kg" | "lb";
+            /** Format: int32 */
+            plannedSets: number;
+            /** Format: int32 */
+            completedSets: number;
+            /** Format: int32 */
+            reps: number;
         };
         Credentials: {
             email: string;
@@ -1000,6 +1194,7 @@ export interface components {
             status: "pending" | "started" | "done" | "skipped";
             /** Format: uuid */
             sessionId: null | string;
+            coachDay?: null | components["schemas"]["PlanDay"];
         };
         PlanSnapshot: {
             reference: components["schemas"]["PlanReference"];
@@ -3349,6 +3544,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialBook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCoaching: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachBook"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCoachRoom: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachRoom"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ChangeCoaching: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachBook"];
                 };
             };
             /** @description Bad Request */

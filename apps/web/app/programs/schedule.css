@@ -179,13 +179,20 @@
 .schedule-preview h2 {
   font-size: clamp(24px, 2.4vw, 34px);
 }
-.schedule-tags [data-deload] {
+.schedule-tags [data-deload],
+.schedule-tags [data-coach-adjusted] {
   font-size: 13px;
   color: var(--accent);
   border-radius: 8px;
   background: var(--accent-bg);
   font-weight: 800;
   padding: 4px 8px;
+}
+.schedule-exceptions {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 72ch;
 }
 .schedule-actions {
   margin-top: 10px;

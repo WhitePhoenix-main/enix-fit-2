@@ -9,6 +9,7 @@ import {
   type SocialCommand,
 } from "@enix/api-client";
 import { scheduleText, socialText } from "@enix/i18n";
+import { hasCoachEdits } from "../programs/schedule";
 import { Button, Field, Notice, Sheet } from "@enix/ui";
 import {
   emptyInput,
@@ -312,6 +313,7 @@ export function ActionSheet({
                       {chosen.version}
                     </p>
                   )}
+                  {chosen && hasCoachEdits(chosen) && <p>{s.baseOnly}</p>}
                   {selected && (
                     <p>
                       {t.recipient} · <bdi>{selected.alias}</bdi>

@@ -1,5 +1,6 @@
 using System.Net;
 using EnixFit.Body;
+using EnixFit.Coaching;
 using EnixFit.Exercises;
 using EnixFit.Programs;
 using EnixFit.Progression;
@@ -89,10 +90,27 @@ public sealed partial class PostgresTests
     public Task ReadinessFailsClosedWhenSocialStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<SocialStore>(condition);
 
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("coachHistory")]
+    [InlineData("coachStates")]
+    [InlineData("coachInvites")]
+    [InlineData("coachLinks")]
+    [InlineData("coachAssignments")]
+    [InlineData("coachProposals")]
+    [InlineData("coachMessages")]
+    [InlineData("coachNotices")]
+    [InlineData("coachOperations")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenCoachingStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<CoachingStore>(condition);
+
     private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
         var token = TestContext.Current.CancellationToken;
-        await using var app = await MigratedAppAsync(token);
+        await using var app = await MigratedAppAsync(token, environment:
+            typeof(TStore) == typeof(CoachingStore) ? Microsoft.Extensions.Hosting.Environments.Development : null);
         await using var scope = app.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<TStore>();
 
@@ -151,6 +169,15 @@ public sealed partial class PostgresTests
                 "socialContacts" => """ALTER TABLE social."Contacts" RENAME TO missing_contacts""",
                 "socialGrants" => """ALTER TABLE social."Grants" RENAME TO missing_grants""",
                 "socialOperations" => """ALTER TABLE social."Operations" RENAME TO missing_operations""",
+                "coachHistory" => """ALTER TABLE coaching."__EFMigrationsHistory" RENAME TO missing_history""",
+                "coachStates" => """ALTER TABLE coaching."States" RENAME TO missing_states""",
+                "coachInvites" => """ALTER TABLE coaching."Invites" RENAME TO missing_invites""",
+                "coachLinks" => """ALTER TABLE coaching."Links" RENAME TO missing_links""",
+                "coachAssignments" => """ALTER TABLE coaching."Assignments" RENAME TO missing_assignments""",
+                "coachProposals" => """ALTER TABLE coaching."Proposals" RENAME TO missing_proposals""",
+                "coachMessages" => """ALTER TABLE coaching."Messages" RENAME TO missing_messages""",
+                "coachNotices" => """ALTER TABLE coaching."Notices" RENAME TO missing_notices""",
+                "coachOperations" => """ALTER TABLE coaching."Operations" RENAME TO missing_operations""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };

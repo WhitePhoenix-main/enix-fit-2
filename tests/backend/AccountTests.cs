@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EnixFit.Body;
+using EnixFit.Coaching;
 using EnixFit.Exercises;
 using EnixFit.Identity;
 using EnixFit.Programs;
@@ -19,11 +20,11 @@ namespace EnixFit.Api.Tests;
 public sealed partial class PostgresTests
 {
     private static async Task<ApiFactory> MigratedAppAsync(CancellationToken token,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null, string? environment = null)
     {
         var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ENIX_TEST_POSTGRES"));
         Assert.EndsWith("_test", connection.Database, StringComparison.Ordinal);
-        var app = new ApiFactory(connection.ConnectionString, configure: configure);
+        var app = new ApiFactory(connection.ConnectionString, environment, configure);
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityStore>();
         Assert.Equal(connection.Database, db.Database.GetDbConnection().Database);
@@ -34,6 +35,7 @@ public sealed partial class PostgresTests
         await app.Services.MigrateProgressionAsync(token);
         await app.Services.MigrateBodyAsync(token);
         await app.Services.MigrateSocialAsync(token);
+        await app.Services.MigrateCoachingAsync(token);
         return app;
     }
 

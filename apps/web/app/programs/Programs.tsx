@@ -31,7 +31,7 @@ import {
 import { Builder } from "./Builder";
 import { PlanDetail } from "./PlanDetail";
 import { Planner } from "../planner/Planner";
-import { asOf, planSnapshot } from "./schedule";
+import { asOf, hasCoachEdits, planSnapshot } from "./schedule";
 import {
   editCommand,
   plannedStart,
@@ -566,6 +566,7 @@ export function Programs({ state, journal, date }: Props) {
           library={library}
           initial={editor.initial}
           editing={!!editor.original}
+          resetsCoachEdits={!!editor.original && hasCoachEdits(editor.original)}
           busy={busy || offlineEdit || stalled}
           error={failure && !stalled ? t[failure.kind] : null}
           onCancel={() =>

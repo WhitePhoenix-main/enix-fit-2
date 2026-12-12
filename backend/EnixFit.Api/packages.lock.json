@@ -334,6 +334,16 @@
           "System.IO.Hashing": "[11.0.1, )"
         }
       },
+      "enixfit.coaching": {
+        "type": "Project",
+        "dependencies": {
+          "EnixFit.Identity": "[1.0.0, )",
+          "EnixFit.Programs": "[1.0.0, )",
+          "EnixFit.Training": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
+        }
+      },
       "enixfit.exercises": {
         "type": "Project",
         "dependencies": {

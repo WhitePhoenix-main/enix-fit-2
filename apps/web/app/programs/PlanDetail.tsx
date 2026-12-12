@@ -46,6 +46,7 @@ import { appliedLabel } from "../engine/adjustments";
 import type { AccountState } from "../account/session";
 import {
   daysInWeek,
+  hasCoachEdits,
   maxMoveDate,
   minMoveDate,
   moveDateIssue,
@@ -521,6 +522,11 @@ export function PlanDetail(props: Props) {
           {programText[locale].optimize}
         </Button>
       </header>
+      {hasCoachEdits(program) && (
+        <p data-coach-template className="schedule-exceptions">
+          {t.baseOnly} {t.publishReset}
+        </p>
+      )}
       {slot && snapshot && actions ? (
         <div className="schedule-columns">
           <Schedule
@@ -535,6 +541,7 @@ export function PlanDetail(props: Props) {
                 <span className="kicker">
                   {actions.start ? t.next : t.status[slot.status]}
                 </span>
+                {slot.coachDay && <span data-coach-adjusted>{t.adjusted}</span>}
                 {snapshot.deload && (
                   <span data-deload>
                     <TrendingDown size={16} aria-hidden />

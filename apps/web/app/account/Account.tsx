@@ -6,6 +6,7 @@ import {
   EyeOff,
   LockKeyhole,
   Users,
+  ClipboardList,
   LogOut,
   Sun,
   Moon,
@@ -16,6 +17,7 @@ import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
+import { Coach } from "../coach/Coach";
 import { Friends } from "../social/Friends";
 import { timeZones } from "./calendar";
 import { LibraryScreen } from "../library/LibraryScreen";
@@ -218,6 +220,17 @@ export function Preferences({ state }: { state: AccountState }) {
             <ArrowRight size={17} />
           </a>
         )}
+        {!setup && (
+          <a
+            className="btn outlined social-entry"
+            href="#coach"
+            data-open-coach
+          >
+            <ClipboardList size={18} />
+            {t.coach}
+            <ArrowRight size={17} />
+          </a>
+        )}
       </aside>
       <Panel className="preferences">
         <form
@@ -360,6 +373,8 @@ export function Account() {
               <SyncStatus state={state} />
               {screen === "profile" ? (
                 <Preferences state={state} key={profile.id} />
+              ) : screen === "coach" ? (
+                <Coach key={profile.id} state={state} />
               ) : screen === "friends" && state.friends ? (
                 <Friends
                   key={

@@ -2,6 +2,13 @@ const ru = {
   back: "К программам",
   edit: "Изменить",
   copy: "Дублировать",
+  adjusted: "Правка тренера принята",
+  baseOnly:
+    "Для копии, обмена и оптимизации используется шаблон без разовых правок тренера.",
+  publishReset:
+    "При публикации новой версии эти правки будущих занятий будут сняты.",
+  confirmReset:
+    "При публикации снять принятые правки тренера для будущих занятий. Начатые и завершённые занятия сохранятся.",
   share: "Поделиться",
   version: "Версия",
   fixed: "По календарю",
@@ -76,6 +83,13 @@ const en: typeof ru = {
   back: "All programs",
   edit: "Edit",
   copy: "Duplicate",
+  adjusted: "Coach edit accepted",
+  baseOnly:
+    "Copies, shared plans and optimization use the template without one-time coach edits.",
+  publishReset:
+    "Publishing a new version removes these edits from future sessions.",
+  confirmReset:
+    "Remove accepted coach edits from future sessions when I publish. Active and completed sessions stay unchanged.",
   share: "Share",
   version: "Version",
   fixed: "Fixed schedule",

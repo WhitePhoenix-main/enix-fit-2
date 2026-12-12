@@ -64,7 +64,14 @@ internal static class ProgramSchedule
             {
                 if (prior.OriginalDate != slot.OriginalDate || old.TimeZone != plan.TimeZone)
                     throw new ProgramFault(409, "protected_slot");
-                slots[i] = prior with { Ordinal = slot.Ordinal };
+                // A manual publication takes ownership of all remaining goals, even when
+                // a prior date move has locked a slot's calendar position.
+                slots[i] = prior with
+                {
+                    Ordinal = slot.Ordinal,
+                    CoachDay = prior.Status == "pending" ? null : prior.CoachDay,
+                    ResetCoachOnDiscard = prior.Status == "started" && prior.CoachDay != null
+                };
             }
             else slots[i] = slot with { Id = prior.Id };
         }
@@ -116,7 +123,8 @@ internal static class ProgramSchedule
     {
         var block = plan.Blocks.Single(b => b.Id == slot.BlockId);
         var week = block.Weeks[slot.Week - 1];
-        var day = Targets(block.Days.Single(d => d.Id == slot.DayId), week);
+        // A confirmed exception already includes this occurrence's weekly weight adjustment.
+        var day = slot.CoachDay ?? Targets(block.Days.Single(d => d.Id == slot.DayId), week);
         return new(new(row.Id, row.Version, slot.Id), plan.Name, block.Name, slot.Week, day,
             week.Deload, week.WeightDeltaPct);
     }

@@ -33,4 +33,5 @@ export { reportText } from "./report";
 export { plannerText } from "./planner";
 export { bodyText } from "./body";
 export { photoText } from "./photos";
+export { coachText } from "./coach";
 export { socialText } from "./social";

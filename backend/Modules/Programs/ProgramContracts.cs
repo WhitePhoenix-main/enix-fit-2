@@ -63,7 +63,11 @@ public sealed record PlanGoal(
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record PlanSlot(Guid Id, int Ordinal, Guid BlockId, Guid DayId, int Week, DateOnly? OriginalDate,
-    DateOnly? Date, string Status, Guid? SessionId);
+    DateOnly? Date, string Status, Guid? SessionId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanDay? CoachDay = null)
+{
+    internal bool ResetCoachOnDiscard { get; set; }
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 [JsonNumberHandling(JsonNumberHandling.Strict)]

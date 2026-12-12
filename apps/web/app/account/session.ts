@@ -25,6 +25,7 @@ type Mode =
   | Section
   | "body"
   | "friends"
+  | "coach"
   | "library"
   | "login"
   | "register"
@@ -48,6 +49,7 @@ function currentScreen(
     case "plans":
     case "progress":
     case "body":
+    case "coach":
     case "profile":
       return hash;
     default:

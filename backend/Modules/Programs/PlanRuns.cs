@@ -57,7 +57,9 @@ internal sealed class PlanRuns(ProgramStore db, IExerciseLookup lookup) : IPlanR
         slots[index] = slots[index] with
         {
             Status = completed ? "done" : "pending",
-            SessionId = completed ? sessionId : null
+            SessionId = completed ? sessionId : null,
+            CoachDay = !completed && slots[index].ResetCoachOnDiscard ? null : slots[index].CoachDay,
+            ResetCoachOnDiscard = false
         };
         ProgramSchedule.Store(db, current.Row, current.Version.ReadPlan(), slots);
         current.Row.Revision++;

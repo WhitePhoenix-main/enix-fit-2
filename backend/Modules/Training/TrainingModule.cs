@@ -17,6 +17,7 @@ public static class TrainingModule
         });
         services.AddScoped<ITrainingEvidence, TrainingEvidence>();
         services.AddScoped<ITrainingHistory, TrainingHistory>();
+        services.AddScoped<ICoachWorkouts, CoachPlanWorkouts>();
         services.AddHealthChecks().AddCheck<TrainingReadiness>("training", timeout: TimeSpan.FromSeconds(4));
     }
 

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <ProjectReference Include="../Identity/EnixFit.Identity.csproj" />
+    <ProjectReference Include="../Programs/EnixFit.Programs.csproj" />
+    <ProjectReference Include="../Training/EnixFit.Training.csproj" />
+    <InternalsVisibleTo Include="EnixFit.Api.Tests" />
+  </ItemGroup>
+</Project>

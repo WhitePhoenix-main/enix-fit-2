@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { Profile, Library, ProgramPlan } from "@enix/api-client";
-import { builderText, libraryText } from "@enix/i18n";
+import { builderText, libraryText, scheduleText } from "@enix/i18n";
 import { Button, Notice, Panel, Segment, Sheet } from "@enix/ui";
 import { timeZones } from "../account/calendar";
 import { BuilderDay } from "./BuilderDay";
@@ -44,6 +44,7 @@ type Props = {
   library: Library;
   initial: ProgramPlan;
   editing: boolean;
+  resetsCoachEdits: boolean;
   busy: boolean;
   error: string | null;
   onCancel: () => void;
@@ -143,6 +144,7 @@ export function Builder({
   library,
   initial,
   editing,
+  resetsCoachEdits,
   busy,
   error,
   onCancel,
@@ -155,6 +157,8 @@ export function Builder({
   const [selected, select] = useState(draft.blocks[0]!.id);
   const [opened, open] = useState<string | null>(null);
   const [checked, check] = useState(false);
+  const [resetAccepted, acceptReset] = useState(false);
+  const needsConsent = resetsCoachEdits && !resetAccepted;
   const [confirm, ask] = useState<"block" | DraftDay | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const focus = useRef<"block" | "error" | null>(null);
@@ -227,7 +231,7 @@ export function Builder({
     ask(null);
   }
   function save() {
-    if (busy) return;
+    if (busy || needsConsent) return;
     if (result.value) return onSave(result.value);
     check(true);
     const first = result.issues[0];
@@ -261,11 +265,26 @@ export function Builder({
         </Button>
         <div className="pb-row pb-head">
           <h1 tabIndex={-1}>{editing ? t.edit : t.create}</h1>
-          <Button type="submit" data-builder-save disabled={busy}>
+          <Button
+            type="submit"
+            data-builder-save
+            disabled={busy || needsConsent}
+          >
             <Check size={18} />
             {editing ? t.update : t.save}
           </Button>
         </div>
+        {resetsCoachEdits && (
+          <label className="pb-check">
+            <input
+              data-confirm-coach-reset
+              type="checkbox"
+              checked={resetAccepted}
+              onChange={(event) => acceptReset(event.target.checked)}
+            />
+            {scheduleText[locale].confirmReset}
+          </label>
+        )}
         {error && <Notice kind="error">{error}</Notice>}
         {checked && result.issues.length > 0 && (
           <Notice kind="error">{t.invalid}</Notice>

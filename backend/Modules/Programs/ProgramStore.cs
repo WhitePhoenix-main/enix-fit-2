@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Programs;
@@ -55,13 +56,28 @@ internal sealed class CurrentProgram
 
 internal sealed class ProgramRow
 {
+    // A personal publication during an active workout must survive until discard.
+    // Keep this marker local to storage and out of the web and offline contracts.
+    private static readonly JsonSerializerOptions Storage = new(JsonSerializerDefaults.Web)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver().WithAddedModifier(info =>
+        {
+            if (info.Type != typeof(PlanSlot)) return;
+            var flag = info.CreateJsonPropertyInfo(typeof(bool), "resetCoachOnDiscard");
+            flag.Get = slot => ((PlanSlot)slot).ResetCoachOnDiscard;
+            flag.Set = (slot, value) => ((PlanSlot)slot).ResetCoachOnDiscard = value is true;
+            flag.ShouldSerialize = (_, value) => value is true;
+            info.Properties.Add(flag);
+        })
+    };
+
     public Guid OwnerId { get; set; }
     public Guid Id { get; set; }
     public int Revision { get; set; }
     public int Version { get; set; }
     public string Slots { get; set; } = "[]";
-    public PlanSlot[] ReadSlots() => JsonSerializer.Deserialize<PlanSlot[]>(Slots, JsonSerializerOptions.Web)!;
-    public void WriteSlots(PlanSlot[] slots) => Slots = JsonSerializer.Serialize(slots, JsonSerializerOptions.Web);
+    public PlanSlot[] ReadSlots() => JsonSerializer.Deserialize<PlanSlot[]>(Slots, Storage)!;
+    public void WriteSlots(PlanSlot[] slots) => Slots = JsonSerializer.Serialize(slots, Storage);
 }
 
 internal sealed class ProgramVersion

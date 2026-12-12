@@ -3,13 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Identity;
 
-// Social supplies only the IDs for which both an accepted relationship
-// and the other user's explicit name opt-in were verified.
-public interface ISocialProfiles
+public interface IViewerZone
 {
     Task JoinAsync(DbTransaction transaction, CancellationToken token);
-    Task<IReadOnlyDictionary<Guid, string>> NamesAsync(Guid[] permittedFriends, CancellationToken token);
     Task<string> ViewerZoneAsync(Guid viewer, CancellationToken token);
+}
+
+// Social supplies only the IDs for which both an accepted relationship
+// and the other user's explicit name opt-in were verified.
+public interface ISocialProfiles : IViewerZone
+{
+    Task<IReadOnlyDictionary<Guid, string>> NamesAsync(Guid[] permittedFriends, CancellationToken token);
 }
 
 internal sealed class SocialProfiles(IdentityStore db) : ISocialProfiles
