@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import { copy } from "@enix/i18n";
 import { Button, Notice } from "@enix/ui";
-import { initialize, update, useDemo } from "../demo";
-import { Toolbar, Navigation } from "../shell";
-import { Home, Progress } from "../overview";
-import { Workout } from "../workout";
-import "../review.css";
+import { initialize, update, useDemo } from "../../demo";
+import { Toolbar, Navigation } from "../../shell";
+import { Home, Progress } from "../../overview";
+import { Workout } from "../../workout";
+import "../../review.css";
 
 export default function Page() {
   const {

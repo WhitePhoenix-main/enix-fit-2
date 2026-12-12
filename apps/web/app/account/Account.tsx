@@ -158,18 +158,27 @@ function Auth({ state }: { state: AccountState }) {
                   {registration ? t.signin : t.newAccount}
                 </a>
               </p>
-              <a
-                className="demo-link"
-                href={
-                  "/demo?concept=carbon&theme=" +
-                  prefs.theme +
-                  "&lang=" +
-                  prefs.locale
-                }
-              >
-                {t.demo}
-                <ArrowUpRight size={16} />
-              </a>
+              <div className="guest-links">
+                <a
+                  className="demo-link"
+                  href={"/" + prefs.locale}
+                  data-site-about
+                >
+                  {t.aboutSite}
+                </a>
+                <a
+                  className="demo-link"
+                  href={
+                    "/demo?concept=carbon&theme=" +
+                    prefs.theme +
+                    "&lang=" +
+                    prefs.locale
+                  }
+                >
+                  {t.demo}
+                  <ArrowUpRight size={16} />
+                </a>
+              </div>
             </>
           )}
         </div>

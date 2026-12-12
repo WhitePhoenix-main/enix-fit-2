@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/roboto-condensed";
-import "./base.css";
+import "../base.css";
 import "@enix/ui/theme.css";
-import { Pwa } from "./pwa";
+import { Pwa } from "../pwa";
 
 export const metadata: Metadata = {
   title: "Enix Fit · Performance Intelligence",

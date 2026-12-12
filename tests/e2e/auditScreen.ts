@@ -15,7 +15,7 @@ export async function auditScreen(
   inspect: string,
   page: Page,
   info: TestInfo,
-  profile: Profile,
+  profile: Pick<Profile, "locale" | "theme">,
   view: string,
   selector: string,
 ) {

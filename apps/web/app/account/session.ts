@@ -88,6 +88,15 @@ export function useAccount() {
   const [route, go] = useState("");
   const redirect = useRef<string | null>(null);
   const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.has("lang") || params.has("theme")) {
+      setGuest({
+        locale: params.get("lang") === "en" ? "en" : "ru",
+        theme: params.get("theme") === "light" ? "light" : "dark",
+      });
+    }
+  }, []);
   const [preview, setPreview] = useState<Display | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [deleteAt, setDeleteAt] = useState<string | null>(null);

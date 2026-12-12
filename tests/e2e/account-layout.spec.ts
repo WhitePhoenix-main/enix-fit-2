@@ -142,9 +142,14 @@ for (const state of ["guest", "onboarding", "member"] as const) {
               if (
                 process.env.ENIX_SHOTS === "1" &&
                 [390, 1440].includes(width) &&
-                ["login", "setup", "home", "profile", "workout"].includes(
-                  screen,
-                )
+                [
+                  "login",
+                  "register",
+                  "setup",
+                  "home",
+                  "profile",
+                  "workout",
+                ].includes(screen)
               ) {
                 await page.screenshot({
                   path: `test-results/account/${label}.png`,

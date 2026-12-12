@@ -259,6 +259,16 @@
   font-weight: 800;
   color: var(--accent);
 }
+.guest-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.guest-links .demo-link {
+  margin: 10px 0 0;
+}
 .demo-link {
   margin: 20px auto 0;
   justify-content: center;
