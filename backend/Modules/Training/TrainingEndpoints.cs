@@ -18,6 +18,8 @@ public static class TrainingEndpoints
             .RequireAuthorization().RequireRateLimiting("training")
             .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429);
         training.MapGet("", LogAsync).WithName("GetTrainingLog").Produces<TrainingLog>();
+        training.MapGet("/{id:guid}", GetSessionAsync).WithName("GetWorkoutSession")
+            .Produces<WorkoutSession>().ProducesProblem(400).ProducesProblem(404);
         training.MapPost("/operations", ApplyAsync).WithName("ApplyWorkoutOperation")
             .Produces<WorkoutSession>().ProducesProblem(400).ProducesProblem(404)
             .ProducesProblem(409).ProducesProblem(413);
@@ -36,6 +38,17 @@ public static class TrainingEndpoints
         var active = rows.SingleOrDefault(row => row.Status is "active" or "paused");
         return Results.Ok(new TrainingLog(owner, active?.ToSession(), rows.Where(row => row.Status == "completed")
             .Take(50).Select(row => row.ToSession()).ToArray()));
+    }
+
+    private static async Task<IResult> GetSessionAsync(Guid id,
+        [FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
+        HttpContext http, TrainingStore db, CancellationToken token)
+    {
+        var owner = OwnerId(http);
+        if (owner != expectedActor) return Results.StatusCode(403);
+        var row = await db.Sessions.AsNoTracking().SingleOrDefaultAsync(
+            item => item.OwnerId == owner && item.Id == id, token);
+        return row == null ? Results.NotFound() : Results.Ok(row.ToSession());
     }
 
     private static async Task<IResult> ApplyAsync([FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
@@ -71,6 +84,10 @@ public static class TrainingEndpoints
         }
 
         var now = DateTimeOffset.FromUnixTimeMilliseconds(clock.GetUtcNow().ToUnixTimeMilliseconds());
+        var occurredAt = command.OccurredAt ?? now;
+        if (occurredAt < DateTimeOffset.UnixEpoch || occurredAt > now.AddMinutes(5))
+            return Results.BadRequest();
+        occurredAt = DateTimeOffset.FromUnixTimeMilliseconds(occurredAt.ToUnixTimeMilliseconds());
         if (command.Action == "start")
         {
             if (row != null) return Conflict(http, "session_exists");
@@ -85,7 +102,7 @@ public static class TrainingEndpoints
             {
                 OwnerId = owner,
                 Id = command.SessionId,
-                StartedAt = now,
+                StartedAt = occurredAt,
                 Unit = command.Unit,
                 TimeZone = command.TimeZone,
                 RepeatedFrom = command.RepeatedFrom
@@ -100,6 +117,15 @@ public static class TrainingEndpoints
             if (row.Unit != command.Unit || row.TimeZone != command.TimeZone ||
                 row.RepeatedFrom != command.RepeatedFrom)
                 return Conflict(http, "immutable_metadata");
+
+            var last = await db.Operations.Where(item => item.OwnerId == owner && item.SessionId == row.Id &&
+                item.Revision == row.Revision).Select(item => item.OccurredAt).SingleAsync(token);
+            if (occurredAt < last)
+            {
+                if (command.OccurredAt != null) return Conflict(http, "out_of_order");
+                // A device clock slightly ahead must not block a later online command.
+                occurredAt = last;
+            }
         }
 
         var previous = row.Revision == 0 ? null : row.ReadContent();
@@ -110,7 +136,7 @@ public static class TrainingEndpoints
             if (command.Data.Entries[i].Sets.Any(set => !WorkoutRules.ValidSet(set, snapshots[i].Load)))
                 return Results.BadRequest();
         }
-        SessionChanges.Apply(row, command, snapshots, previous, now);
+        SessionChanges.Apply(row, command, snapshots, previous, occurredAt);
         receipt = new OperationReceipt
         {
             OwnerId = owner,
@@ -120,6 +146,7 @@ public static class TrainingEndpoints
             Fingerprint = fingerprint,
             Sequence = ++counter.Sequence,
             Revision = row.Revision,
+            OccurredAt = occurredAt,
             AppliedAt = now
         };
         db.Operations.Add(receipt);

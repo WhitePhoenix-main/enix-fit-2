@@ -18,13 +18,33 @@ export type Profile = Models["Profile"];
 export type Settings = Models["UpdateProfile"];
 export type Credentials = Models["Credentials"];
 export class AccountError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly code?: string,
+    readonly retryAfter = 0,
+  ) {
     super("Account request failed (" + status + ")");
   }
 }
-const checked = <T>(result: { data?: T; response: Response }) => {
-  if (!result.response.ok || result.data == null)
-    throw new AccountError(result.response.status);
+const checked = <T>(result: {
+  data?: T;
+  error?: unknown;
+  response: Response;
+}) => {
+  if (!result.response.ok || result.data == null) {
+    const retry = result.response.headers.get("Retry-After");
+    const delay = retry
+      ? /^\d+$/.test(retry)
+        ? Number(retry) * 1000
+        : Date.parse(retry) - Date.now()
+      : 0;
+    const code = (result.error as { code?: unknown } | undefined)?.code;
+    throw new AccountError(
+      result.response.status,
+      typeof code === "string" ? code : undefined,
+      Math.max(0, delay || 0),
+    );
+  }
   return result.data;
 };
 
@@ -40,7 +60,7 @@ async function mutation(expectedId: string | null) {
     await api.GET("/api/v1/auth/csrf", { signal: AbortSignal.timeout(8000) }),
   );
   // A different tab may have replaced the cookie while this form was open.
-  if (id !== expectedId) throw new AccountError(409);
+  if (id !== expectedId) throw new AccountError(409, "actor_changed");
   return {
     params: { header: { "X-CSRF-TOKEN": token } },
     signal: AbortSignal.timeout(15000),
@@ -139,12 +159,36 @@ export async function getTraining(userId: string, signal: AbortSignal) {
   return log;
 }
 export async function saveWorkout(userId: string, body: WorkoutCommand) {
+  return (await applyWorkout(userId, body)).session;
+}
+
+export async function applyWorkout(userId: string, body: WorkoutCommand) {
   const { params, signal } = await mutation(userId);
-  return checked(
-    await api.POST("/api/v1/training/operations", {
-      params: { header: { ...params.header, "X-Expected-Actor": userId } },
-      signal,
-      body,
+  const result = await api.POST("/api/v1/training/operations", {
+    params: { header: { ...params.header, "X-Expected-Actor": userId } },
+    signal,
+    body,
+  });
+  return {
+    session: checked(result),
+    operationId: result.response.headers.get("X-Operation-Id"),
+    revision: Number(result.response.headers.get("X-Applied-Revision")),
+  };
+}
+
+export async function offlineAccess(userId: string) {
+  const access = checked(
+    await api.GET("/api/v1/offline/access", {
+      signal: AbortSignal.timeout(8000),
     }),
   );
+  if (access.userId !== userId) throw new AccountError(409, "actor_changed");
+  return access;
+}
+export async function getSession(userId: string, id: string) {
+  const result = await api.GET("/api/v1/training/{id}", {
+    params: { path: { id }, header: { "X-Expected-Actor": userId } },
+    signal: AbortSignal.timeout(8000),
+  });
+  return result.response.status === 404 ? null : checked(result);
 }

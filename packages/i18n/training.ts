@@ -85,6 +85,10 @@ const ru = {
   editing: "Правки сохраняются после каждого действия.",
   finished: "Тренировка завершена",
   saved: "Сохранено",
+  local: "На устройстве",
+  localError:
+    "Запись не сохранилась. Оставьте страницу открытой, освободите место и повторите попытку.",
+  closeFailure: "Показать актуальную запись",
   pending: "Сохраняем…",
   loading: "Загружаем дневник…",
   failed: "Не удалось загрузить дневник.",
@@ -191,6 +195,10 @@ const en: typeof ru = {
   editing: "Each change saves as you go.",
   finished: "Workout finished",
   saved: "Saved",
+  local: "On device",
+  localError:
+    "Could not save this edit. Keep the page open, free up space and try again.",
+  closeFailure: "Show current entry",
   pending: "Saving…",
   loading: "Loading log…",
   failed: "Could not load your log.",

@@ -98,6 +98,7 @@ internal sealed class IdentityReadiness(IdentityStore db) : IHealthCheck
 
         // Verify read permissions and table availability without reading any user data.
         await db.Users.Where(_ => false).Select(user => user.Id).ToArrayAsync(cancellationToken);
+        await db.Sessions.AsNoTracking().Where(_ => false).ToArrayAsync(cancellationToken);
         return HealthCheckResult.Healthy();
     }
 }

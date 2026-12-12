@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 namespace EnixFit.Identity;
 
 public sealed record CsrfToken(string Token, Guid? Id);
+public sealed record OfflineAccess(Guid UserId, DateTimeOffset SignedInAt,
+    DateTimeOffset ValidUntil, DateTimeOffset ServerTime);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed class Credentials

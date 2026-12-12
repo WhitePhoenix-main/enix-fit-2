@@ -20,3 +20,5 @@ playwright-report/
 storybook-static/
 *.log
 .DS_Store
+apps/web/public/offline-app.html
+apps/web/public/shell-assets.js

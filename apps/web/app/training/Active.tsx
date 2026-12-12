@@ -49,6 +49,7 @@ type Props = {
   session: WorkoutSession;
   history: WorkoutSession[];
   busy: boolean;
+  queued: boolean;
   blocked: boolean;
   send: (cmd: WorkoutCommand) => Promise<WorkoutSession | undefined>;
   onClose: () => void;
@@ -193,6 +194,7 @@ export function Active({
   history,
   profile,
   busy,
+  queued,
   blocked,
   send,
   onClose,
@@ -201,7 +203,15 @@ export function Active({
   const { locale, theme } = profile;
   const t = workoutText[locale];
   const lib = libraryText[locale];
-  const [dialog, open] = useState<Dialog | null>(null);
+  const [sheetState, show] = useState<{
+    revision: number;
+    dialog: Dialog;
+  } | null>(null);
+  const stale = sheetState !== null && sheetState.revision !== session.revision;
+  const dialog = stale ? null : sheetState?.dialog;
+  function open(next: Dialog | null) {
+    show(next ? { revision: session.revision, dialog: next } : null);
+  }
   const [selected, select] = useState(data.entries[0]?.id);
   const [warning, warn] = useState("");
   const paused = session.status === "paused";
@@ -373,13 +383,15 @@ export function Active({
           ) : !blocked ? (
             <>
               <Check size={15} />
-              {t.saved}
+              {queued ? t.local : t.saved}
             </>
           ) : null}
         </span>
       </div>
       {paused && <Notice kind="empty">{t.pausedInfo}</Notice>}
-      {warning && <Notice kind="error">{warning}</Notice>}
+      {(warning || stale) && (
+        <Notice kind="error">{stale ? t.conflict : warning}</Notice>
+      )}
       <div className="work-columns">
         <Panel className="exercise-stack">
           <h2>{lib.title}</h2>

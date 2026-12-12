@@ -60,6 +60,14 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
                 AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+            if (context.JsonTypeInfo.Type == typeof(WorkoutCommand) &&
+                schema.Properties?["occurredAt"] is OpenApiSchema occurredAt)
+            {
+                // This field uses a custom converter that requires an explicit UTC offset.
+                occurredAt.Type = JsonSchemaType.String | JsonSchemaType.Null;
+                occurredAt.Format = "date-time";
+                occurredAt.Description = "UTC (Z or +00:00). Omit for server time.";
+            }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSet) || context.JsonTypeInfo.Type == typeof(WorkoutSegment))
             {
                 // Nullable numbers otherwise inherit the web default permitting JSON strings.

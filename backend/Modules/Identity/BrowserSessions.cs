@@ -46,7 +46,13 @@ internal sealed class BrowserSessions(IdentityStore db, TimeProvider clock)
         var now = clock.GetUtcNow();
         await db.Sessions.Where(row => row.UserId == user.Id && row.ExpiresAt <= now)
             .ExecuteDeleteAsync(http.RequestAborted);
-        var session = new UserSession { Id = Guid.NewGuid(), UserId = user.Id, ExpiresAt = now.AddDays(14) };
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            SignedInAt = now,
+            ExpiresAt = now.AddDays(14)
+        };
         db.Sessions.Add(session);
         await db.SaveChangesAsync(http.RequestAborted);
         var identity = new ClaimsIdentity([
@@ -56,6 +62,20 @@ internal sealed class BrowserSessions(IdentityStore db, TimeProvider clock)
         ], Scheme);
         await http.SignInAsync(Scheme, new ClaimsPrincipal(identity),
             new AuthenticationProperties { IsPersistent = true });
+    }
+
+    public async Task<OfflineAccess?> OfflineAccessAsync(HttpContext http)
+    {
+        var id = Guid.Parse(http.User.FindFirstValue(SessionId)!);
+        var userId = UserId(http.User);
+        var session = await db.Sessions.AsNoTracking().SingleOrDefaultAsync(
+            row => row.Id == id && row.UserId == userId, http.RequestAborted);
+        var now = clock.GetUtcNow();
+        if (session == null || session.ExpiresAt <= now || session.SignedInAt > now) return null;
+
+        var deadline = session.SignedInAt.AddHours(24);
+        return new(session.UserId, session.SignedInAt,
+            deadline < session.ExpiresAt ? deadline : session.ExpiresAt, now);
     }
 
     public async Task CloseAsync(HttpContext http)

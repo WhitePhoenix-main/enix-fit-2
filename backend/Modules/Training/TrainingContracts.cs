@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace EnixFit.Training;
@@ -23,7 +24,28 @@ public sealed record WorkoutCommand(
     [property: JsonRequired] string TimeZone,
     [property: JsonRequired] string Unit,
     [property: JsonRequired] Guid? RepeatedFrom,
-    [property: JsonRequired] WorkoutData Data);
+    [property: JsonRequired] WorkoutData Data,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: JsonConverter(typeof(UtcOccurrenceConverter))] DateTimeOffset? OccurredAt = null);
+
+// Require an explicit UTC offset even if the API host runs in UTC. A missing
+// occurrence also stays absent when hashing a command accepted before Stage 06.
+internal sealed class UtcOccurrenceConverter : JsonConverter<DateTimeOffset?>
+{
+    public override DateTimeOffset? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.String || !reader.TryGetDateTimeOffset(out var value) ||
+            value.Offset != TimeSpan.Zero)
+            throw new JsonException();
+        var text = reader.GetString()!;
+        if (!text.EndsWith('Z') && !text.EndsWith("+00:00", StringComparison.Ordinal))
+            throw new JsonException();
+        return value;
+    }
+
+    public override void Write(Utf8JsonWriter writer, DateTimeOffset? value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value!.Value);
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 [JsonNumberHandling(JsonNumberHandling.Strict)]

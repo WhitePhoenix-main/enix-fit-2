@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useContext } from "react";
+import { LocalContext, useDeviceState } from "../offline/useDevice";
 import { useQuery } from "@tanstack/react-query";
 import { getLibrary, type Exercise, type Profile } from "@enix/api-client";
 import { libraryText } from "@enix/i18n";
@@ -19,7 +20,13 @@ export function Picker({
   const { id, locale } = profile;
   const t = libraryText[locale];
   const [query, search] = useState("");
-  const { data, error, refetch } = useQuery({
+  const cached = useDeviceState(useContext(LocalContext));
+  const {
+    data = cached?.data.library,
+    error,
+    refetch,
+  } = useQuery({
+    enabled: !cached,
     queryKey: ["library", id],
     queryFn: ({ signal }) => getLibrary(id, signal),
     gcTime: 0,

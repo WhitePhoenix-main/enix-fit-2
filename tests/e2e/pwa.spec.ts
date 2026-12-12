@@ -176,3 +176,156 @@ test("an updated worker waits while the current tab remains active", async ({
       state: "installed",
     });
 });
+
+async function preparePublicFiles(page: Page) {
+  // Exercise the SW contract in a fresh browser without a user, key or journal.
+  const ready = await page.evaluate(async () => {
+    const worker = (await navigator.serviceWorker.ready).active;
+    if (!worker) return false;
+    return new Promise<boolean>((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({ data }) => {
+        channel.port1.close();
+        resolve(data === true);
+      };
+      worker.postMessage("enix:prepare-shell", [channel.port2]);
+    });
+  });
+  expect(ready).toBe(true);
+}
+
+test("prepared public shell hydrates after closing all windows offline, without caching an account", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60_000);
+  await openControlled(page);
+  await page.goto("/");
+  await expect(page.locator("[data-account]")).toBeVisible();
+  await preparePublicFiles(page);
+  await preparePublicFiles(page);
+  const paths = await page.evaluate(async () => {
+    await Promise.all(
+      [
+        "/api/v1/profile",
+        "/api/v1/training",
+        "/api/v1/auth/csrf",
+        "/?_rsc=probe",
+      ].map((url) => fetch(url, { cache: "no-store" })),
+    );
+    const names = (await caches.keys()).filter((name) =>
+      name.startsWith("enix-fit-shell-"),
+    );
+    if (names.length !== 1) throw new Error("Expected one prepared shell");
+    const cache = await caches.open(names[0]!);
+    const html = await (await cache.match("/offline-app.html"))?.text();
+    if (
+      !html?.includes('data-account="loading"') ||
+      /<form\b|\/api\//i.test(html)
+    )
+      throw new Error("Unexpected content in the static bootstrap");
+    return (await cache.keys()).map((item) => item.url);
+  });
+  const origin = new URL(page.url()).origin;
+  for (const path of paths) {
+    expect(new URL(path).origin).toBe(origin);
+    expect(path.slice(origin.length)).toMatch(
+      /^\/(?:offline-app\.html|manifest\.webmanifest|icon\.svg|carbon\.webp|_next\/static\/(?:chunks\/[\w-]{8,}\.(?:js|css)|media\/[\w-]+\.[\w-]{8,}\.woff2))$/,
+    );
+  }
+  await context.setOffline(true);
+  await page.close();
+  for (const route of ["/", "/#workout"]) {
+    const reopened = await context.newPage();
+    const failed: string[] = [];
+    reopened.on("requestfailed", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/_next/static/"))
+        failed.push(request.resourceType());
+    });
+    await reopened.addInitScript(() => {
+      const directives: string[] = [];
+      Object.assign(window, { directives });
+      document.addEventListener("securitypolicyviolation", (event) => {
+        directives.push(event.effectiveDirective);
+      });
+    });
+    const response = await reopened.goto(route);
+    expect(response?.fromServiceWorker()).toBe(true);
+    expect(response?.headers()["content-security-policy"]).toContain(
+      "script-src 'self' 'sha256-",
+    );
+    await expect(reopened.locator("[data-account]")).toHaveAttribute(
+      "data-account",
+      /^(?!loading$).+/,
+    );
+    const resources = await reopened.evaluate(async () => {
+      for (const src of [
+        "/icons/carbon-v1-192.png",
+        "/icon.svg",
+        "/carbon.webp",
+      ]) {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+      }
+      const fonts = await Promise.all(
+        ["Manrope Variable", "Roboto Condensed Variable"].map((family) =>
+          document.fonts.load('600 18px "' + family + '"', "Дневник Log"),
+        ),
+      );
+      const denied = await Promise.allSettled(
+        [
+          "/api/v1/profile",
+          "/api/v1/training",
+          "/api/v1/auth/csrf",
+          "/?_rsc=probe",
+        ].map((url) => fetch(url, { cache: "no-store" })),
+      );
+      return {
+        fonts: fonts.every((group) => group.length > 0),
+        manifest: (await fetch("/manifest.webmanifest")).ok,
+        networkOnly: denied.every((item) => item.status === "rejected"),
+        directives: (window as Window & { directives?: string[] }).directives,
+      };
+    });
+    expect(resources).toEqual({
+      fonts: true,
+      manifest: true,
+      networkOnly: true,
+      directives: [],
+    });
+    expect(failed).toEqual([]);
+    await reopened.close();
+  }
+});
+
+test("an incomplete shell is never advertised as a working offline application", async ({
+  page,
+  context,
+}) => {
+  await openControlled(page);
+  await page.goto("/");
+  await preparePublicFiles(page);
+  // Simulate partial cache loss inside this isolated browser context.
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) =>
+      key.startsWith("enix-fit-shell-"),
+    );
+    const cache = await caches.open(name!);
+    const js = (await cache.keys()).find((key) => key.url.endsWith(".js"));
+    if (!js || !(await cache.delete(js)))
+      throw new Error("Expected a cached script");
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading")).toHaveText("Нет связи / Offline");
+  await context.setOffline(false);
+  await page.reload();
+  await preparePublicFiles(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("[data-account]")).toHaveAttribute(
+    "data-account",
+    /^(?!loading$).+/,
+  );
+});

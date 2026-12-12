@@ -29,6 +29,7 @@ internal sealed class TrainingStore(DbContextOptions<TrainingStore> options) : D
         var receipt = builder.Entity<OperationReceipt>();
         receipt.HasKey(row => new { row.OwnerId, row.OperationId });
         receipt.HasOne<SessionRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.SessionId });
+        receipt.HasIndex(row => new { row.OwnerId, row.SessionId, row.Revision }).IsUnique();
         receipt.HasIndex(row => new { row.OwnerId, row.Sequence }).IsUnique();
         receipt.Property(row => row.Action).HasMaxLength(16);
     }
@@ -48,6 +49,7 @@ internal sealed class OperationReceipt
     public long Sequence { get; set; }
     public required byte[] Fingerprint { get; set; }
     public int Revision { get; set; }
+    public DateTimeOffset OccurredAt { get; set; }
     public DateTimeOffset AppliedAt { get; set; }
     public required string Action { get; set; }
 }

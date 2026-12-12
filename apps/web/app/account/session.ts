@@ -11,6 +11,7 @@ import {
   type Settings,
 } from "@enix/api-client";
 import { accountText } from "@enix/i18n";
+import { useDevice } from "../offline/useDevice";
 
 export type Section = "home" | "workout" | "plans" | "progress" | "profile";
 type Mode =
@@ -55,8 +56,8 @@ export function useAccount() {
     networkMode: "always",
     gcTime: 0,
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
-  const profile = session.data;
   const [route, go] = useState("");
   const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
   const [preview, setPreview] = useState<Display | null>(null);
@@ -66,7 +67,23 @@ export function useAccount() {
   const [offline, setOffline] = useState(false);
   const channel = useRef<BroadcastChannel | null>(null);
   const generation = useRef(0);
-  const screen = currentScreen(route, profile, session.isError);
+  const recheck = useCallback(() => {
+    generation.current++;
+    setPreview(null);
+    setMessage("session");
+    void client.invalidateQueries({ queryKey: key });
+  }, [client]);
+  const storage = useDevice(session.data, session.error, offline, recheck);
+  const profile =
+    session.error instanceof AccountError &&
+    [401, 403].includes(session.error.status)
+      ? null
+      : (session.data ?? storage.local?.data.profile ?? session.data);
+  const screen = storage.prompt
+    ? "unlock"
+    : storage.waiting
+      ? "loading"
+      : currentScreen(route, profile, session.isError);
   const editing = screen === "profile" || screen === "setup";
   const prefs = (editing && preview) || profile || guest;
   const t = accountText[prefs.locale];
@@ -80,6 +97,7 @@ export function useAccount() {
       window.scrollTo(0, 0);
     }
     function refresh() {
+      storage.clear();
       generation.current++;
       setPreview(null);
       setMessage(null);
@@ -91,6 +109,9 @@ export function useAccount() {
     }
     function connection() {
       setOffline(!navigator.onLine);
+      // An offline cold start may never have emitted an "offline" event.
+      if (navigator.onLine && client.getQueryState(key)?.status === "error")
+        void client.invalidateQueries({ queryKey: key });
     }
     change();
     connection();
@@ -110,13 +131,13 @@ export function useAccount() {
       window.removeEventListener("offline", connection);
       window.removeEventListener("online", connection);
     };
-  }, [client]);
+  }, [client, storage.clear]);
   useEffect(() => {
     document.documentElement.lang = prefs.locale;
   }, [prefs.locale]);
   useEffect(() => {
     if (screen === "loading" || screen === "error") return;
-    if (location.hash !== "#" + screen)
+    if (screen !== "unlock" && location.hash !== "#" + screen)
       history.replaceState(null, "", "#" + screen);
     const title = document.querySelector<HTMLElement>("[data-account] h1");
     title?.focus({ preventScroll: true });
@@ -133,6 +154,7 @@ export function useAccount() {
     setSaved(false);
     try {
       await client.cancelQueries({ queryKey: key });
+      if (intent === "logout" && storage.available) await storage.secure();
       const result = await task();
       await client.cancelQueries({ queryKey: key });
       if (generation.current !== revision) {
@@ -173,22 +195,16 @@ export function useAccount() {
       setBusy(false);
     }
   }
-  const recheck = useCallback(() => {
-    generation.current++;
-    setPreview(null);
-    setMessage("session");
-    // Keep an error view mounted while the current account is checked. An
-    // unrelated 403 must not re-open the resource in a continuous loop.
-    void client.invalidateQueries({ queryKey: key });
-  }, [client]);
   return {
     profile,
+    storage,
     screen,
     t,
     guest,
     prefs,
     busy,
     offline,
+    localOnly: !session.data && !!storage.device,
     saved,
     message: message ? t[message] : null,
     setGuest,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useContext } from "react";
+import { LocalContext, useDeviceState } from "../offline/useDevice";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -43,7 +44,14 @@ export function LibraryScreen({ profile, offline, recheck }: Props) {
   const t = libraryText[locale];
   const client = useQueryClient();
   const key = ["library", userId] as const;
-  const { data, error, refetch } = useQuery({
+  const device = useContext(LocalContext);
+  const cached = useDeviceState(device);
+  const {
+    data: live,
+    error,
+    refetch,
+  } = useQuery({
+    enabled: !offline || !cached,
     queryKey: key,
     queryFn: ({ signal }) => getLibrary(userId, signal),
     retry: false,
@@ -52,6 +60,10 @@ export function LibraryScreen({ profile, offline, recheck }: Props) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const data = live ?? cached?.data.library;
+  useEffect(() => {
+    if (live) device?.setLibrary(live);
+  }, [device, live]);
   const [filters, setFilters] = useState<Filters>(empty);
   const [modal, open] = useState<Modal | null>(null);
   const [busy, setBusy] = useState(false);

@@ -141,7 +141,10 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
     await edit(index);
     await field("structure").selectOption(structure);
     for (const [i, segment] of segments.entries()) {
-      if (i >= 2) await button("Добавить часть").click();
+      if (i >= 2) {
+        await button("Добавить часть").click();
+        await expect(field(`segments.${i}.weight`)).toBeFocused();
+      }
       for (const [key, value] of Object.entries(segment)) {
         await field(`segments.${i}.${key}`).fill(String(value));
       }

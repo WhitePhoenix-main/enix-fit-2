@@ -17,6 +17,8 @@ import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
 import { timeZones } from "./calendar";
 import { LibraryScreen } from "../library/LibraryScreen";
+import { LocalContext } from "../offline/useDevice";
+import { DeviceSettings, SyncStatus, Unlock } from "../offline/Controls";
 
 function GuestControls({ state }: { state: AccountState }) {
   const { t, guest, setGuest } = state;
@@ -155,8 +157,8 @@ function Auth({ state }: { state: AccountState }) {
 }
 
 export function Preferences({ state }: { state: AccountState }) {
-  const { profile, prefs, t, preview, saved, busy, offline, message, logout } =
-    state;
+  const { profile, prefs, t, preview, saved, busy, message, logout } = state;
+  const offline = state.offline || state.localOnly;
   const setup = !profile!.onboarded;
   const [name, setName] = useState(profile!.displayName);
   const [unit, setUnit] = useState(profile!.unit);
@@ -289,6 +291,7 @@ export function Preferences({ state }: { state: AccountState }) {
           </div>
         </form>
       </Panel>
+      {!setup && <DeviceSettings state={state} />}
     </div>
   );
 }
@@ -304,13 +307,15 @@ export function Account() {
       data-concept="carbon"
       className="account"
     >
-      {offline && (
+      {offline && !state.storage.device && screen !== "unlock" && (
         <Notice kind="offline">
           <WifiOff size={17} />
           {t.offline}
         </Notice>
       )}
-      {screen === "error" || screen === "loading" ? (
+      {screen === "unlock" ? (
+        <Unlock state={state} />
+      ) : screen === "error" || screen === "loading" ? (
         <main className="pending">
           <div className="wordmark">
             <Wordmark />
@@ -335,23 +340,26 @@ export function Account() {
           <Preferences key={profile.id} state={state} />
         </main>
       ) : (
-        <div className="account-frame">
-          <Navigation state={state} />
-          <main className="account-main">
-            {screen === "profile" ? (
-              <Preferences state={state} key={profile.id} />
-            ) : screen === "library" ? (
-              <LibraryScreen
-                key={profile.id}
-                profile={profile}
-                offline={offline}
-                recheck={state.recheck}
-              />
-            ) : (
-              <Dashboard key={profile.id} state={state} />
-            )}
-          </main>
-        </div>
+        <LocalContext.Provider value={state.storage.device}>
+          <div className="account-frame">
+            <Navigation state={state} />
+            <main className="account-main">
+              <SyncStatus state={state} />
+              {screen === "profile" ? (
+                <Preferences state={state} key={profile.id} />
+              ) : screen === "library" ? (
+                <LibraryScreen
+                  key={profile.id}
+                  profile={profile}
+                  offline={offline || state.localOnly}
+                  recheck={state.recheck}
+                />
+              ) : (
+                <Dashboard key={profile.id} state={state} />
+              )}
+            </main>
+          </div>
+        </LocalContext.Provider>
       )}
     </div>
   );

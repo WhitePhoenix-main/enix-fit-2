@@ -24,7 +24,7 @@ export function Training({ profile, offline, date, journal }: Props) {
   const [editing, edit] = useState<string | null>(null);
   const [summary, summarize] = useState<WorkoutSession | null>(null);
   const current = data?.active ?? data?.history.find((s) => s.id === editing);
-  const blocked = busy || offline || !!failure;
+  const blocked = busy || offline || !!failure || journal.blocked;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [current?.id]);
@@ -58,7 +58,7 @@ export function Training({ profile, offline, date, journal }: Props) {
       {failure && (
         <Notice kind="error">
           {t[failure.kind]}
-          {failure.kind === "saveError" && (
+          {(failure.kind === "saveError" || failure.kind === "localError") && (
             <Button
               disabled={busy || offline}
               onClick={() => void journal.retry()}
@@ -66,13 +66,15 @@ export function Training({ profile, offline, date, journal }: Props) {
               {t.retry}
             </Button>
           )}
-          <Button
-            disabled={busy || offline}
-            variant="outline"
-            onClick={() => void journal.reload()}
-          >
-            {t.refresh}
-          </Button>
+          {failure.kind !== "localError" && (
+            <Button
+              disabled={busy || offline}
+              variant="outline"
+              onClick={() => void journal.reload()}
+            >
+              {journal.protected ? t.closeFailure : t.refresh}
+            </Button>
+          )}
         </Notice>
       )}
       {!data ? (
@@ -90,6 +92,7 @@ export function Training({ profile, offline, date, journal }: Props) {
           session={current}
           profile={profile}
           busy={busy}
+          queued={journal.queued}
           blocked={blocked}
           history={data.history}
           onClose={() => edit(null)}

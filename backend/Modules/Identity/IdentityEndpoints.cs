@@ -29,6 +29,9 @@ public static class IdentityEndpoints
             .Produces(204).ProducesProblem(401).ProducesProblem(403);
         account.MapGet("/profile", GetProfileAsync).WithName("GetProfile")
             .Produces<Profile>().ProducesProblem(401);
+        account.MapGet("/offline/access", async (BrowserSessions sessions, HttpContext http) =>
+            await sessions.OfflineAccessAsync(http) is { } access ? Results.Ok(access) : Results.Unauthorized())
+            .WithName("GetOfflineAccess").Produces<OfflineAccess>().ProducesProblem(401);
         account.MapPut("/profile", UpdateProfileAsync).WithName("UpdateProfile")
             .Produces<Profile>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(409);
     }

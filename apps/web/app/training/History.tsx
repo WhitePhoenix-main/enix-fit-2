@@ -106,9 +106,14 @@ function dates(locale: Locale) {
   };
 }
 
-function SessionDetails({ row, locale }: { row: HistoryRow; locale: Locale }) {
+export function SessionDetails({
+  session,
+  locale,
+}: {
+  session: WorkoutSession;
+  locale: Locale;
+}) {
   const t = copy[locale];
-  const session = row.session;
   const { entries, notes } = session.data;
   const loads: Record<string, string> = libraryText[locale].loads;
   const snapshots = new Map(session.snapshots.map((s) => [s.entryId, s]));
@@ -379,7 +384,7 @@ export function History({
               </Button>
             </div>
             {active && <p className="history-meta">{t.active}</p>}
-            <SessionDetails row={current} locale={locale} />
+            <SessionDetails session={current.session} locale={locale} />
           </div>
         </Sheet>
       )}

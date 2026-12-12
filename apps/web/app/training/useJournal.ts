@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { applySession, Changed } from "../offline/queue";
+import { LocalContext, useDeviceState } from "../offline/useDevice";
+import { canOpenOffline } from "../offline/vault";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AccountError,
@@ -7,37 +10,20 @@ import {
   type Profile,
   type TrainingLog,
   type WorkoutCommand,
-  type WorkoutSession,
 } from "@enix/api-client";
 type Failure = {
-  kind: "saveError" | "invalid" | "conflict";
+  kind: "saveError" | "invalid" | "conflict" | "localError";
   request: WorkoutCommand;
 };
 
-function applySession(log: TrainingLog, session: WorkoutSession): TrainingLog {
-  const completed = session.status === "completed";
-  const closed = completed || session.status === "discarded";
-  const history = completed
-    ? [session, ...log.history.filter((w) => w.id !== session.id)]
-        .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
-        .slice(0, 50)
-    : log.history;
-  return {
-    ...log,
-    active: closed
-      ? log.active?.id === session.id
-        ? null
-        : log.active
-      : session,
-    history,
-  };
-}
 export function useJournal(
   profile: Profile,
   enabled: boolean,
   recheck: () => void,
 ) {
   const userId = profile.id;
+  const device = useContext(LocalContext);
+  const local = useDeviceState(device);
   const client = useQueryClient();
   const key = ["training", userId] as const;
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -46,7 +32,7 @@ export function useJournal(
   const { data, error, refetch } = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getTraining(userId, signal),
-    enabled,
+    enabled: enabled && !device,
     retry: false,
     networkMode: "always",
     gcTime: 0,
@@ -71,6 +57,15 @@ export function useJournal(
     lock.current = true;
     setBusy(true);
     try {
+      if (device) {
+        request = {
+          ...request,
+          occurredAt: request.occurredAt ?? new Date().toISOString(),
+        };
+        const saved = await device.record(request);
+        setFailure(null);
+        return saved;
+      }
       await client.cancelQueries({ queryKey: key });
       const saved = await saveWorkout(userId, request);
       await client.cancelQueries({ queryKey: key });
@@ -80,6 +75,13 @@ export function useJournal(
       setFailure(null);
       return saved;
     } catch (e) {
+      if (device) {
+        setFailure({
+          request,
+          kind: e instanceof Changed ? "conflict" : "localError",
+        });
+        return;
+      }
       const code = e instanceof AccountError ? e.status : 0;
       if ([401, 403, 409].includes(code)) recheck();
       setFailure({
@@ -97,13 +99,21 @@ export function useJournal(
     }
   }
   return {
-    data,
+    data: local?.data.log ?? data,
+    protected: !!device,
+    blocked: !!local?.issue || (!!device && !canOpenOffline(device.grant)),
+    queued: !!local?.data.queue.length,
     error,
     busy,
     failure,
     send,
     reload: async () => {
       if (lock.current) return;
+      if (device) {
+        setFailure(null);
+        device.sync();
+        return;
+      }
       const response = await refetch();
       if (!response.error) setFailure(null);
     },

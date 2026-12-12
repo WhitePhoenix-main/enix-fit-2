@@ -43,6 +43,9 @@ namespace EnixFit.Training.Migrations
                         .IsRequired()
                         .HasColumnType("bytea");
 
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Revision")
                         .HasColumnType("integer");
 
@@ -57,7 +60,8 @@ namespace EnixFit.Training.Migrations
                     b.HasIndex("OwnerId", "Sequence")
                         .IsUnique();
 
-                    b.HasIndex("OwnerId", "SessionId");
+                    b.HasIndex("OwnerId", "SessionId", "Revision")
+                        .IsUnique();
 
                     b.ToTable("Operations", "training");
                 });

@@ -85,7 +85,7 @@ export function Dashboard({ state }: { state: AccountState }) {
     return (
       <Training
         profile={profile}
-        offline={state.offline}
+        offline={state.offline && !journal.protected}
         date={date}
         journal={journal}
       />

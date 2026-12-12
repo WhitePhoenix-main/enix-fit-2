@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { Button, Field, Segment, Sheet } from "@enix/ui";
 import { libraryText } from "@enix/i18n";
@@ -226,13 +226,20 @@ export function SetEditor({
       ),
     });
   }
+  // Focus the newly mounted field during this commit. A later animation
+  // frame could steal focus from an athlete who has already moved on.
+  const pendingFocus = useRef<string | null>(null);
   function focus(selector: string) {
-    requestAnimationFrame(() => {
-      const target = editor.current?.querySelector<HTMLElement>(selector);
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "center" });
-    });
+    pendingFocus.current = selector;
   }
+  useLayoutEffect(() => {
+    const selector = pendingFocus.current;
+    if (!selector) return;
+    pendingFocus.current = null;
+    const target = editor.current?.querySelector<HTMLElement>(selector);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  });
   function save(done: boolean) {
     if (busy || confirm) return;
     const result = readSet(form, load, done);
