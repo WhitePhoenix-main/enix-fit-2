@@ -111,9 +111,11 @@ async function lift(page: Page, reps: string) {
 }
 test.beforeEach(({ baseURL }) => {
   test.skip(process.env.ENIX_LIVE !== "1", "Requires local migrated API");
-  expect(["http://127.0.0.1:3000", "http://localhost:3000"]).toContain(
-    new URL(baseURL!).origin,
-  );
+  expect([
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+    "https://127.0.0.1:35443",
+  ]).toContain(new URL(baseURL!).origin);
 });
 test("S01–S02 · encrypted restart, paused timer, unavailable service and lost receipt", async ({
   page,
@@ -138,6 +140,25 @@ test("S01–S02 · encrypted restart, paused timer, unavailable service and lost
   await expect(sync(first)).toHaveAttribute("data-pending", "4");
   const remaining = await first.locator("[data-rest]").textContent();
   await first.close();
+  // Install before the API client captures fetch when the offline shell hydrates.
+  if (new URL(first.url()).port === "35443")
+    await context.addInitScript(() => {
+      const original = window.fetch.bind(window);
+      let withheld = false;
+      window.fetch = async (input, init) => {
+        const result = await original(input, init);
+        if (
+          !withheld &&
+          result.status === 200 &&
+          new URL(result.url).pathname === "/api/v1/training/operations"
+        ) {
+          withheld = true;
+          await result.arrayBuffer();
+          throw new TypeError("Simulated lost receipt");
+        }
+        return result;
+      };
+    });
   const second = await reopen(context, person);
   await expect(second.locator("[data-session]")).toHaveAttribute(
     "data-session",
@@ -158,15 +179,26 @@ test("S01–S02 · encrypted restart, paused timer, unavailable service and lost
   await expect(sync(second)).toHaveAttribute("data-pending", "6");
   const events: string[] = [];
   let service = false;
-  await second.route(operation, async (route) => {
-    if (!service) return route.fulfill({ status: 503 });
-    events.push(route.request().postDataJSON().operationId);
-    if (events.length === 1) {
-      expect((await route.fetch()).status()).toBe(200);
-      return route.abort("failed");
-    }
-    return route.continue();
-  });
+  if (new URL(second.url()).port === "35443") {
+    // The local HTTPS test server emits an actual 503. On the first successful
+    // retry read the server's reply but simulate losing it before the app sees it.
+    second.on("request", (r) => {
+      if (
+        service &&
+        new URL(r.url()).pathname === "/api/v1/training/operations"
+      )
+        events.push(r.postDataJSON().operationId);
+    });
+  } else
+    await second.route(operation, async (route) => {
+      if (!service) return route.fulfill({ status: 503 });
+      events.push(route.request().postDataJSON().operationId);
+      if (events.length === 1) {
+        expect((await route.fetch()).status()).toBe(200);
+        return route.abort("failed");
+      }
+      return route.continue();
+    });
   const unavailable = second.waitForResponse(operation, { timeout: 10000 });
   await context.setOffline(false);
   expect((await unavailable).status()).toBe(503);
@@ -324,6 +356,20 @@ test("S04 · defer worker, retry failed local commit and recover only server dat
     "data-session",
     "active",
   );
+  await section(page, "profile");
+  await expect(page.locator('[data-account="profile"]')).toBeVisible();
+  await section(page, "workout");
+  await expect(page.locator('[data-session="active"]')).toBeVisible();
+  if (process.env.ENIX_SHOTS === "1") {
+    await page.screenshot({
+      path: "test-results/offline/retry-after-navigation-dark-ru-390.png",
+      animations: "disabled",
+      scale: "css",
+    });
+  }
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Запись не сохранилась",
+  );
   await page.getByRole("main").getByRole("alert").getByRole("button").click();
   await expect(page.locator("[data-session]")).toHaveAttribute(
     "data-session",
@@ -479,4 +525,79 @@ test("S02 · two offline tabs reject a stale form and elect a single uploader", 
   const current = (await read(page)).active!;
   expect(current.revision).toBe(4);
   expect(current.data.entries[0]!.sets[0]!.reps).toBe(9);
+});
+
+test("S03 · compare the actual draft loads before choosing a whole session", async ({
+  page,
+  context,
+  browser,
+  baseURL,
+}) => {
+  const person = user();
+  await prepare(page, person);
+  await page.locator("[data-start]").click();
+  await expect(page.locator("[data-add-exercise]")).toBeVisible();
+  await synced(page);
+  await append(page);
+  await synced(page);
+  const another = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  const draft = async (target: Page, weight: string) => {
+    await target.locator(".working-set .edit-line").click();
+    const form = target.getByRole("dialog");
+    await form.locator("[name=weight]").fill(weight);
+    await form.locator("[name=reps]").fill("8");
+    await form.getByRole("button", { name: "Черновик", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    await expect(target.locator(".working-set")).toHaveAttribute(
+      "data-done",
+      "false",
+    );
+  };
+  try {
+    const other = await another.newPage();
+    await auth(other, person);
+    await section(other, "workout");
+    await expect(other.locator(".working-set")).toHaveCount(1);
+    await context.setOffline(true);
+    await draft(page, "40");
+    await expect(sync(page)).toHaveAttribute("data-pending", "1");
+    const save = other.waitForResponse(operation);
+    await draft(other, "60");
+    expect((await save).status()).toBe(200);
+    await context.setOffline(false);
+    await expect(sync(page)).toHaveAttribute("data-sync", "conflict");
+    await sync(page).getByRole("button").click();
+    const versions = page.locator(".conflict-version");
+    await expect(versions).toHaveCount(2);
+    if (process.env.ENIX_SHOTS === "1") {
+      await page.screenshot({
+        path: "test-results/offline/draft-conflict-dark-ru-390.png",
+        animations: "disabled",
+        scale: "css",
+      });
+    }
+    for (const [side, weight] of [
+      ["local", "40"],
+      ["server", "60"],
+    ] as const) {
+      const entry = page.locator(
+        '[data-conflict-version="' + side + '"] [data-conflict-draft]',
+      );
+      await expect(entry).toHaveAttribute("data-done", "false");
+      await expect(entry).toContainText(weight);
+      await expect(entry).toContainText("Черновик");
+    }
+    await page.locator("[data-keep-local]").click();
+    await page.locator("[data-confirm-version]").click();
+    await synced(page);
+    const retained = (await read(page)).active?.data.entries[0]?.sets[0];
+    expect(retained).toMatchObject({ weight: 40, reps: 8, done: false });
+  } finally {
+    await another.close();
+  }
 });

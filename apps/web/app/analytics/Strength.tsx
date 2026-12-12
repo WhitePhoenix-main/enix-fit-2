@@ -231,15 +231,27 @@ function Dynamics({ ctx, series }: Selection) {
 function Observation({ ctx, series }: Selection) {
   const { lang, onSource } = ctx,
     t = analyticsText[lang];
+  if (!ctx.report.previous || series.observation === "disabled") return null;
   const recent = recentFacts(series.points);
-  if (series.observation === "disabled") return null;
+  const joint =
+    recent.length === 3 &&
+    series.observation !== "changed" &&
+    series.observation !== "insufficient"
+      ? series.recoveryObservation
+      : null;
   return (
     <Panel className="stats-stack" data-analytics-trend={series.observation}>
       <h2>
         {t.recent}
         <Activity size={21} />
       </h2>
-      <p>{t.observation[series.observation]}</p>
+      {joint !== "bothDeclined" && <p>{t.observation[series.observation]}</p>}
+      {joint && (
+        <div className="stats-intro" data-analytics-recovery={joint}>
+          <p>{t.recoveryObservation[joint]}</p>
+          <p className="stats-sub">E04-1 · {t.recoverySource}</p>
+        </div>
+      )}
       {recent.length > 0 && (
         <div className="stats-recent">
           {recent.map(({ first, count, reps, weights }) => (

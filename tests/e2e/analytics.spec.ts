@@ -113,6 +113,80 @@ async function revise(p: Page) {
   await p.locator(".history-row").first().click();
   await button(p, "Исправить");
 }
+test("E04 · compare three sessions, open the source, revise the rating and return to Free", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.ENIX_LIVE !== "1", "Requires migrated local API");
+  expect(["http://127.0.0.1:3000", "http://localhost:3000"]).toContain(
+    new URL(baseURL!).origin,
+  );
+  await page.goto("/#register");
+  await field(page, "email").fill(randomUUID() + "@example.invalid");
+  await field(page, "password").fill(randomUUID());
+  await submit(page);
+  await field(page, "displayName").fill("Лина");
+  await field(page, "timeZone").selectOption("Asia/Irkutsk");
+  await submit(page);
+  await testTier(page, "pro");
+  await go(page, "workout");
+  for (const [i, reps] of [9, 8, 7].entries()) {
+    await click(page, "start");
+    await click(page, "add-exercise");
+    await page
+      .getByRole("dialog")
+      .locator(".exercise-row")
+      .filter({ hasText: "Жим штанги лёжа" })
+      .click();
+    await lift(page, 0, reps, 50);
+    await click(page, "finish");
+    await page.locator("[data-recovery]").selectOption(String(4 - i));
+    await click(page, "confirm");
+    await button(page, "К истории");
+    await expect(page.locator(".history-row")).toHaveCount(i + 1);
+  }
+  const check = async (finding: string) => {
+    const data = await report(page, 1200);
+    expect(data.series[0]!.observation).toBe("decline");
+    expect(data.series[0]!.recoveryObservation).toBe(finding);
+    await click(page, 'analytics-tab="strength"');
+    await expect(page.locator("[data-analytics-recovery]")).toHaveAttribute(
+      "data-analytics-recovery",
+      finding,
+    );
+    return data.series[0]!.points.at(-1)!;
+  };
+  const last = await check("bothDeclined");
+  await page
+    .locator('.stats-recent [data-analytics-source="' + last.sessionId + '"]')
+    .click();
+  await expect(page.locator("[data-history-recovery]")).toContainText("2/5");
+  await page.keyboard.press("Escape");
+  for (const [value, code] of [
+    ["3", "notBothDeclined"],
+    ["", "incomplete"],
+  ] as const) {
+    await revise(page);
+    await button(page, "Параметры тренировки");
+    await page.locator("[data-recovery]").selectOption(value);
+    await page.getByRole("dialog").locator('[type="submit"]').click();
+    await button(page, "К истории");
+    const updated = await check(code);
+    expect(updated.sessionId).toBe(last.sessionId);
+    expect(updated.revision).toBeGreaterThan(last.revision);
+  }
+  await testTier(page, "free");
+  await expect(page.locator("[data-tier-comparison]")).toBeVisible();
+  await click(page, 'analytics-tab="strength"');
+  await expect(page.locator("[data-analytics-series]")).toBeVisible();
+  await expect(page.locator("[data-analytics-trend]")).toHaveCount(0);
+  await go(page, "profile");
+  await click(page, "signout");
+  await expect(page.locator("[data-account]")).toHaveAttribute(
+    "data-account",
+    "login",
+  );
+});
 test("MVP · A offline, restart, lost reply, revision, B–D, A again, source and deletion", async ({
   page,
   context,

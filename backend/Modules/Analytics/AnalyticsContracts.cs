@@ -34,7 +34,11 @@ public sealed record EffortBin(string Scale, decimal Value, int Count, Guid[] Se
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record StrengthSeries(Guid ExerciseId, int Version, string Ru, string En, string Load, string Unit,
     string Side, string[] Equipment, StrengthPoint[] Points, StrengthPoint[] Previous, BestSet[] Records,
-    string Observation);
+    string Observation)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RecoveryObservation { get; init; }
+}
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record StrengthPoint(Guid SessionId, int Revision, DateOnly Date, decimal? Weight, int Reps,

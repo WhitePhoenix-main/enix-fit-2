@@ -1,0 +1,109 @@
+{
+  "profile": "journal-1",
+  "result": "blocked",
+  "error": "timeout-or-cancellation",
+  "phase": "prepare",
+  "started": "2026-12-12T20:57:01.4813659+00:00",
+  "apiSha256": "002514EA87DF7401E40CE9FB879F7224373109BEC95212C442F39CFAA1FBF8E1",
+  "os": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "runtime": ".NET 10.0.8",
+  "processorsAvailableToRuntime": 2,
+  "availableMemoryBytes": 33685749760,
+  "postgres": null,
+  "fixture": {
+    "version": "ENIX-FIT-1",
+    "utcDate": "2026-12-12",
+    "owners": 4,
+    "seededSessionsPerOwner": 120,
+    "setsPerSession": 2,
+    "csvBytes": 0
+  },
+  "verifiedReplayIsolationAndFinalState": false,
+  "maxConcurrentOperations": 0,
+  "requestsValidated": 0,
+  "p99Ms": null,
+  "throughputPerSecond": 0,
+  "p99BudgetMs": 2000,
+  "minimumThroughputPerSecond": 4,
+  "setupSeconds": 0,
+  "warmupSeconds": 0,
+  "measuredSeconds": 0,
+  "totalSeconds": 180.9419414,
+  "apiCpuSeconds": 0,
+  "apiPeakWorkingSetBytes": 0,
+  "rows": [
+    {
+      "action": "profile",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 750,
+      "passed": false
+    },
+    {
+      "action": "library",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 750,
+      "passed": false
+    },
+    {
+      "action": "programs",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 750,
+      "passed": false
+    },
+    {
+      "action": "training",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 750,
+      "passed": false
+    },
+    {
+      "action": "start",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 1000,
+      "passed": false
+    },
+    {
+      "action": "save",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 1000,
+      "passed": false
+    },
+    {
+      "action": "finish",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 1000,
+      "passed": false
+    },
+    {
+      "action": "analytics",
+      "count": 0,
+      "p50Ms": null,
+      "p95Ms": null,
+      "maxMs": null,
+      "p95BudgetMs": 1500,
+      "passed": false
+    }
+  ]
+}

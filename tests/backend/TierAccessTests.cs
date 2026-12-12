@@ -360,7 +360,7 @@ public sealed partial class PostgresTests
             var start = new DateTimeOffset(2025, 1, 1, 10, 0, 0, TimeSpan.Zero);
             var record = await LogWorkoutAsync(owner, bench.Id, 80, start.AddDays(-1), ct);
             for (var day = 0; day < 3; day++)
-                await LogWorkoutAsync(owner, bench.Id, 60, start.AddDays(day), ct);
+                await LogComparableAsync(owner, bench.Id, start.AddDays(day), 9 - day, 4 - day, ct);
             foreach (var bad in new[]
             {
                 single + "&compareFrom=2025-01-01", single + "&compareTo=2025-01-02", single + "&other=1",
@@ -378,19 +378,24 @@ public sealed partial class PostgresTests
             var strength = Assert.Single(basic.Series);
             Assert.Empty(strength.Previous);
             Assert.Equal("disabled", strength.Observation);
+            Assert.Null(strength.RecoveryObservation);
             Assert.Equal(record.Id, Assert.Single(strength.Records, row => row.Metric == "weight").Source.SessionId);
             using var raw = JsonDocument.Parse(await owner.Client.GetStringAsync(single, ct));
             Assert.Equal(JsonValueKind.Null, raw.RootElement.GetProperty("previous").ValueKind);
+            Assert.False(raw.RootElement.GetProperty("series")[0].TryGetProperty("recoveryObservation", out _));
             await SimulateTierAsync(app, owner.Id, "pro");
             var paid = await ReportAsync(owner, ct, both);
             Assert.Equal(1, paid.Previous!.Sessions);
             var series = Assert.Single(paid.Series);
             Assert.Equal(record.Id, Assert.Single(series.Previous).SessionId);
-            Assert.NotEqual("disabled", series.Observation);
+            Assert.Equal("decline", series.Observation);
+            Assert.Equal("bothDeclined", series.RecoveryObservation);
             Assert.Equal(strength.Points, series.Points);
             Assert.Equal(strength.Records, series.Records);
             await SimulateTierAsync(app, owner.Id, "free");
             await FeatureDeniedAsync(owner.Client.GetAsync(both, ct), ct);
-            Assert.Null((await ReportAsync(owner, ct, single)).Previous);
+            var downgraded = await ReportAsync(owner, ct, single);
+            Assert.Null(downgraded.Previous);
+            Assert.Null(Assert.Single(downgraded.Series).RecoveryObservation);
         });
 }

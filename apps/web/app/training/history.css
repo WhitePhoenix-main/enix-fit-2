@@ -256,6 +256,9 @@
 .history-set[data-done="false"] {
   color: var(--muted);
 }
+.history-set[data-conflict-draft] b {
+  color: var(--ink);
+}
 @media (min-width: 740px) {
   .history-grid {
     grid-template-columns: clamp(306px, 30vw, 380px) minmax(0, 1fr);

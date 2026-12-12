@@ -135,6 +135,7 @@ export function exampleReport(
       points: primary ? points : [],
       previous: primary ? [] : points,
       observation: primary ? "decline" : "insufficient",
+      ...(primary ? { recoveryObservation: "bothDeclined" as const } : {}),
       records: (["weight", "reps", "estimate"] as const).map((metric) => ({
         metric,
         source: points[0]!,

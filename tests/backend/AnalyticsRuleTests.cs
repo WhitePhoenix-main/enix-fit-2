@@ -294,11 +294,62 @@ public sealed class AnalyticsRuleTests
             first with { Data = first.Data with { Recovery = 2 } }, Session(2, Set(1, b), Set(2)),
             last with { Data = last.Data with { Recovery = 5 } });
         Assert.Equal(expected, Assert.Single(report.Series).Observation);
+        Assert.Equal("incomplete", report.Series[0].RecoveryObservation);
         Assert.Equal(3.5m, report.Current.Recovery);
         Assert.Equal(2, report.Current.RecoveryCount);
         Assert.Null(report.Previous!.Recovery);
         Assert.Equal(5, report.Series[0].Points[^1].Recovery);
         Assert.Equal("insufficient", Assert.Single(Report(Session(-1), first, last).Series).Observation);
+    }
+
+    private static WorkoutSession Rated(int day, int reps, int? recovery)
+    {
+        var session = Session(day, Set(1, reps), Set(2, 6));
+        return session with { Data = session.Data with { Recovery = recovery } };
+    }
+
+    [Theory]
+    [InlineData(9, 8, 7, 5, 3, 1, "decline", "bothDeclined")]
+    [InlineData(9, 8, 7, 4, 4, 2, "decline", "notBothDeclined")]
+    [InlineData(9, 8, 7, 5, 2, 3, "decline", "notBothDeclined")]
+    [InlineData(9, 8, 7, 4, 3, 3, "decline", "notBothDeclined")]
+    [InlineData(9, 9, 7, 4, 3, 2, "varied", "notBothDeclined")]
+    [InlineData(9, 8, 8, 4, 3, 2, "varied", "notBothDeclined")]
+    [InlineData(8, 8, 8, 4, 3, 2, "steady", "notBothDeclined")]
+    [InlineData(9, 8, 7, null, 3, 2, "decline", "incomplete")]
+    [InlineData(9, 8, 7, 4, null, 2, "decline", "incomplete")]
+    [InlineData(9, 8, 7, 4, 3, null, "decline", "incomplete")]
+    public void E04_OnlyTwoStrictConsecutiveDropsOfBothMeasuresAreAJointDecline(
+        int a, int b, int c, int? ra, int? rb, int? rc, string reps, string recovery)
+    {
+        var sessions = new[] { Rated(0, 10, 5), Rated(1, a, ra), Rated(2, b, rb), Rated(3, c, rc), Rated(4, 6, 1) };
+        var report = Window(Day, Day.AddDays(3), Day, Day.AddDays(4), sessions);
+        var row = Assert.Single(report.Series);
+        Assert.Equal(reps, row.Observation);
+        Assert.Equal(recovery, row.RecoveryObservation);
+        Assert.Equal(8, row.Points.Length);
+        Assert.Equal(10, row.Previous.Length);
+        Assert.Equal(1 + new[] { ra, rb, rc }.Count(r => r.HasValue), report.Current.RecoveryCount);
+    }
+
+    [Fact]
+    public void E04_EquipmentChangesStartAnotherSeriesAndAnIneligibleLastSessionIsNotReplaced()
+    {
+        var first = Rated(0, 10, 5);
+        var second = Rated(1, 9, 4);
+        var third = Rated(2, 8, 3);
+        var changed = third with { Snapshots = [third.Snapshots[0] with { Equipment = ["dumbbell"] }] };
+        var separate = Report(first, second, changed);
+        Assert.Equal(2, separate.Series.Length);
+        Assert.All(separate.Series, row => Assert.Null(row.RecoveryObservation));
+
+        var fourth = Session(3, Set(1) with { Role = "top" });
+        var interrupted = Assert.Single(Report(first, second, third, fourth).Series);
+        Assert.Equal(6, interrupted.Points.Length);
+        Assert.Equal("changed", interrupted.Observation);
+        Assert.Null(interrupted.RecoveryObservation);
+        var unmarked = Session(3, Set(1) with { Done = false });
+        Assert.Equal("bothDeclined", Assert.Single(Report(first, second, third, unmarked).Series).RecoveryObservation);
     }
 
     [Fact]
@@ -316,7 +367,11 @@ public sealed class AnalyticsRuleTests
             Session(2, Set(1) with { Role = "top" })
         ];
         foreach (var changed in changes)
-            Assert.Equal("changed", Assert.Single(Report(first, second, changed).Series).Observation);
+        {
+            var row = Assert.Single(Report(first, second, changed).Series);
+            Assert.Equal("changed", row.Observation);
+            Assert.Null(row.RecoveryObservation);
+        }
     }
 
     [Fact]

@@ -329,3 +329,50 @@ test("an incomplete shell is never advertised as a working offline application",
     /^(?!loading$).+/,
   );
 });
+
+test("Online application and site use the same local resource boundaries", async ({
+  page,
+}) => {
+  const violations: string[] = [];
+  await page.exposeFunction("recordBlockedResource", (directive: string) =>
+    violations.push(directive),
+  );
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) =>
+      (
+        window as typeof window & {
+          recordBlockedResource: (value: string) => void;
+        }
+      ).recordBlockedResource(event.effectiveDirective),
+    );
+  });
+  await page.route("**/api/v1/profile", (route) =>
+    route.fulfill({ status: 401 }),
+  );
+  for (const path of ["/", "/demo?freeze=1", "/ru", "/en/pricing"]) {
+    const response = await page.goto(path, { waitUntil: "networkidle" });
+    const headers = response!.headers();
+    expect(headers["referrer-policy"]).toBe("no-referrer");
+    expect(headers["permissions-policy"]).toBe(
+      "camera=(), microphone=(), geolocation=()",
+    );
+    const rules = headers["content-security-policy"]?.split("; ");
+    for (const rule of [
+      "form-action 'self'",
+      "base-uri 'none'",
+      "connect-src 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "script-src-attr 'none'",
+      "img-src 'self' data: blob:",
+    ])
+      expect(rules).toContain(rule);
+    if (path === "/")
+      await expect(page.locator('[data-account="login"]')).toBeVisible();
+    if (path.startsWith("/demo"))
+      await expect(page.locator('[data-ready="true"]')).toBeVisible();
+    if (path === "/ru" || path === "/en/pricing")
+      await expect(page.locator("[data-site-theme]")).toBeEnabled();
+  }
+  expect(violations).toEqual([]);
+});

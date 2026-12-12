@@ -89,7 +89,7 @@ internal sealed class StrengthHistory(bool compare)
             var target = plan?.Adjustments?.FirstOrDefault(t => t.ItemId == entry.Id);
             var comparable = uniform && (plan == null || (!plan.Deload && item != null));
             recent.Add(new Trial(session.Id, comparable, weight, reps, count, entry.Group, plan?.Reference,
-                plan?.Day.Id, item, target));
+                plan?.Day.Id, item, target, session.Data.Recovery));
         }
 
         private string Observation()
@@ -103,20 +103,33 @@ internal sealed class StrengthHistory(bool compare)
             return first.Reps > second.Reps && second.Reps > third.Reps ? "decline" : "varied";
         }
 
+        // E04-1 uses the exact three sessions behind the rep trend, never a separate window of rated sessions.
+        private string? RecoveryObservation(string observation)
+        {
+            if (observation is not ("decline" or "steady" or "varied")) return null;
+            if (recent.Any(trial => trial.Recovery is not (>= 1 and <= 5))) return "incomplete";
+            return observation == "decline" && recent[0].Recovery > recent[1].Recovery &&
+                recent[1].Recovery > recent[2].Recovery ? "bothDeclined" : "notBothDeclined";
+        }
+
         public StrengthSeries Build(bool compare)
         {
             var records = new List<BestSet>();
             if (heaviest != null) records.Add(new("weight", heaviest));
             foreach (var best in bestReps.Values.OrderBy(point => point.Weight)) records.Add(new("reps", best));
             if (estimate != null) records.Add(new("estimate", estimate));
+            var observation = compare ? Observation() : "disabled";
             return new(key.Id, key.Version, ru, en, key.Load, key.Unit, key.Side, equipment,
-                [.. Points], [.. Previous], [.. records], compare ? Observation() : "disabled");
+                [.. Points], [.. Previous], [.. records], observation)
+            {
+                RecoveryObservation = RecoveryObservation(observation)
+            };
         }
     }
 
     // Occurrence IDs and weeks can change across repeated days. Compare the actual goals and any one-off target.
     private sealed record Trial(Guid SessionId, bool Comparable, decimal? Weight, int Reps, int Count, int Group,
-        PlanReference? Plan, Guid? Day, PlanItem? Item, AppliedTarget? Target)
+        PlanReference? Plan, Guid? Day, PlanItem? Item, AppliedTarget? Target, int? Recovery)
     {
         public bool Matches(Trial other)
         {

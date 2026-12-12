@@ -7328,6 +7328,18 @@
               "varied"
             ],
             "type": "string"
+          },
+          "recoveryObservation": {
+            "enum": [
+              "bothDeclined",
+              "notBothDeclined",
+              "incomplete",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

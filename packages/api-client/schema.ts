@@ -1584,6 +1584,8 @@ export interface components {
             records: components["schemas"]["BestSet"][];
             /** @enum {string} */
             observation: "disabled" | "insufficient" | "changed" | "steady" | "decline" | "varied";
+            /** @enum {null|string} */
+            recoveryObservation?: "bothDeclined" | "notBothDeclined" | "incomplete" | null;
         };
         TrainingLog: {
             /** Format: uuid */

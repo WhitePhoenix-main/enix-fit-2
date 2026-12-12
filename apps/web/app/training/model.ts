@@ -43,6 +43,25 @@ export function asDraft(set: WorkoutSet): WorkoutSet {
   };
 }
 
+// The server orders by finish time. A historical edit must never pick a
+// later result (or a session still in progress at the time) as its hint.
+export function earlierWorkouts(
+  history: readonly WorkoutSession[],
+  current: Pick<WorkoutSession, "id" | "startedAt">,
+) {
+  const start = Date.parse(current.startedAt);
+  return history
+    .filter(
+      (row) =>
+        row.status === "completed" &&
+        row.id !== current.id &&
+        row.finishedAt !== null &&
+        Date.parse(row.startedAt) < start &&
+        Date.parse(row.finishedAt) <= start,
+    )
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+}
+
 export function previous(
   history: WorkoutSession[],
   exerciseId: string,

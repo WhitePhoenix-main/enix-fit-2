@@ -213,23 +213,24 @@ export function DeviceSettings({ state }: Props) {
 function Version({
   session,
   locale,
-  label,
+  side,
 }: {
   session: WorkoutSession | null;
   locale: Locale;
-  label: string;
+  side: "local" | "server";
 }) {
   const t = offlineText[locale];
+  const label = side === "local" ? t.local : t.remote;
   if (!session || session.status === "discarded")
     return (
-      <div className="conflict-version">
+      <div className="conflict-version" data-conflict-version={side}>
         <h3>{label}</h3>
         <p>{t.gone}</p>
       </div>
     );
   const time = localStart(new Date(session.startedAt), session.timeZone);
   return (
-    <div className="conflict-version">
+    <div className="conflict-version" data-conflict-version={side}>
       <h3>
         {label} · v{session.revision}
       </h3>
@@ -238,7 +239,7 @@ function Version({
         {time.date} · {time.time} · {t[session.status]}
       </p>
       {!session.data.entries.length && <p>{t.noEntries}</p>}
-      <SessionDetails session={session} locale={locale} />
+      <SessionDetails session={session} locale={locale} view="conflict" />
     </div>
   );
 }
@@ -351,11 +352,7 @@ export function SyncStatus({ state }: Props) {
           <div className="work-sheet conflict-comparison">
             {view === "compare" ? (
               <>
-                <Version
-                  label={t.local}
-                  session={issue.local}
-                  locale={locale}
-                />
+                <Version side="local" session={issue.local} locale={locale} />
                 {allowFree ? (
                   <>
                     <p>
@@ -369,7 +366,7 @@ export function SyncStatus({ state }: Props) {
                   </>
                 ) : (
                   <Version
-                    label={t.remote}
+                    side="server"
                     session={issue.remote}
                     locale={locale}
                   />

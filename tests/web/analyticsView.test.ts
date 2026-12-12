@@ -165,7 +165,7 @@ function context(lang: "en" | "ru", data = report) {
       report: data,
       index: {
         current: sourceIndex(data.current.workouts),
-        previous: sourceIndex(data.previous!.workouts),
+        previous: sourceIndex(data.previous?.workouts ?? []),
       },
     },
   };
@@ -314,6 +314,51 @@ test("RIR 0 and RPE 8.5 are separate source groups and missing recovery is unkno
 });
 for (const lang of ["ru", "en"] as const) {
   const t = analyticsText[lang];
+  test(lang + " E04-1 uses the server finding and links the same three workouts", () => {
+    const points = [0, 1, 2].map((i) =>
+      point({ reps: 9 - i, recovery: 4 - i, sessionId: crypto.randomUUID() }),
+    );
+    for (const code of ["bothDeclined", "notBothDeclined", "incomplete"] as const) {
+      const last = code === "bothDeclined" ? 2 : code === "incomplete" ? null : 3;
+      const row: StrengthSeries = {
+        ...series,
+        observation: "decline",
+        recoveryObservation: code,
+        points: [points[0]!, points[1]!, { ...points[2]!, recovery: last }],
+      };
+      const html = renderToStaticMarkup(
+        createElement(Strength, context(lang, { ...report, series: [row] })),
+      );
+      expect(html).toContain('data-analytics-recovery="' + code + '"');
+      expect(html).toContain(t.recoveryObservation[code]);
+      expect(html).toContain("E04-1");
+      expect(html).toContain(t.trendNote);
+      for (const p of points)
+        expect(html).toContain('data-analytics-source="' + p.sessionId + '"');
+    }
+  });
+  test(lang + " E04-1 requires a comparison, a comparable triple and a server code", () => {
+    const row: StrengthSeries = {
+      ...series,
+      observation: "decline",
+      recoveryObservation: "bothDeclined",
+      points: [0, 1, 2].map((i) =>
+        point({ reps: 9 - i, recovery: 4 - i, sessionId: crypto.randomUUID() }),
+      ),
+    };
+    const show = (entry: StrengthSeries, data = report) =>
+      renderToStaticMarkup(
+        createElement(Strength, context(lang, { ...data, series: [entry] })),
+      );
+    const legacy = { ...row };
+    delete legacy.recoveryObservation;
+    expect(show(legacy)).toContain(t.observation.decline);
+    expect(show(legacy)).not.toContain("E04-1");
+    for (const observation of ["disabled", "changed", "insufficient"] as const)
+      expect(show({ ...row, observation })).not.toContain("E04-1");
+    expect(show({ ...row, points: row.points.slice(1) })).not.toContain("E04-1");
+    expect(show(row, { ...report, previous: null })).not.toContain("E04-1");
+  });
   test(
     lang +
       " strength separates estimated and measured records and shows the calculation source",

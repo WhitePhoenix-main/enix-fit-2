@@ -1,9 +1,15 @@
 import { describe, it, expect } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { WorkoutSession, WorkoutEntry, Profile } from "@enix/api-client";
+import { example } from "../fixtures/engine";
+import { Active } from "../../apps/web/app/training/Active";
 import {
   asClock,
   command,
+  earlierWorkouts,
   elapsed,
+  freshEntry,
   freshSet,
   moveEntry,
   previous,
@@ -50,6 +56,89 @@ const profile: Profile = {
   theme: "light",
   timeZone: "UTC",
 };
+
+it("T02/T06 uses only earlier completed lifts for both the previous column and exercise drafts", () => {
+  const exercise = { ...example().library.exercises[4]!, id: entry.exerciseId };
+  const row = (offset: number, weight: number): WorkoutSession => ({
+    ...session,
+    status: "completed",
+    id: crypto.randomUUID(),
+    startedAt: instant(offset),
+    finishedAt: instant(offset + 1000),
+    data: {
+      ...startData("Test"),
+      entries: [
+        {
+          ...entry,
+          sets: [{ ...freshSet(), done: true, weight, reps: 8 }],
+        },
+      ],
+    },
+    snapshots: [
+      {
+        entryId: entry.id,
+        exerciseId: exercise.id,
+        version: 1,
+        ru: exercise.ru.name,
+        en: exercise.en.name,
+        load: exercise.load,
+        primary: exercise.primary,
+        secondary: exercise.secondary,
+        equipment: exercise.equipment,
+      },
+    ],
+  });
+  const before = row(-60000, 40);
+  const middle = row(0, 50);
+  const after = row(60000, 60);
+  const unfinished = row(-20000, 46);
+  unfinished.data.entries[0]!.sets[0]!.done = false;
+  const records: WorkoutSession[] = [
+    after,
+    row(-70000, 35),
+    middle,
+    { ...row(-50000, 41), unit: "lb" },
+    { ...row(-40000, 42), status: "discarded" },
+    { ...row(-30000, 43), id: middle.id },
+    unfinished,
+    { ...row(-10000, 44), finishedAt: instant(10000) },
+    {
+      ...row(0, 45),
+      startedAt: "2026-01-03T19:00:00+08:00",
+      finishedAt: instant(0),
+    },
+    before,
+  ];
+  const prior = earlierWorkouts(Object.freeze(records), middle);
+  expect(previous(prior, exercise.id, middle.unit)).toEqual(
+    before.data.entries[0]!.sets,
+  );
+  expect(freshEntry(exercise, prior, middle.unit).sets[0]).toMatchObject({
+    done: false,
+    weight: 40,
+    reps: 8,
+  });
+  expect(earlierWorkouts([before, middle, after], before)).toEqual([]);
+  expect(earlierWorkouts([before, middle, after], after)).toEqual([
+    middle,
+    before,
+  ]);
+  const html = renderToStaticMarkup(
+    createElement(Active, {
+      profile,
+      session: middle,
+      history: records,
+      busy: false,
+      queued: false,
+      blocked: false,
+      send: async () => undefined,
+      onClose: () => {},
+    }),
+  );
+  expect(html).toContain("40 kg × 8");
+  expect(html).toContain("50 kg × 8");
+  expect(html).not.toContain("60 kg");
+});
 
 describe("workout clock", () => {
   it("excludes previous and open pauses, handles tab suspension", () => {

@@ -12,7 +12,13 @@ import {
   X,
 } from "lucide-react";
 import type { WorkoutSession } from "@enix/api-client";
-import { libraryText, programText, reportText, type Locale } from "@enix/i18n";
+import {
+  libraryText,
+  programText,
+  reportText,
+  workoutText,
+  type Locale,
+} from "@enix/i18n";
 import { PlanStamp } from "../programs/Targets";
 import { Button, Panel, Sheet } from "@enix/ui";
 import {
@@ -111,10 +117,12 @@ export function SessionDetails({
   session,
   locale,
   highlight,
+  view = "history",
 }: {
   session: WorkoutSession;
   locale: Locale;
   highlight?: string;
+  view?: "history" | "conflict";
 }) {
   const t = copy[locale];
   const { entries, notes } = session.data;
@@ -153,12 +161,14 @@ export function SessionDetails({
             <ol>
               {entry.sets.map((set, i) => {
                 const Icon = set.done ? Check : Minus;
-                const result = setResult(set, session.unit, locale);
+                const draft = view === "conflict" && !set.done;
+                const result = setResult(set, session.unit, locale, view);
                 return (
                   <li
                     key={set.id}
                     className="history-set"
                     data-done={set.done}
+                    data-conflict-draft={draft ? set.id : undefined}
                     data-source-set={highlight === set.id ? set.id : undefined}
                   >
                     <span className="history-index">
@@ -167,20 +177,23 @@ export function SessionDetails({
                     </span>
                     <div>
                       {set.done ? (
-                        <>
-                          <span className="sr-only">{t.done}</span>
-                          {result.map((text, part) => (
-                            <b key={part}>
-                              {result.length > 1 && `${part + 1}. `}
-                              {text}
-                            </b>
-                          ))}
-                        </>
+                        <span className="sr-only">{t.done}</span>
+                      ) : draft ? (
+                        <span className="history-meta">
+                          {session.status === "completed" && t.skip + " · "}
+                          {workoutText[locale].draft}
+                        </span>
                       ) : (
                         <b>{t.skip}</b>
                       )}
+                      {result.map((text, part) => (
+                        <b key={part}>
+                          {result.length > 1 && `${part + 1}. `}
+                          {text}
+                        </b>
+                      ))}
                       <p className="history-meta">
-                        {setLabels(set, locale).join(" · ")}
+                        {setLabels(set, locale, view).join(" · ")}
                       </p>
                       {set.notes && <p className="history-note">{set.notes}</p>}
                     </div>

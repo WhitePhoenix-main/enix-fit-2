@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
-import { deletionText } from "@enix/i18n";
+import { deletionText, workoutText } from "@enix/i18n";
+import { useJournal } from "../training/useJournal";
 import { Subscription } from "../billing/Subscription";
 import { billingText } from "@enix/i18n";
 import { DataPage, PendingDeletion } from "./DataPage";
@@ -415,44 +416,75 @@ export function Account() {
         </main>
       ) : (
         <LocalContext.Provider value={state.storage.device}>
-          <div className="account-frame">
-            <Navigation state={state} />
-            <main className="account-main">
-              <SyncStatus state={state} />
-              {screen === "profile" ? (
-                <Preferences state={state} key={profile.id} />
-              ) : screen === "subscription" ? (
-                <Subscription key={profile.id} state={state} />
-              ) : screen === "data" ? (
-                <DataPage key={profile.id} state={state} />
-              ) : screen === "coach" ? (
-                <Coach key={profile.id} state={state} />
-              ) : screen === "friends" && state.friends ? (
-                <Friends
-                  key={
-                    profile.id +
-                    "/" +
-                    (state.friends.focusId ?? "") +
-                    "/" +
-                    (state.friends.programId ?? "")
-                  }
-                  state={state}
-                  {...state.friends}
-                />
-              ) : screen === "library" ? (
-                <LibraryScreen
-                  key={profile.id}
-                  profile={profile}
-                  offline={offline || state.localOnly}
-                  recheck={state.recheck}
-                />
-              ) : (
-                <Dashboard key={profile.id} state={state} />
-              )}
-            </main>
-          </div>
+          <Member key={profile.id} state={state} />
         </LocalContext.Provider>
       )}
+    </div>
+  );
+}
+
+// Keep the in-flight operation and its retry together across hash navigation.
+// Switching owners, locking the vault or signing out unmounts this boundary.
+function Member({ state }: { state: AccountState }) {
+  const { screen, offline } = state;
+  const profile = state.profile!;
+  const journal = useJournal(
+    profile,
+    screen === "home" || screen === "workout" || screen === "plans",
+    state.recheck,
+  );
+  return (
+    <div className="account-frame">
+      <Navigation state={state} />
+      <main className="account-main">
+        <SyncStatus state={state} />
+        {journal.failure && screen !== "workout" && screen !== "plans" && (
+          <Notice kind="error">
+            {workoutText[profile.locale][journal.failure.kind]}{" "}
+            <a className="btn outlined" href="#workout" data-return-workout>
+              {state.t.open}
+            </a>
+          </Notice>
+        )}
+        {screen === "profile" ? (
+          <Preferences
+            state={state}
+            key={JSON.stringify([
+              profile.id,
+              profile.displayName,
+              profile.unit,
+              profile.timeZone,
+            ])}
+          />
+        ) : screen === "subscription" ? (
+          <Subscription key={profile.id} state={state} />
+        ) : screen === "data" ? (
+          <DataPage key={profile.id} state={state} />
+        ) : screen === "coach" ? (
+          <Coach key={profile.id} state={state} />
+        ) : screen === "friends" && state.friends ? (
+          <Friends
+            key={
+              profile.id +
+              "/" +
+              (state.friends.focusId ?? "") +
+              "/" +
+              (state.friends.programId ?? "")
+            }
+            state={state}
+            {...state.friends}
+          />
+        ) : screen === "library" ? (
+          <LibraryScreen
+            key={profile.id}
+            profile={profile}
+            offline={offline || state.localOnly}
+            recheck={state.recheck}
+          />
+        ) : (
+          <Dashboard state={state} journal={journal} />
+        )}
+      </main>
     </div>
   );
 }

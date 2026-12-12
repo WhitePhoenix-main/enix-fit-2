@@ -359,3 +359,86 @@ test("training · loading, 503 and successful retry", async ({ page }) => {
   await expect(main.getByRole("alert")).toHaveCount(0);
   expect(calls).toBe(2);
 });
+
+test("T06 · an edit may only refer to an earlier workout", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const history = [
+    workout("completed", "День C", "2026-12-10T07:45:00Z"),
+    workout("completed", "День B", "2026-12-06T09:00:00Z"),
+    workout("completed", "День A", "2026-12-03T09:00:00Z"),
+  ];
+  for (const [index, s] of history.entries()) {
+    const sets = s.data.entries[0]!.sets;
+    for (const set of sets) set.weight = [80, 70, 60][index]!;
+    if (index === 1) sets.splice(1);
+  }
+  await prepare(page, profile);
+  await page.route(endpoint, (route) =>
+    route.fulfill({ json: { userId: profile.id, history, active: null } }),
+  );
+  await page.goto("/#workout");
+  await page.locator(".history-row").filter({ hasText: "День B" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Исправить", exact: true })
+    .click();
+  const row = page.locator(".working-set .edit-line").first();
+  await expect(row.locator("strong")).toContainText("70");
+  if (process.env.ENIX_SHOTS === "1") {
+    await row.evaluate(async (el) => {
+      await document.fonts.ready;
+      el.scrollIntoView({ block: "center" });
+    });
+    await page.screenshot({
+      path: "test-results/training/revise-prior-dark-ru-390.png",
+      animations: "disabled",
+    });
+  }
+  await expect(row.locator("b + span")).toContainText("60");
+});
+for (const lang of ["ru", "en"] as const) {
+  test("A03 · sample limit and original date · " + lang, async ({ page }) => {
+    const theme = lang === "ru" ? "dark" : "light";
+    const width = lang === "ru" ? 390 : 1440;
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const history = Array.from({ length: 50 }, (_, i) =>
+      workout(
+        "completed",
+        "A — 50",
+        new Date(
+          Date.parse("2026-12-11T20:00:00Z") - i * 3600000,
+        ).toISOString(),
+        "America/Los_Angeles",
+      ),
+    );
+    await prepare(page, { ...profile, locale: lang, theme });
+    await page.route(endpoint, (route) =>
+      route.fulfill({ json: { userId: profile.id, history, active: null } }),
+    );
+    await page.goto("/#home");
+    await expect(page.locator(".last-workout")).toBeVisible();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    if (process.env.ENIX_SHOTS === "1") {
+      await page.screenshot({
+        path:
+          "test-results/training/sample-week-" +
+          theme +
+          "-" +
+          lang +
+          "-" +
+          width +
+          ".png",
+        animations: "disabled",
+        fullPage: true,
+      });
+    }
+    await expect(page.locator(".account-week p")).toContainText(
+      lang === "ru" ? "последних 50" : "last 50",
+    );
+    const date = page.locator(".last-workout time");
+    await expect(date).toHaveAttribute("datetime", "2026-12-11");
+    await expect(date).toHaveText(lang === "ru" ? /11 дек/ : /Dec 11/);
+  });
+}

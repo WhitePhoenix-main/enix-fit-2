@@ -80,8 +80,13 @@ export function historyRows(history: readonly WorkoutSession[]) {
 
 export type HistoryRow = ReturnType<typeof historyRows>[number];
 
-export function setResult(set: WorkoutSet, unit: string, locale: Locale) {
-  if (!set.done) return [];
+export function setResult(
+  set: WorkoutSet,
+  unit: string,
+  locale: Locale,
+  view: "history" | "conflict" = "history",
+) {
+  if (!set.done && view !== "conflict") return [];
   const t = workoutText[locale];
   const mass = unit === "kg" ? t.kg : t.lb;
   const measure = (value: number, label: string) =>
@@ -110,7 +115,11 @@ export function setResult(set: WorkoutSet, unit: string, locale: Locale) {
   return result.length ? [result.join(" · ")] : [];
 }
 
-export function setLabels(set: WorkoutSet, locale: Locale) {
+export function setLabels(
+  set: WorkoutSet,
+  locale: Locale,
+  view: "history" | "conflict" = "history",
+) {
   const t = workoutText[locale];
   const labels = [
     set.kind === "warmup" ? t.warmup : locale === "ru" ? "Рабочий" : "Working",
@@ -123,9 +132,9 @@ export function setLabels(set: WorkoutSet, locale: Locale) {
   if (set.structure === "drop") labels.push(t.drop);
   if (set.structure === "restPause") labels.push(t.restPause);
   if (set.structure === "myo") labels.push(t.myo);
-  if (set.done && set.rir != null)
+  if ((set.done || view === "conflict") && set.rir != null)
     labels.push(`RIR ${set.rir.toLocaleString(locale)}`);
-  if (set.done && set.rpe != null)
+  if ((set.done || view === "conflict") && set.rpe != null)
     labels.push(`RPE ${set.rpe.toLocaleString(locale)}`);
   return labels;
 }

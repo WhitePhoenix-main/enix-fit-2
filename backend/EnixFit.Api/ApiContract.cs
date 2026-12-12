@@ -133,7 +133,11 @@ internal static class ApiContract
             if (context.JsonTypeInfo.Type == typeof(PlanGoal))
                 AddChoices(schema, "kind", "warmup", "work");
             if (context.JsonTypeInfo.Type == typeof(StrengthSeries))
+            {
                 AddChoices(schema, "observation", "disabled", "insufficient", "changed", "steady", "decline", "varied");
+                AddChoices(schema, "recoveryObservation", "bothDeclined", "notBothDeclined", "incomplete");
+                schema.Required?.Remove("recoveryObservation");
+            }
             if (context.JsonTypeInfo.Type == typeof(EffortBin))
                 AddChoices(schema, "scale", "rir", "rpe");
             if (context.JsonTypeInfo.Type == typeof(BestSet))

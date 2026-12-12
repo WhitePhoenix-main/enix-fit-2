@@ -89,7 +89,17 @@ const ru = {
   noEstimate: "Нет подходов, подходящих для расчёта 1ПМ",
   recent: "Последние тренировки",
   trendNote:
-    "Сравниваем сумму повторов за три тренировки при одном весе, числе подходов и условиях плана. Оценка восстановления дана для контекста. По этим данным нельзя установить причину изменений.",
+    "Сравниваем сумму повторов при одинаковом числе подходов, записанном весе и условиях плана. По этим данным нельзя установить причину изменений.",
+  recoveryObservation: {
+    bothDeclined:
+      "За три тренировки дважды подряд снизились и сумма повторов, и ваша оценка восстановления.",
+    notBothDeclined:
+      "В этих трёх тренировках повторы и оценка восстановления не снижались вместе два раза подряд.",
+    incomplete:
+      "Для сравнения с повторами нужны оценки восстановления за все три тренировки. Часть оценок отсутствует.",
+  },
+  recoverySource:
+    "Используем ваши оценки перед тренировкой по шкале от 1 до 5. Выберите запись ниже, чтобы проверить данные.",
   observation: {
     insufficient:
       "Для сравнения нужны три тренировки с такими подходами за выбранный период.",
@@ -192,14 +202,24 @@ const en: typeof ru = {
   noEstimate: "No sets qualify for a 1RM estimate",
   recent: "Recent workouts",
   trendNote:
-    "We compare rep totals over three workouts with the same weight, set count and plan conditions. Recovery ratings provide context. These data cannot explain the cause of a change.",
+    "We compare rep totals with the same set count, logged weight and plan conditions. These records cannot tell us why performance changed.",
+  recoveryObservation: {
+    bothDeclined:
+      "Across three workouts, both total reps and your recovery rating fell twice in a row.",
+    notBothDeclined:
+      "Total reps and your recovery rating did not fall together twice in a row across these three workouts.",
+    incomplete:
+      "Some recovery ratings are missing. Comparing them with rep totals requires a rating for each of the three workouts.",
+  },
+  recoverySource:
+    "We use your pre-workout ratings on a scale of 1 to 5. Select a workout below to check the source.",
   observation: {
     insufficient:
       "Three workouts with matching sets are needed in the selected period.",
     changed:
       "Comparison is limited. Check weights, set structure, plan conditions and deloads.",
     steady: "Total reps were the same across three comparable workouts.",
-    decline: "Total reps fell in each of three comparable workouts.",
+    decline: "Total reps fell twice in a row across three comparable workouts.",
     varied: "Total reps varied across three comparable workouts.",
   },
 };

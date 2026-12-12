@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Panel, Wordmark, Notice, Button } from "@enix/ui";
 import { workoutText } from "@enix/i18n";
-import { useJournal } from "../training/useJournal";
+import { type Journal } from "../training/useJournal";
 import { Training } from "../training/Training";
 import { Programs } from "../programs/Programs";
 import { Progress } from "../analytics/Progress";
@@ -80,13 +80,14 @@ export function Navigation({ state }: { state: AccountState }) {
     </>
   );
 }
-export function Dashboard({ state }: { state: AccountState }) {
+export function Dashboard({
+  state,
+  journal,
+}: {
+  state: AccountState;
+  journal: Journal;
+}) {
   const { t, screen, profile } = state;
-  const journal = useJournal(
-    profile!,
-    screen === "home" || screen === "workout" || screen === "plans",
-    state.recheck,
-  );
   if (!profile) return null;
   const { locale, theme, unit, timeZone, displayName } = profile;
   const copy = workoutText[locale];
@@ -184,6 +185,9 @@ export function Dashboard({ state }: { state: AccountState }) {
             </div>
             <p>
               {sessions ? copy.completedCount + " · " + sessions : t.emptyWeek}
+              {dates.length >= 50 && (
+                <span className="week-coverage">{t.weekLimit}</span>
+              )}
             </p>
           </Panel>
           <Panel className="account-history">
@@ -191,7 +195,13 @@ export function Dashboard({ state }: { state: AccountState }) {
             {last ? (
               <a href="#workout" className="last-workout">
                 <span>
-                  {copy.recent} · {dates[0]}
+                  {copy.recent} ·{" "}
+                  <time dateTime={dates[0]}>
+                    {new Intl.DateTimeFormat(
+                      locale === "ru" ? "ru-RU" : "en-US",
+                      { timeZone: "UTC", dateStyle: "medium" },
+                    ).format(new Date(dates[0] + "T00:00:00Z"))}
+                  </time>
                 </span>
                 <h3>{last.data.title}</h3>
                 <span>

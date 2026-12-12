@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { WorkoutSession, WorkoutSet } from "@enix/api-client";
 import { freshSet } from "../../apps/web/app/training/model";
+import { SessionDetails } from "../../apps/web/app/training/History";
 import {
   historyRows,
   localStart,
@@ -191,4 +194,91 @@ test("skipped values and effort ratings are excluded from results", () => {
       "en",
     ),
   ).toEqual([]);
+});
+
+test("S03 shows each pending draft only in the comparison, without turning it into a result", () => {
+  const draft = { ...freshSet(), weight: 40, reps: 8, rir: 0 };
+  const local: WorkoutSession = {
+    ...session(draft),
+    status: "active",
+    finishedAt: null,
+    unit: "kg",
+  };
+  const remote = structuredClone(local);
+  Object.assign(remote.data.entries[0]!.sets[0]!, {
+    weight: 60,
+    reps: 6,
+    rir: null,
+    rpe: 8,
+  });
+  const compare = (record: WorkoutSession) =>
+    renderToStaticMarkup(
+      createElement(SessionDetails, {
+        session: record,
+        locale: "ru",
+        view: "conflict",
+      }),
+    );
+  for (const [record, value, effort] of [
+    [local, "40 кг × 8", "RIR 0"],
+    [remote, "60 кг × 6", "RPE 8"],
+  ] as const) {
+    const markup = compare(record);
+    expect(markup).toContain(`data-conflict-draft="${draft.id}"`);
+    expect(markup).toContain('data-done="false"');
+    expect(markup).toContain("Черновик");
+    expect(markup).toContain(value);
+    expect(markup).toContain(effort);
+    expect(markup).not.toContain("Пропущен");
+    expect(record.data.entries[0]!.sets[0]!.done).toBe(false);
+  }
+  const completed = session(draft);
+  expect(compare(completed)).toContain("Пропущен · Черновик");
+  const normal = renderToStaticMarkup(
+    createElement(SessionDetails, {
+      session: completed,
+      locale: "ru",
+    }),
+  );
+  expect(normal).toContain("Пропущен");
+  expect(normal).not.toContain("data-conflict-draft");
+  expect(normal).not.toContain("40 lb");
+  expect(normal).not.toContain("RIR 0");
+  expect(historyRows([completed])[0]).toMatchObject({ done: 0, skipped: 1 });
+});
+
+test("S03 preserves segments, time, distance and notes in draft comparisons alongside real sets", () => {
+  const record = session(
+    { ...freshSet(), weight: 50, reps: 9, done: true },
+    {
+      ...freshSet(),
+      structure: "restPause",
+      rpe: 8.5,
+      notes: "Pending",
+      segments: [
+        { weight: 52.125, reps: 6, pauseSeconds: 0 },
+        { weight: 47, reps: 2, pauseSeconds: 10 },
+      ],
+    },
+    { ...freshSet(), durationSeconds: 12, distanceMeters: 80.5 },
+  );
+  const html = renderToStaticMarkup(
+    createElement(SessionDetails, {
+      session: { ...record, status: "paused", finishedAt: null },
+      locale: "en",
+      view: "conflict",
+    }),
+  );
+  expect(html.match(/data-conflict-draft=/g)).toHaveLength(2);
+  expect(html.match(/data-done="true"/g)).toHaveLength(1);
+  for (const value of [
+    "Draft",
+    "50 lb × 9",
+    "52.125 lb × 6",
+    "Pause 10 s → 47 lb × 2",
+    "RPE 8.5",
+    "Pending",
+    "12 s · 80.5 m",
+  ])
+    expect(html).toContain(value);
 });

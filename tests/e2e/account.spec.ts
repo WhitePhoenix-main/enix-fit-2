@@ -9,9 +9,11 @@ test("register, configure, sign out across tabs and sign back in through the web
   baseURL,
 }) => {
   test.skip(process.env.ENIX_LIVE !== "1", "Requires local migrated API");
-  expect(["http://127.0.0.1:3000", "http://localhost:3000"]).toContain(
-    new URL(baseURL!).origin,
-  );
+  expect([
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+    "https://127.0.0.1:35443",
+  ]).toContain(new URL(baseURL!).origin);
   const email = randomUUID() + "@example.invalid";
   const password = randomUUID();
   const form = page.locator("form");

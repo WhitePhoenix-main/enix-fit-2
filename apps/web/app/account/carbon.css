@@ -45,6 +45,12 @@
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+.account .week-coverage {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
 .account .wordmark {
   font-size: 21px;
 }

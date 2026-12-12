@@ -3,6 +3,7 @@ import { auditScreen } from "./auditScreen";
 import { example } from "../fixtures/engine";
 import { exampleReport, emptyReport } from "../fixtures/analytics";
 import { reportText } from "../../packages/i18n/report";
+import { analyticsText } from "../../packages/i18n/analytics";
 test.use({
   serviceWorkers: "block",
   reducedMotion: "reduce",
@@ -98,6 +99,13 @@ for (const locale of ["ru", "en"] as const)
         await v('analytics-tab="strength"').focus();
         await page.keyboard.press("Enter");
         await expect(v('analytics-trend="decline"')).toBeVisible();
+        const joint = v('analytics-recovery="bothDeclined"');
+        await expect(joint).toContainText(
+          analyticsText[locale].recoveryObservation.bothDeclined,
+        );
+        await expect(joint).toContainText("E04-1");
+        await expect(page.locator(".stats-recent button")).toHaveCount(3);
+        await check("recovery", "[data-analytics-trend]");
         await v('analytics-metric="estimate"').click();
         await expect(v("analytics-chart")).toBeVisible();
         await check("strength", "[data-analytics-view]");

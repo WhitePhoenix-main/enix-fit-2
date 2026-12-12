@@ -16,6 +16,33 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          // Keep the static HTML bootstrap intact. This is a resource policy, not
+          // an allowlist for inline Next.js scripts. The pinned offline shell
+          // generates its own per-build script hashes.
+          ...(process.env.NODE_ENV === "production"
+            ? [
+                {
+                  key: "Content-Security-Policy",
+                  value: [
+                    "base-uri 'none'",
+                    "object-src 'none'",
+                    "frame-ancestors 'none'",
+                    "frame-src 'none'",
+                    "form-action 'self'",
+                    "connect-src 'self'",
+                    "font-src 'self'",
+                    "img-src 'self' data: blob:",
+                    "worker-src 'self'",
+                    "manifest-src 'self'",
+                    "script-src-attr 'none'",
+                  ].join("; "),
+                },
+              ]
+            : []),
         ],
       },
     ];

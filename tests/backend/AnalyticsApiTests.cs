@@ -68,6 +68,13 @@ public sealed partial class PostgresTests
             Assert.Equal(type != "WorkoutData",
                 model.GetProperty("required").EnumerateArray().Any(field => field.GetString() == name));
         }
+        var series = models.GetProperty("StrengthSeries");
+        var requiredFields = series.GetProperty("required").EnumerateArray().Select(field => field.GetString());
+        Assert.Contains("observation", requiredFields);
+        Assert.DoesNotContain("recoveryObservation", requiredFields);
+        var choices = series.GetProperty("properties").GetProperty("recoveryObservation").GetProperty("enum");
+        Assert.Equal(new[] { "bothDeclined", "notBothDeclined", "incomplete" },
+            choices.EnumerateArray().Where(value => value.ValueKind != JsonValueKind.Null).Select(value => value.GetString()));
         Assert.DoesNotContain(typeof(WorkoutCommand).Assembly.GetReferencedAssemblies(),
             reference => reference.Name == "EnixFit.Analytics");
         Assert.DoesNotContain(typeof(AnalyticsReport).Assembly.GetTypes(), type => typeof(DbContext).IsAssignableFrom(type));
@@ -121,6 +128,55 @@ public sealed partial class PostgresTests
             OccurredAt = instant.AddMinutes(2)
         }, ct);
     }
+
+    private static async Task<WorkoutSession> LogComparableAsync(LibraryOwner actor, Guid exerciseId,
+        DateTimeOffset instant, int reps, int recovery, CancellationToken ct)
+    {
+        var opened = await ApplyWorkoutAsync(actor, Start() with { OccurredAt = instant, TimeZone = "UTC" }, ct);
+        var entry = AnalyticsEntry(exerciseId, 60);
+        var data = opened.Data with
+        {
+            Entries = [entry with { Sets = [entry.Sets[0], entry.Sets[1] with { Reps = reps }] }],
+            Recovery = recovery
+        };
+        return await ApplyWorkoutAsync(actor, Next(opened, "finish", data) with { OccurredAt = instant.AddMinutes(2) }, ct);
+    }
+
+    [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    public Task E04_RecoveryFollowsTheSameThreeRevisionsAndDisappearsAfterRemovingAWorkSet() =>
+        WithOwnersAsync(async (a, b, ct) =>
+        {
+            var bench = (await a.ReadAsync(ct)).Exercises.Single(e => e.Media == "bench");
+            var start = new DateTimeOffset(2025, 1, 1, 10, 0, 0, TimeSpan.Zero);
+            await LogComparableAsync(a, bench.Id, start, 9, 4, ct);
+            await LogComparableAsync(a, bench.Id, start.AddHours(1), 8, 3, ct);
+            await LogComparableAsync(b, bench.Id, start.AddMinutes(90), 20, 1, ct);
+            var last = await LogComparableAsync(a, bench.Id, start.AddHours(2), 7, 2, ct);
+            var series = Assert.Single((await ReportAsync(a, ct)).Series);
+            Assert.Equal("decline", series.Observation);
+            Assert.Equal("bothDeclined", series.RecoveryObservation);
+            Assert.Equal(3, series.Points.Length);
+            Assert.Null(Assert.Single((await ReportAsync(b, ct)).Series).RecoveryObservation);
+
+            var changed = await ApplyWorkoutAsync(a, Next(last, "revise", last.Data with { Recovery = 3 }), ct);
+            var edited = Assert.Single((await ReportAsync(a, ct)).Series);
+            Assert.Equal("decline", edited.Observation);
+            Assert.Equal("notBothDeclined", edited.RecoveryObservation);
+            Assert.Equal(changed.Revision, edited.Points[^1].Revision);
+            var cleared = await ApplyWorkoutAsync(a, Next(changed, "revise", changed.Data with { Recovery = null }), ct);
+            Assert.Equal("incomplete", Assert.Single((await ReportAsync(a, ct)).Series).RecoveryObservation);
+
+            var entry = cleared.Data.Entries[0];
+            await ApplyWorkoutAsync(a, Next(cleared, "revise", cleared.Data with
+            {
+                Entries = [entry with { Sets = [entry.Sets[0]] }]
+            }), ct);
+            var remaining = Assert.Single((await ReportAsync(a, ct)).Series);
+            Assert.Equal("insufficient", remaining.Observation);
+            Assert.Null(remaining.RecoveryObservation);
+        });
 
     [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
         SkipUnless = nameof(HasTestDatabase))]

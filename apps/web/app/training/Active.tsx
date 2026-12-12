@@ -35,6 +35,7 @@ import {
   asClock,
   asDraft,
   command,
+  earlierWorkouts,
   elapsed,
   freshEntry,
   freshSet,
@@ -243,13 +244,8 @@ export function Active({
   const groupSize = chosen?.group
     ? entries.filter((e) => e.group === chosen.group).length
     : 0;
-  const prior = chosen
-    ? previous(
-        history.filter((s) => s.id !== session.id),
-        chosen.exerciseId,
-        unit,
-      )
-    : [];
+  const earlier = earlierWorkouts(history, session);
+  const prior = chosen ? previous(earlier, chosen.exerciseId, unit) : [];
   const sheet = { locale, theme, label: lib.close, onClose: () => open(null) };
   const currentSet = dialog?.set;
   const setIndex = chosen?.sets.findIndex((s) => s.id === currentSet?.id) ?? -1;
@@ -304,11 +300,7 @@ export function Active({
     updateSets(entry, [...entry.sets, hint ? asDraft(hint) : freshSet()]);
   }
   function addExercise(exercise: Exercise, replace = false) {
-    const entry = freshEntry(
-      exercise,
-      history.filter((s) => s.id !== session.id),
-      unit,
-    );
+    const entry = freshEntry(exercise, earlier, unit);
     const next =
       replace && chosen
         ? entries.map((e) =>
