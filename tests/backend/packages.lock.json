@@ -621,11 +621,19 @@
       "enixfit.api": {
         "type": "Project",
         "dependencies": {
+          "EnixFit.Exercises": "[1.0.0, )",
           "EnixFit.Identity": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )"
+        }
+      },
+      "enixfit.exercises": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
       "enixfit.identity": {

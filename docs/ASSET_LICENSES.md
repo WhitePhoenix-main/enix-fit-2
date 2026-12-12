@@ -23,3 +23,7 @@ Stage 03 использует тот же Carbon на экране входа и
 ### Запрос Tempo
 
 > Use case: stylized-concept. A luxury sports design magazine still life, 3:2 landscape crop, close-up of three matte graphite black heavy round weightlifting bumper plates on a short polished chrome barbell sleeve seen at an oblique angle against a solid vibrant vermilion red-orange studio background. Strong diagonal composition with the three enormous graphic concentric circles filling the frame, silver cylindrical metal end receding towards the upper right, sharply defined cast shadows falling to lower left. Finely textured rubber, sculptural, crisp hard sunlight and striking graphic proportions. Big bold forms that will read clearly at small size. No people, no text, NO writing on plates, no lettering, no logo, no labels, no border, no UI.
+
+## Stage 04 · Библиотека
+
+Восемь [программных схем движений](EXERCISE_MEDIA.md) и их миниатюры созданы в репозитории Enix Fit. [Реестр схем](../assets/exercises/registry.json) содержит идентификаторы и версии. Графика рисуется локально. Внешние фотографии, видео и модели отсутствуют. [Материалы о технике и мышечных группах](EXERCISE_SOURCES.md) использованы для проверки фактов. Инструкции, описания ошибок и переводы написаны для каталога. Ссылки на источники не дают прав на включение чужих медиафайлов. Материалы предназначены для локальной проверки. До публичного релиза остаются экспертиза техники и проверка прав.

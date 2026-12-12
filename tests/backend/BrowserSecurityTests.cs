@@ -25,7 +25,9 @@ public sealed class BrowserSecurityTests
     internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, string path,
         string? csrf, object? body, CancellationToken token)
     {
-        using var request = new HttpRequestMessage(path == "profile" ? HttpMethod.Put : HttpMethod.Post,
+        var replace = path == "profile" || path.EndsWith("/note", StringComparison.Ordinal) ||
+            path.StartsWith("gyms/", StringComparison.Ordinal);
+        using var request = new HttpRequestMessage(replace ? HttpMethod.Put : HttpMethod.Post,
             "/api/v1/" + path);
         if (csrf != null) request.Headers.Add("X-CSRF-TOKEN", csrf);
         if (body != null) request.Content = JsonContent.Create(body);

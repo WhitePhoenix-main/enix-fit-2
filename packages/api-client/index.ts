@@ -71,3 +71,51 @@ export async function revokeSession(id: string) {
   if (!response.ok && response.status !== 401)
     throw new AccountError(response.status);
 }
+
+export type Exercise = Models["Exercise"];
+export type Library = Models["Library"];
+export type NewExercise = Models["NewExercise"];
+export type Gym = Models["Gym"];
+export type NewGym = Models["NewGym"];
+export type GymItem = Models["GymItem"];
+
+export async function getLibrary(userId: string, signal: AbortSignal) {
+  const library = checked(
+    await api.GET("/api/v1/library", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    }),
+  );
+  if (library.userId !== userId) throw new AccountError(409);
+  return library;
+}
+export async function addExercise(userId: string, body: NewExercise) {
+  return checked(
+    await api.POST("/api/v1/exercises", { ...(await mutation(userId)), body }),
+  );
+}
+export async function saveNote(userId: string, id: string, text: string) {
+  const { params, signal } = await mutation(userId);
+  return checked(
+    await api.PUT("/api/v1/exercises/{id}/note", {
+      params: { ...params, path: { id } },
+      body: { text },
+      signal,
+    }),
+  );
+}
+export async function saveGym(
+  userId: string,
+  id: string | undefined,
+  body: NewGym,
+) {
+  const { params, signal } = await mutation(userId);
+  if (id)
+    return checked(
+      await api.PUT("/api/v1/gyms/{id}", {
+        params: { ...params, path: { id } },
+        body,
+        signal,
+      }),
+    );
+  return checked(await api.POST("/api/v1/gyms", { params, body, signal }));
+}

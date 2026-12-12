@@ -1,0 +1,368 @@
+[
+  {
+    "id": "00000004-0000-4000-8000-000000000001",
+    "version": 1,
+    "ru": {
+      "name": "Приседания без отягощения",
+      "steps": [
+        "Поставьте стопы чуть шире таза, слегка разверните носки наружу.",
+        "Напрягите живот. Отведите таз назад и присядьте, направляя колени вдоль стоп.",
+        "Оттолкнитесь от пола всей стопой. Поднимайте таз и плечи одновременно."
+      ],
+      "mistakes": [
+        "Пятки отрываются от пола.",
+        "Колени сводятся внутрь при подъёме."
+      ]
+    },
+    "en": {
+      "name": "Bodyweight squat",
+      "steps": [
+        "Stand with your feet just outside hip width and toes angled out a little.",
+        "Brace your midsection. Sit back and down, letting your knees follow your toes.",
+        "Press through the whole foot and bring your hips and shoulders up together."
+      ],
+      "mistakes": [
+        "Your heels lift off the floor.",
+        "Your knees cave in as you stand."
+      ]
+    },
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "abs"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movement": "squat",
+    "load": "bodyweight",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000002"
+    ],
+    "media": "squat",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/135/bodyweight-squat/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000002",
+    "version": 1,
+    "ru": {
+      "name": "Гоблет-приседания с гантелью",
+      "steps": [
+        "Встаньте, поставив стопы на ширине плеч. Держите одну гантель вертикально у груди обеими руками.",
+        "Присядьте, удерживая локти у рёбер и сохраняя естественный изгиб спины.",
+        "Упритесь обеими стопами в пол и встаньте, удерживая гантель у груди."
+      ],
+      "mistakes": [
+        "Гантель уходит вперёд от груди.",
+        "Спина округляется в нижней точке."
+      ]
+    },
+    "en": {
+      "name": "Dumbbell goblet squat",
+      "steps": [
+        "Set your feet shoulder-width apart. Hold one dumbbell upright against your chest with both hands.",
+        "Squat down with elbows near your ribs and your spine in a neutral position.",
+        "Drive through both feet to stand, keeping the weight close."
+      ],
+      "mistakes": [
+        "The dumbbell drifts away from your chest.",
+        "Your back rounds at the bottom."
+      ]
+    },
+    "primary": [
+      "quads",
+      "glutes"
+    ],
+    "secondary": [
+      "abs"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement": "squat",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000001"
+    ],
+    "media": "goblet",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000003",
+    "version": 1,
+    "ru": {
+      "name": "Отжимания от пола",
+      "steps": [
+        "Примите упор лёжа на ладонях и носках. Расположите ладони под плечами.",
+        "Согните руки и опустите грудь к полу, сохраняя прямую линию от головы до пяток.",
+        "Оттолкнитесь ладонями от пола и выпрямите руки. Грудь и таз поднимаются вместе."
+      ],
+      "mistakes": [
+        "Поясница провисает.",
+        "Таз поднимается раньше груди."
+      ]
+    },
+    "en": {
+      "name": "Push-up",
+      "steps": [
+        "Start in a high plank on your toes, with your palms under your shoulders.",
+        "Bend your elbows to bring your chest toward the floor. Keep a straight line from head to heels.",
+        "Push through your palms to straighten your arms, raising your chest and hips together."
+      ],
+      "mistakes": [
+        "Your lower back sags.",
+        "Your hips rise ahead of your chest."
+      ]
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "frontDelts",
+      "abs"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movement": "horizontalPush",
+    "load": "bodyweight",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000004"
+    ],
+    "media": "pushup",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/41/push-up/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000004",
+    "version": 1,
+    "ru": {
+      "name": "Отжимания с колен",
+      "steps": [
+        "Обопритесь на ладони и колени. Плечи расположите над ладонями, а корпус и бёдра вытяните в одну линию.",
+        "Сгибайте локти и плавно опускайте грудь к полу, сохраняя опору на колени.",
+        "Надавите ладонями на пол и выпрямите руки, сохраняя положение корпуса."
+      ],
+      "mistakes": [
+        "Таз уходит назад к пяткам.",
+        "Подбородок тянется к полу, а грудь остаётся высоко."
+      ]
+    },
+    "en": {
+      "name": "Kneeling push-up",
+      "steps": [
+        "Start on your palms and knees. Stack your shoulders over your hands and line up your shoulders, hips and knees.",
+        "Bend your elbows and lower your chest slowly, keeping your knees planted.",
+        "Press into the floor until your arms straighten, keeping your trunk steady."
+      ],
+      "mistakes": [
+        "You sit back toward your heels.",
+        "You reach down with your chin while your chest stays high."
+      ]
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "frontDelts",
+      "abs"
+    ],
+    "equipment": [
+      "none"
+    ],
+    "movement": "horizontalPush",
+    "load": "bodyweight",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000003"
+    ],
+    "media": "kneePushup",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000005",
+    "version": 1,
+    "ru": {
+      "name": "Жим штанги лёжа",
+      "steps": [
+        "Попросите партнёра подстраховать. Лягте на горизонтальную скамью, упритесь стопами в пол и сведите лопатки.",
+        "Возьмитесь за гриф чуть шире плеч, обхватите его большими пальцами и снимите со стоек.",
+        "Плавно опустите гриф к груди. Выжмите штангу вверх, удерживая таз на скамье.",
+        "После последнего повтора верните штангу на стойки с помощью партнёра."
+      ],
+      "mistakes": [
+        "Гриф отскакивает от груди.",
+        "Таз отрывается от скамьи при жиме."
+      ]
+    },
+    "en": {
+      "name": "Barbell bench press",
+      "steps": [
+        "Ask someone to spot you. Lie on a flat bench, plant your feet and draw your shoulder blades together.",
+        "Take a grip just outside shoulder width, wrap your thumbs around the bar and unrack it.",
+        "Lower the bar smoothly toward your chest. Press up while keeping your hips on the pad.",
+        "After the final rep, guide the bar back onto the hooks with your spotter."
+      ],
+      "mistakes": [
+        "The bar bounces off your chest.",
+        "Your hips lift off the bench as you press."
+      ]
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "frontDelts"
+    ],
+    "equipment": [
+      "barbell",
+      "bench"
+    ],
+    "movement": "horizontalPush",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000006"
+    ],
+    "media": "bench",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/5/chest-press/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000006",
+    "version": 1,
+    "ru": {
+      "name": "Жим гантелей лёжа",
+      "steps": [
+        "Лягте на горизонтальную скамью, поставьте стопы на пол и прижмите лопатки к скамье.",
+        "С помощью партнёра поднимите обе гантели над грудью. Держите запястья прямо.",
+        "Одновременно опустите гантели по сторонам от груди и плавно выжмите их вверх."
+      ],
+      "mistakes": [
+        "Запястья заламываются назад.",
+        "Одна гантель опускается быстрее другой."
+      ]
+    },
+    "en": {
+      "name": "Dumbbell bench press",
+      "steps": [
+        "Lie on a flat bench with feet planted and shoulder blades against the pad.",
+        "Have a spotter help you position both weights above your chest. Keep your wrists straight.",
+        "Lower the weights together to either side of your chest, then press them back up smoothly."
+      ],
+      "mistakes": [
+        "Your wrists bend back.",
+        "One dumbbell drops faster than the other."
+      ]
+    },
+    "primary": [
+      "chest"
+    ],
+    "secondary": [
+      "triceps",
+      "frontDelts"
+    ],
+    "equipment": [
+      "dumbbell",
+      "bench"
+    ],
+    "movement": "horizontalPush",
+    "load": "perDumbbell",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000005"
+    ],
+    "media": "dumbbellBench",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000007",
+    "version": 1,
+    "ru": {
+      "name": "Сгибание рук с гантелями стоя",
+      "steps": [
+        "Встаньте прямо с гантелями в опущенных руках. Разверните ладони вперёд.",
+        "Согните руки, направляя гантели к плечам. Локти остаются у корпуса.",
+        "Медленно опустите гантели, сохраняя запястья прямыми."
+      ],
+      "mistakes": [
+        "Локти заметно уходят вперёд.",
+        "Кисти сгибаются при подъёме."
+      ]
+    },
+    "en": {
+      "name": "Standing dumbbell biceps curl",
+      "steps": [
+        "Stand tall with a dumbbell at each side and your palms facing forward.",
+        "Curl both weights toward your shoulders, keeping your elbows beside your ribs.",
+        "Lower the weights slowly with your wrists in line with your forearms."
+      ],
+      "mistakes": [
+        "Your elbows swing forward.",
+        "You curl your wrists as you lift."
+      ]
+    },
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "brachialis",
+      "forearms"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement": "curl",
+    "load": "perDumbbell",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000008"
+    ],
+    "media": "dumbbellCurl",
+    "source": "https://www.mayoclinic.org/healthy-lifestyle/fitness/multimedia/biceps-curl/vid-20084675"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000008",
+    "version": 1,
+    "ru": {
+      "name": "Сгибание рук со штангой стоя",
+      "steps": [
+        "Встаньте прямо. Возьмите гриф хватом снизу на ширине плеч.",
+        "Удерживая локти у боков, согните руки и поднимите гриф к плечам.",
+        "Плавно разогните руки и верните гриф к бёдрам."
+      ],
+      "mistakes": [
+        "Корпус раскачивается, помогая поднять штангу.",
+        "Гриф резко падает вниз после подъёма."
+      ]
+    },
+    "en": {
+      "name": "Standing barbell biceps curl",
+      "steps": [
+        "Stand upright and take a shoulder-width underhand grip on the bar.",
+        "Keep your elbows by your sides as you curl the bar toward your shoulders.",
+        "Gradually straighten your arms to bring the bar back to your thighs."
+      ],
+      "mistakes": [
+        "You rock your torso to start the lift.",
+        "You let the bar drop on the way down."
+      ]
+    },
+    "primary": [
+      "biceps"
+    ],
+    "secondary": [
+      "brachialis",
+      "forearms"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "movement": "curl",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000007"
+    ],
+    "media": "barbellCurl",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/"
+  }
+]

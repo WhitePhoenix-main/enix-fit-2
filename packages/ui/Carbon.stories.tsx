@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Segment, Wordmark, Panel, Field } from "./index";
+import { Segment, Wordmark, Panel, Field, Sheet, Button } from "./index";
 
 const meta = {
   title: "Enix/Carbon",
@@ -51,4 +51,28 @@ function Settings() {
 export const Preferences: Story = {
   name: "Профиль и выбор единиц",
   render: () => <Settings />,
+};
+
+function LibrarySheet() {
+  const [opened, open] = useState(false);
+  return (
+    <div data-concept="carbon" data-theme="dark" style={{ padding: 24 }}>
+      <Button onClick={() => open(true)}>Открыть карточку</Button>
+      {opened && (
+        <Sheet
+          title="Карточка упражнения"
+          label="Закрыть"
+          theme="dark"
+          locale="ru"
+          onClose={() => open(false)}
+        >
+          <Field label="Личная заметка" defaultValue="Скамья 2" />
+        </Sheet>
+      )}
+    </div>
+  );
+}
+export const ExerciseSheet: Story = {
+  name: "Карточка упражнения",
+  render: () => <LibrarySheet />,
 };

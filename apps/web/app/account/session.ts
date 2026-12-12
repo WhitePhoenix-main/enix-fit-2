@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AccountError,
@@ -13,7 +13,8 @@ import {
 import { accountText } from "@enix/i18n";
 
 export type Section = "home" | "workout" | "plans" | "progress" | "profile";
-type Mode = Section | "login" | "register" | "setup" | "loading" | "error";
+type Mode =
+  Section | "library" | "login" | "register" | "setup" | "loading" | "error";
 
 function currentScreen(
   hash: string,
@@ -25,6 +26,7 @@ function currentScreen(
   if (!profile.onboarded) return "setup";
   switch (hash) {
     case "workout":
+    case "library":
     case "plans":
     case "progress":
     case "profile":
@@ -171,6 +173,14 @@ export function useAccount() {
       setBusy(false);
     }
   }
+  const recheck = useCallback(() => {
+    generation.current++;
+    setPreview(null);
+    setMessage("session");
+    // Keep an error view mounted while the current account is checked. An
+    // unrelated 403 must not re-open the resource in a continuous loop.
+    void client.invalidateQueries({ queryKey: key });
+  }, [client]);
   return {
     profile,
     screen,
@@ -188,6 +198,7 @@ export function useAccount() {
       setMessage(null);
     },
     retry: () => void session.refetch(),
+    recheck,
     signin: (credentials: Credentials) => {
       const intent = screen === "register" ? "register" : "login";
       return run(() => authenticate(intent, credentials), intent);

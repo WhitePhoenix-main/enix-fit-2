@@ -32,6 +32,7 @@ internal static class BrowserSecurity
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy("credentials", context => PerAddress(context, 30));
             options.AddPolicy("account", context => PerAddress(context, 240));
+            options.AddPolicy("library", context => PerAddress(context, 240));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EnixFit.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -13,10 +14,28 @@ internal static class ApiContract
         {
             document.Info.Title = "Enix Fit API";
             document.Servers = [];
+            document.Components ??= new();
+            document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+            {
+                ["Session"] = new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Cookie,
+                    Name = "__Host-enix"
+                }
+            };
             return Task.CompletedTask;
         });
         options.AddOperationTransformer((operation, context, _) =>
         {
+            var metadata = context.Description.ActionDescriptor.EndpointMetadata;
+            if (metadata.OfType<IAuthorizeData>().Any() && !metadata.OfType<IAllowAnonymous>().Any())
+            {
+                operation.Security = [new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Session", context.Document)] = []
+                }];
+            }
             if (context.Description.HttpMethod is "POST" or "PUT" or "PATCH" or "DELETE")
             {
                 operation.Parameters ??= [];

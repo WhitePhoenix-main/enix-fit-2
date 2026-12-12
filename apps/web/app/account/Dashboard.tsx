@@ -6,10 +6,12 @@ import {
   Dumbbell,
   House,
   Layers3,
+  LibraryBig,
   LockKeyhole,
   UserRound,
 } from "lucide-react";
 import { Panel, Wordmark } from "@enix/ui";
+import { libraryText } from "@enix/i18n";
 import { calendarAt } from "./calendar";
 import type { AccountState } from "./session";
 
@@ -42,7 +44,11 @@ export function Navigation({ state }: { state: AccountState }) {
             key={key}
             href={"#" + key}
             data-section={key}
-            aria-current={key === screen ? "page" : undefined}
+            aria-current={
+              key === screen || (screen === "library" && key === "workout")
+                ? "page"
+                : undefined
+            }
           >
             <Icon size={21} />
             {t[key]}
@@ -97,7 +103,16 @@ export function Dashboard({ state }: { state: AccountState }) {
           <Icon size={34} aria-hidden="true" />
           <h2>{title}</h2>
           <p>{detail}</p>
-          <a href={demo} className="btn primary">
+          {screen === "workout" && (
+            <a className="btn primary" href="#library">
+              <LibraryBig size={18} />
+              {libraryText[locale].open}
+            </a>
+          )}
+          <a
+            href={demo}
+            className={screen === "workout" ? "btn outlined" : "btn primary"}
+          >
             {t.openDemo}
             <ArrowUpRight size={18} />
           </a>

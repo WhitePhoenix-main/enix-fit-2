@@ -1,0 +1,62 @@
+{
+  "origin": "Enix Fit",
+  "format": "procedural-svg",
+  "assets": [
+    {
+      "key": "squat",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000001",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "goblet",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000002",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "pushup",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000003",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "kneePushup",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000004",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "bench",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000005",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "dumbbellBench",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000006",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "dumbbellCurl",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000007",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "barbellCurl",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000008",
+      "exerciseVersion": 1,
+      "status": "local"
+    }
+  ]
+}

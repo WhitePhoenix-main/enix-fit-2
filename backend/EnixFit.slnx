@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="EnixFit.Api/EnixFit.Api.csproj" />
   <Folder Name="/Modules/">
+    <Project Path="Modules/Exercises/EnixFit.Exercises.csproj" />
     <Project Path="Modules/Identity/EnixFit.Identity.csproj" />
   </Folder>
   <Folder Name="/Tests/">

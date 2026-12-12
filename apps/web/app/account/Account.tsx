@@ -16,6 +16,7 @@ import { type Settings } from "@enix/api-client";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
 import { timeZones } from "./calendar";
+import { LibraryScreen } from "../library/LibraryScreen";
 
 function GuestControls({ state }: { state: AccountState }) {
   const { t, guest, setGuest } = state;
@@ -339,6 +340,13 @@ export function Account() {
           <main className="account-main">
             {screen === "profile" ? (
               <Preferences state={state} key={profile.id} />
+            ) : screen === "library" ? (
+              <LibraryScreen
+                key={profile.id}
+                profile={profile}
+                offline={offline}
+                recheck={state.recheck}
+              />
             ) : (
               <Dashboard state={state} />
             )}

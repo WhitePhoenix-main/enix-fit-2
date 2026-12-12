@@ -1,0 +1,453 @@
+.library {
+  max-width: 1390px;
+  margin: auto;
+}
+.library .lib-head h1 {
+  line-height: 1.4;
+  padding-inline-end: 0.1em;
+}
+.lib-thumb .motion.compact {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+.lib-back,
+.lib-actions,
+.lib-head,
+.lib-summary,
+.lib-search,
+.mine-toggle,
+.lib-icon,
+.exercise-row,
+.exercise-alt,
+.exercise-guide a,
+.note-form label span,
+.gym-link,
+.custom-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lib-back {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 14px;
+  min-height: 44px;
+  margin-top: -10px;
+  margin-bottom: 6px;
+}
+.lib-head {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.lib-actions {
+  width: 100%;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lib-actions .btn {
+  flex: auto;
+  min-height: 46px;
+  padding: 0 10px;
+  font-size: 13px;
+  gap: 7px;
+}
+.lib-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.lib-search,
+.lib-filters select {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  min-width: 0;
+  height: 46px;
+  padding-inline: 10px;
+  font-size: 14px;
+}
+.lib-search {
+  grid-column: 1/-1;
+  color: var(--muted);
+  padding: 0 14px;
+  gap: 11px;
+}
+.lib-search input {
+  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  height: 100%;
+  outline: none;
+}
+.lib-search input::placeholder {
+  color: var(--muted);
+  font-size: 14px;
+}
+.lib-search:focus-within {
+  outline: 2px solid var(--accent);
+}
+.lib-filters select {
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lib-filters select:nth-child(4) {
+  grid-column: 1/-1;
+}
+.lib-summary {
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 44px;
+  flex-wrap: wrap;
+}
+.lib-reset {
+  color: var(--accent);
+  min-height: 42px;
+}
+.mine-toggle {
+  margin-left: auto;
+  background: var(--chip);
+  padding: 0 12px;
+  border-radius: 20px;
+  gap: 6px;
+  min-height: 40px;
+}
+.mine-toggle[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.exercise-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.exercise-row {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  width: 100%;
+  min-height: 92px;
+  height: 100%;
+  padding: 10px;
+  text-align: left;
+  gap: 12px;
+}
+.exercise-row:hover {
+  border-color: var(--accent);
+}
+.lib-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 66px;
+  background: var(--chip);
+  color: var(--accent);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.lib-desc {
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.lib-desc b {
+  font-weight: inherit;
+}
+.lib-desc small,
+.gym-link small,
+.exercise-alt small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-top: 5px;
+}
+.lib-icon {
+  margin-left: auto;
+  color: var(--accent);
+  gap: 4px;
+  flex-direction: column;
+}
+.lib-icon svg:last-child {
+  color: var(--muted);
+}
+.lib-empty {
+  text-align: center;
+  min-height: 250px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+}
+.lib-empty > svg,
+.lib-success,
+.exercise-guide a,
+.exercise-alt svg,
+.custom-badge {
+  color: var(--accent);
+}
+.lib-empty p,
+.lib-editor p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.lib-success {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.exercise-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.exercise-meta {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.exercise-meta > div {
+  display: grid;
+  grid-template-columns: minmax(95px, 0.9fr) minmax(0, 1.3fr);
+  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  padding-block: 12px;
+}
+.exercise-meta dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.exercise-meta dd {
+  text-align: right;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.exercise-guide,
+.note-form,
+.lib-gyms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.exercise-guide h3,
+.lib-editor h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  letter-spacing: -0.02em;
+}
+.exercise-guide ul,
+.exercise-guide ol {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.exercise-guide ul {
+  list-style: disc;
+}
+.exercise-guide ol {
+  list-style: decimal;
+}
+.exercise-guide li {
+  padding-left: 4px;
+}
+.exercise-guide li::marker {
+  font-weight: 800;
+  color: var(--accent);
+}
+.exercise-guide a {
+  font-size: 13px;
+  line-height: 1.5;
+  width: fit-content;
+  overflow-wrap: anywhere;
+}
+.exercise-alt,
+.gym-link {
+  justify-content: space-between;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  background: var(--chip);
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.exercise-alt small {
+  margin: 0 0 3px;
+}
+.exercise-detail svg,
+.lib-gyms svg {
+  flex-shrink: 0;
+}
+.note-form {
+  gap: 12px;
+}
+.note-form label span {
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.note-form .lib-success {
+  margin: 0;
+}
+.lib-editor textarea,
+.note-form textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  font: inherit;
+  font-weight: 500;
+  font-size: 16px;
+  background: var(--chip);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  padding: 12px;
+}
+.note-form textarea::placeholder {
+  color: var(--muted);
+  font-size: 14px;
+}
+.lib-editor.carbon-form .field select,
+.lib-editor.carbon-form .field input {
+  background: var(--chip);
+  padding: 0 10px;
+  text-overflow: ellipsis;
+}
+.lib-editor {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gym-item {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 40px;
+  gap: 10px;
+}
+.gym-item legend {
+  font-size: 14px;
+  padding-right: 10px;
+}
+.gym-item .field:last-child {
+  grid-column: 1/-1;
+}
+.remove-item {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.remove-item:disabled {
+  opacity: 0.35;
+}
+.gym-link span {
+  flex: 1;
+}
+@media (min-width: 640px) {
+  .lib-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lib-actions {
+    width: auto;
+  }
+  .lib-actions .btn {
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+  .exercise-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .lib-filters {
+    grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  }
+  .lib-search {
+    grid-column: auto;
+  }
+  .lib-summary {
+    margin: 14px 0 16px;
+  }
+}
+@media (min-width: 840px) {
+  .exercise-detail {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    gap: var(--space);
+  }
+  .exercise-detail > div:first-child {
+    position: sticky;
+    top: 76px;
+  }
+  .lib-filters:has(select:nth-child(4)) {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  }
+  .lib-filters select:nth-child(4) {
+    grid-column: auto;
+  }
+  .lib-icon {
+    flex-direction: row;
+  }
+  .exercise-row {
+    padding: 14px;
+    gap: 16px;
+  }
+  .lib-desc {
+    font-size: 16px;
+  }
+  .lib-desc small {
+    font-size: 13px;
+  }
+}
+@media (min-width: 1280px) {
+  .lib-head {
+    margin-bottom: 30px;
+  }
+  .lib-search,
+  .lib-filters select {
+    height: 52px;
+    padding-inline: 16px;
+  }
+  .lib-filters {
+    grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .exercise-row {
+    min-height: 112px;
+    padding: 16px;
+    gap: 20px;
+  }
+  .lib-desc {
+    font-size: 17px;
+  }
+  .lib-thumb {
+    width: 92px;
+    height: 80px;
+  }
+}
+@media (min-width: 1710px) {
+  .exercise-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .exercise-row {
+    gap: 14px;
+  }
+  .lib-thumb {
+    width: 80px;
+    height: 70px;
+  }
+}

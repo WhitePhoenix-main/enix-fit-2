@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EnixFit.Exercises;
 using EnixFit.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ public sealed partial class PostgresTests
         var db = scope.ServiceProvider.GetRequiredService<IdentityStore>();
         Assert.Equal(connection.Database, db.Database.GetDbConnection().Database);
         await app.Services.MigrateIdentityAsync(token);
+        await app.Services.MigrateExercisesAsync(token);
         return app;
     }
 
