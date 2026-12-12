@@ -1,0 +1,16 @@
+{
+  "name": "@enix/ui",
+  "private": true,
+  "exports": {
+    ".": "./index.tsx",
+    "./theme.css": "./theme.css"
+  },
+  "dependencies": {
+    "radix-ui": "1.8.4",
+    "lucide-react": "1.91.0"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

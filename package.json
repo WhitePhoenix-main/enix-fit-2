@@ -1,0 +1,38 @@
+{
+  "name": "enix-fit",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @enix/web",
+    "build": "npm run build -w @enix/web",
+    "start": "npm run start -w @enix/web",
+    "typecheck": "tsc --noEmit -p apps/web/tsconfig.json",
+    "test": "vitest run tests/web",
+    "e2e": "playwright test",
+    "api:generate": "openapi-typescript backend/openapi.json -o packages/api-client/schema.ts",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook:build": "storybook build --disable-telemetry",
+    "format": "prettier --write apps/web/app packages/ui packages/i18n tests/web tests/e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "~5.9.3",
+    "openapi-typescript": "7.13.0",
+    "vitest": "5.1.2",
+    "vite": "^8",
+    "@playwright/test": "1.66.0",
+    "@axe-core/playwright": "4.14.1",
+    "storybook": "^11",
+    "@storybook/react-vite": "^11",
+    "prettier": "3.10.2",
+    "sharp": "0.35.6"
+  }
+}

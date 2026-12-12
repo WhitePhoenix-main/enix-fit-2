@@ -1,0 +1,20 @@
+export type Locale = "ru" | "en";
+export const statusText = {
+  ru: {
+    title: "Состояние сервисов",
+    checking: "Проверяем соединение…",
+    online: "API и PostgreSQL доступны",
+    unavailable: "Сервис недоступен",
+    retry: "Проверить ещё раз",
+  },
+  en: {
+    title: "Service status",
+    checking: "Checking connection…",
+    online: "API and PostgreSQL are ready",
+    unavailable: "Service unavailable",
+    retry: "Check again",
+  },
+} satisfies Record<Locale, Record<string, string>>;
+
+export const toDisplayWeight = (kg: number, unit: "kg" | "lb") =>
+  Math.round((unit === "kg" ? kg : kg / 0.45359237) * 10) / 10;

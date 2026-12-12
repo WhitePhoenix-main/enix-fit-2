@@ -1,0 +1,8 @@
+{
+  "name": "@enix/api-client",
+  "private": true,
+  "exports": "./index.ts",
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  }
+}

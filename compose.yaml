@@ -1,0 +1,20 @@
+name: enix-fit
+services:
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_DB: enixfit
+      POSTGRES_USER: enixfit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - enix_pg:/var/lib/postgresql
+      - ./infrastructure/init.sql:/docker-entrypoint-initdb.d/10-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U enixfit -d enixfit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  enix_pg:

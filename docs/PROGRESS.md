@@ -5,5 +5,8 @@
 | Этап | Статус | Свидетельство |
 |---|---|---|
 | 00 | Tested | [Спецификация](PRODUCT_SPEC.md), [конкуренты](COMPETITORS.md), [45 сценариев](SCENARIOS.md), [научные основания](ENIX_ENGINE.md), [этапы 00–18](ROADMAP.md) |
+| 01 | Tested частично | Web, API, PostgreSQL, миграция, генерация контракта, локальные тесты. CI и Compose Implemented. Запуск контейнера Blocked из-за недоступного движка |
+| 02 | In Progress | Подготовка сравнения направлений |
+| 03–18 | Planned | См. [очередь](BACKLOG.md) |
 
 Проверки описаны в [QA](QA_REPORT.md).

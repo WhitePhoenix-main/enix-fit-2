@@ -1,0 +1,58 @@
+using System.Net;
+using EnixFit.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Xunit;
+
+namespace EnixFit.Api.Tests;
+
+public sealed class PostgresTests
+{
+    public static bool HasTestDatabase =>
+        !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ENIX_TEST_POSTGRES"));
+
+    [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    public async Task MigrationsAreRepeatableAndIdentityPersistsOnlyUniqueEmails()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ENIX_TEST_POSTGRES"));
+        Assert.EndsWith("_test", connection.Database, StringComparison.Ordinal);
+        await using var app = new ApiFactory(connection.ConnectionString);
+        using var client = app.CreateClient();
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityStore>();
+        Assert.Equal(connection.Database, db.Database.GetDbConnection().Database);
+        if ((await db.Database.GetPendingMigrationsAsync(token)).Any())
+        {
+            using var pending = await client.GetAsync("/api/health/ready", token);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, pending.StatusCode);
+        }
+
+        await app.Services.MigrateIdentityAsync(token);
+        await app.Services.MigrateIdentityAsync(token);
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync(token));
+        Assert.Equal("""{"status":"healthy"}""", await client.GetStringAsync("/api/health/ready", token));
+
+        // Never truncate the database. Transaction disposal rolls back the test account.
+        await using var transaction = await db.Database.BeginTransactionAsync(token);
+        var manager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var name = Guid.NewGuid().ToString("N");
+        var email = $"{name}@example.invalid";
+        var user = new ApplicationUser { UserName = name, Email = email };
+        Assert.True((await manager.CreateAsync(user)).Succeeded);
+        db.ChangeTracker.Clear();
+        var loaded = await manager.FindByEmailAsync(email.ToUpperInvariant());
+        Assert.Equal(user.Id, loaded?.Id);
+
+        var duplicate = await manager.CreateAsync(new ApplicationUser
+        {
+            UserName = name + "2",
+            Email = email.ToUpperInvariant()
+        });
+        Assert.Contains(duplicate.Errors, error => error.Code == "DuplicateEmail");
+    }
+}

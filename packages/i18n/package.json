@@ -1,0 +1,5 @@
+{
+  "name": "@enix/i18n",
+  "private": true,
+  "exports": "./index.ts"
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="EnixFit.Api/EnixFit.Api.csproj" />
+  <Folder Name="/Modules/">
+    <Project Path="Modules/Identity/EnixFit.Identity.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="../tests/backend/EnixFit.Api.Tests.csproj" />
+  </Folder>
+</Solution>

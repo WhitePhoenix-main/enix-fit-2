@@ -1,0 +1,54 @@
+name: Enix Fit
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-bookworm
+        env:
+          POSTGRES_USER: enixfit
+          POSTGRES_PASSWORD: ci-ephemeral
+          POSTGRES_DB: enixfit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U enixfit -d enixfit_test"
+          --health-interval 5s --health-timeout 4s --health-retries 12
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+      ENIX_TEST_POSTGRES: Host=127.0.0.1;Database=enixfit_test;Username=enixfit;Password=ci-ephemeral
+      ConnectionStrings__Postgres: Host=127.0.0.1;Database=postgres;Username=enixfit;Password=ci-ephemeral
+      POSTGRES_PASSWORD: ci-ephemeral
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: docker compose config --quiet
+      - run: dotnet restore backend/EnixFit.slnx --locked-mode
+      - run: dotnet build backend/EnixFit.slnx -c Release --no-restore
+      - run: dotnet test --solution backend/EnixFit.slnx -c Release --no-build
+      - run: npm ci
+      - run: node tests/docs/check.mjs
+      - run: npm run api:generate && git diff --exit-code -- backend/openapi.json packages/api-client/schema.ts
+      - run: npm run typecheck && npm test && npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Live web and PostgreSQL
+        run: |
+          dotnet run --project backend/EnixFit.Api -c Release --no-build -- --migrate
+          dotnet run --project backend/EnixFit.Api -c Release --no-build &
+          trap 'kill "$!"' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5080/api/health/ready
+          ENIX_LIVE=1 npm run e2e

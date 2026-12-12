@@ -1,0 +1,49 @@
+[data-concept] {
+  --canvas: #101319;
+  --surface: #1c212a;
+  --ink: #f2f4f7;
+  --muted: #a8b1c0;
+  --accent: #9ee85b;
+  --on-accent: #101319;
+  --line: #313842;
+  --radius: 18px;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: "Manrope Variable", Arial, sans-serif;
+}
+.panel {
+  padding: 24px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.btn {
+  min-height: 44px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn.quiet {
+  color: var(--ink);
+}
+.btn.outline {
+  border: 1px solid var(--line);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
