@@ -8,7 +8,7 @@ using Xunit;
 
 namespace EnixFit.Api.Tests;
 
-public sealed class PostgresTests
+public sealed partial class PostgresTests
 {
     public static bool HasTestDatabase =>
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ENIX_TEST_POSTGRES"));

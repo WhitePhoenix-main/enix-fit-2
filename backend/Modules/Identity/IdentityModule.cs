@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -21,10 +24,42 @@ public static class IdentityModule
         {
             options.User.RequireUniqueEmail = true;
             options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+            options.Password.RequiredLength = 15;
+            options.Password.RequireDigit = false;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<IdentityStore>();
 
+        services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);
+        services.AddScoped<BrowserSessions>();
+        services.AddSingleton<CredentialThrottle>();
+        services.AddSingleton<IAntiforgeryAdditionalDataProvider, SessionAntiforgeryData>();
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+        {
+            options.Cookie.Name = "__Host-enix";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.Path = "/";
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Lax;
+            options.SlidingExpiration = true;
+            options.ExpireTimeSpan = TimeSpan.FromHours(8);
+            options.Events.OnValidatePrincipal = context => context.HttpContext.RequestServices
+                .GetRequiredService<BrowserSessions>().ValidateAsync(context);
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            };
+        });
+        services.AddAuthorization();
         services.AddHealthChecks().AddCheck<IdentityReadiness>("identity", timeout: TimeSpan.FromSeconds(4));
     }
 
@@ -39,6 +74,15 @@ public static class IdentityModule
 
         await db.Database.MigrateAsync(token);
     }
+}
+
+internal sealed class SessionAntiforgeryData : IAntiforgeryAdditionalDataProvider
+{
+    public string GetAdditionalData(HttpContext context) =>
+        context.User.FindFirst(BrowserSessions.SessionId)?.Value ?? "anonymous";
+
+    public bool ValidateAdditionalData(HttpContext context, string additionalData) =>
+        additionalData == GetAdditionalData(context);
 }
 
 internal sealed class IdentityReadiness(IdentityStore db) : IHealthCheck

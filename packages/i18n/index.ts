@@ -19,3 +19,4 @@ export const statusText = {
 export const toDisplayWeight = (kg: number, unit: "kg" | "lb") =>
   Math.round((unit === "kg" ? kg : kg / 0.45359237) * 10) / 10;
 export { copy } from "./demo";
+export { accountText } from "./account";

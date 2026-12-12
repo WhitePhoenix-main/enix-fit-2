@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  AccountError,
+  authenticate,
+  getProfile,
+  putProfile,
+  revokeSession,
+  type Credentials,
+  type Profile,
+  type Settings,
+} from "@enix/api-client";
+import { accountText } from "@enix/i18n";
+
+export type Section = "home" | "workout" | "plans" | "progress" | "profile";
+type Mode = Section | "login" | "register" | "setup" | "loading" | "error";
+
+function currentScreen(
+  hash: string,
+  profile: Profile | null | undefined,
+  failed: boolean,
+): Mode {
+  if (profile === undefined) return failed ? "error" : "loading";
+  if (!profile) return hash === "register" ? "register" : "login";
+  if (!profile.onboarded) return "setup";
+  switch (hash) {
+    case "workout":
+    case "plans":
+    case "progress":
+    case "profile":
+      return hash;
+    default:
+      return "home";
+  }
+}
+type Display = Pick<Settings, "theme" | "locale">;
+const key = ["session"] as const;
+type Message =
+  | "invalid"
+  | "duplicate"
+  | "badProfile"
+  | "session"
+  | "busy"
+  | "exitFailed"
+  | "unavailable";
+
+export function useAccount() {
+  const client = useQueryClient();
+  const session = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => getProfile(signal),
+    retry: false,
+    networkMode: "always",
+    gcTime: 0,
+    refetchOnWindowFocus: true,
+  });
+  const profile = session.data;
+  const [route, go] = useState("");
+  const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
+  const [preview, setPreview] = useState<Display | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const generation = useRef(0);
+  const screen = currentScreen(route, profile, session.isError);
+  const editing = screen === "profile" || screen === "setup";
+  const prefs = (editing && preview) || profile || guest;
+  const t = accountText[prefs.locale];
+
+  useEffect(() => {
+    function change() {
+      setPreview(null);
+      setMessage(null);
+      setSaved(false);
+      go(location.hash.slice(1));
+      window.scrollTo(0, 0);
+    }
+    function refresh() {
+      generation.current++;
+      setPreview(null);
+      setMessage(null);
+      setSaved(false);
+      void client.resetQueries({ queryKey: key });
+    }
+    function restore(e: PageTransitionEvent) {
+      if (e.persisted) refresh();
+    }
+    function connection() {
+      setOffline(!navigator.onLine);
+    }
+    change();
+    connection();
+    if ("BroadcastChannel" in window) {
+      channel.current = new BroadcastChannel("enix-fit-session");
+      channel.current.onmessage = refresh;
+    }
+    window.addEventListener("hashchange", change);
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("offline", connection);
+    window.addEventListener("online", connection);
+    return () => {
+      channel.current?.close();
+      channel.current = null;
+      window.removeEventListener("hashchange", change);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("offline", connection);
+      window.removeEventListener("online", connection);
+    };
+  }, [client]);
+  useEffect(() => {
+    document.documentElement.lang = prefs.locale;
+  }, [prefs.locale]);
+  useEffect(() => {
+    if (screen === "loading" || screen === "error") return;
+    if (location.hash !== "#" + screen)
+      history.replaceState(null, "", "#" + screen);
+    const title = document.querySelector<HTMLElement>("[data-account] h1");
+    title?.focus({ preventScroll: true });
+  }, [screen]);
+
+  async function run(
+    task: () => Promise<Profile | null>,
+    intent: "login" | "register" | "save" | "logout",
+  ) {
+    if (busy || offline) return;
+    const revision = generation.current;
+    setBusy(true);
+    setMessage(null);
+    setSaved(false);
+    try {
+      await client.cancelQueries({ queryKey: key });
+      const result = await task();
+      await client.cancelQueries({ queryKey: key });
+      if (generation.current !== revision) {
+        void client.resetQueries({ queryKey: key });
+        return;
+      }
+      client.setQueryData<Profile | null>(key, result);
+      setPreview(intent === "register" ? guest : null);
+      if (intent === "logout") {
+        setGuest({ locale: prefs.locale, theme: prefs.theme });
+        go("login");
+      } else if (intent === "save" && screen === "profile") setSaved(true);
+      else go("home");
+      channel.current?.postMessage("refresh");
+    } catch (error) {
+      if (generation.current !== revision) return;
+      const code = error instanceof AccountError ? error.status : 0;
+      if (
+        code === 409 ||
+        code === 403 ||
+        (code === 401 && intent !== "login")
+      ) {
+        setPreview(null);
+        void client.resetQueries({ queryKey: key });
+        setMessage("session");
+      } else if (code === 429) setMessage("busy");
+      else if (intent === "logout") setMessage("exitFailed");
+      else if (code === 400 || code === 401)
+        setMessage(
+          intent === "register"
+            ? "duplicate"
+            : intent === "save"
+              ? "badProfile"
+              : "invalid",
+        );
+      else setMessage("unavailable");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return {
+    profile,
+    screen,
+    t,
+    guest,
+    prefs,
+    busy,
+    offline,
+    saved,
+    message: message ? t[message] : null,
+    setGuest,
+    preview: (value: Display | null) => {
+      setSaved(false);
+      setPreview(value);
+      setMessage(null);
+    },
+    retry: () => void session.refetch(),
+    signin: (credentials: Credentials) => {
+      const intent = screen === "register" ? "register" : "login";
+      return run(() => authenticate(intent, credentials), intent);
+    },
+    save: (settings: Settings) =>
+      profile && run(() => putProfile(profile.id, settings), "save"),
+    logout: () =>
+      profile &&
+      run(() => revokeSession(profile.id).then(() => null), "logout"),
+  };
+}
+export type AccountState = ReturnType<typeof useAccount>;

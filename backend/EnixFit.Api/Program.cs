@@ -7,14 +7,9 @@ using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIdentityModule();
+builder.AddBrowserSecurity();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi(options =>
-    options.AddDocumentTransformer((document, _, _) =>
-    {
-        document.Info.Title = "Enix Fit API";
-        document.Servers = [];
-        return Task.CompletedTask;
-    }));
+builder.Services.AddOpenApi(ApiContract.Configure);
 
 var telemetry = builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService("EnixFit.Api"))
@@ -32,13 +27,14 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
     return;
 }
 
-app.UseExceptionHandler();
+app.UseBrowserSecurity();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.MapHealthEndpoints();
+app.MapIdentityModule();
 await app.RunAsync();
 
 public partial class Program;

@@ -27,8 +27,10 @@ internal static class HealthEndpoints
                 : Results.Json(new HealthResponse("unhealthy"), statusCode: StatusCodes.Status503ServiceUnavailable);
         })
         .WithName("GetReadiness")
+        .RequireRateLimiting("readiness")
         .WithSummary("Check PostgreSQL connectivity and applied migrations.")
         .Produces<HealthResponse>()
+        .ProducesProblem(StatusCodes.Status429TooManyRequests)
         .Produces<HealthResponse>(StatusCodes.Status503ServiceUnavailable);
     }
 }

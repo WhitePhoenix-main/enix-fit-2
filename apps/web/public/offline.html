@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Enix Fit · Нет связи / Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --canvas: #0e1013;
+        --ink: #f2f4f7;
+        --muted: #a9b0ba;
+        --accent: #a9ee64;
+        --on-accent: #101607;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --canvas: #f3f5f6;
+          --ink: #13171b;
+          --muted: #58616b;
+          --accent: #286911;
+          --on-accent: #fff;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        padding: 1.5rem;
+      }
+      strong {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        letter-spacing: 0.08em;
+      }
+      img {
+        border-radius: 10px;
+      }
+      h1 {
+        font-size: clamp(1.7rem, 5vw, 2.2rem);
+        line-height: 1.2;
+        margin: 2rem 0 1rem;
+      }
+      p {
+        color: var(--muted);
+        margin: 0.75rem 0;
+      }
+      a {
+        display: inline-block;
+        margin-top: 1rem;
+        padding: 0.8rem 1.25rem;
+        color: var(--on-accent);
+        background: var(--accent);
+        font-weight: 700;
+        border-radius: 11px;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <strong
+        ><img src="/icons/carbon-v1-192.png" alt="" width="42" height="42" />
+        ENIX FIT</strong
+      >
+      <h1>Нет связи <span lang="en">/ Offline</span></h1>
+      <p>Чтобы открыть дневник, подключитесь к интернету и попробуйте снова.</p>
+      <p lang="en">
+        Connect to the internet and try again to open your training log.
+      </p>
+      <a href="/">Повторить <span lang="en">/ Try again</span></a>
+    </main>
+  </body>
+</html>

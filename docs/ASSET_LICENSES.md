@@ -14,6 +14,8 @@
 
 Знак из трёх штрихов и циферблат Pulse созданы в коде проекта. Скриншоты в docs/review получены из локального интерфейса с демонстрационными данными. Проверка товарного знака пока не проводилась.
 
+Stage 03 использует тот же Carbon на экране входа и в пустом дневнике. Четыре [PNG для PWA](../apps/web/public/icons/) получены из [знака Enix Fit](../apps/web/app/icon.svg). Размеры, фон и версия maskable описаны в [реестре PWA](PWA.md). Снимки в docs/qa/stage03 сделаны в Chromium с тестовыми данными.
+
 ### Запрос Carbon
 
 > Use case: photorealistic-natural. Full bleed landscape 2:1, an original luxury sports editorial photograph for a workout dashboard, no typography, no text, no watermark. A single athletic adult man in a sleeveless dark training shirt, bent forward in concentration, chin down, about to start a heavy set, chalk on hands. Tight three-quarter side profile looking down to the LEFT. Camera level with shoulders. Strong muscular shoulder, arms and face, close-up with short hair, perspiration on skin, hard light tracing the shoulder. Keep head and arms visible in the right half of frame, face around 68 percent from left, isolated against a totally black industrial gym background with very soft out-of-focus equipment. Left third nearly solid black for future overlay. High contrast pure black and white silver gelatin photo, sharp fine detail, dramatic premium performance campaign. No brands, no letters, no borders, no interface, no color.
