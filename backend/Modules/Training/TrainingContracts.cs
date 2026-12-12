@@ -1,0 +1,70 @@
+using System.Text.Json.Serialization;
+
+namespace EnixFit.Training;
+
+public sealed record TrainingLog(Guid UserId, WorkoutSession? Active, WorkoutSession[] History);
+
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutSession(Guid Id, int Revision, string Status, DateTimeOffset StartedAt,
+    DateTimeOffset? FinishedAt, DateTimeOffset? PausedAt, long PausedMs, string TimeZone, string Unit,
+    Guid? RepeatedFrom, WorkoutData Data, ExerciseSnapshot[] Snapshots);
+
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record ExerciseSnapshot(Guid EntryId, Guid ExerciseId, int Version, string Ru, string En,
+    string Load, string[] Primary, string[] Secondary, string[] Equipment);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutCommand(
+    [property: JsonRequired] Guid SessionId,
+    [property: JsonRequired] Guid OperationId,
+    [property: JsonRequired] int BaseRevision,
+    [property: JsonRequired] string Action,
+    [property: JsonRequired] string TimeZone,
+    [property: JsonRequired] string Unit,
+    [property: JsonRequired] Guid? RepeatedFrom,
+    [property: JsonRequired] WorkoutData Data);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutData(
+    [property: JsonRequired] string Title,
+    [property: JsonRequired] string Notes,
+    [property: JsonRequired] WorkoutEntry[] Entries,
+    [property: JsonRequired] DateTimeOffset? RestUntil,
+    [property: JsonRequired] int RestLeftMs);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutEntry(
+    [property: JsonRequired] Guid Id,
+    [property: JsonRequired] Guid ExerciseId,
+    [property: JsonRequired] int Group,
+    [property: JsonRequired] string Notes,
+    [property: JsonRequired] WorkoutSet[] Sets);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutSet(
+    [property: JsonRequired] Guid Id,
+    [property: JsonRequired] bool Done,
+    [property: JsonRequired] decimal? Weight,
+    [property: JsonRequired] int? Reps,
+    [property: JsonRequired] int? DurationSeconds,
+    [property: JsonRequired] decimal? DistanceMeters,
+    [property: JsonRequired] decimal? Rir,
+    [property: JsonRequired] decimal? Rpe,
+    [property: JsonRequired] string Kind,
+    [property: JsonRequired] string Role,
+    [property: JsonRequired] string Side,
+    [property: JsonRequired] bool Amrap,
+    [property: JsonRequired] string Structure,
+    [property: JsonRequired] string Notes,
+    [property: JsonRequired] WorkoutSegment[] Segments);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record WorkoutSegment(
+    [property: JsonRequired] decimal? Weight,
+    [property: JsonRequired] int Reps,
+    [property: JsonRequired] int PauseSeconds);

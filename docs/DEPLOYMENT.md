@@ -77,3 +77,7 @@ node tests/e2e/export-review.mjs
 Последняя команда готовит сравнение в test-results/review-candidate. Эталоны в docs/review остаются неизменными. На Windows запустите `npm run e2e -- tests/e2e/carbon.spec.ts --workers=2` для 12 сравнений в Chromium. Остальные ОС используют функциональную матрицу. Данные зафиксированы параметром freeze=1. Размеры 390 × 844 и 1440 × 900 отражают видимую часть страницы. [Галерея](review/index.html) открывается локально без сервера. Для перехода в демо требуется запущенный Next.js.
 
 Режимы проверки на странице /demo задаются параметрами concept=carbon|pulse|tempo, screen=home|workout|progress, theme=dark|light, lang=ru|en, unit=kg|lb и state=normal|empty|loading|error|offline. Образец [английской аналитики](http://127.0.0.1:3000/demo?concept=carbon&screen=progress&lang=en&theme=light&unit=lb). Параметр offline показывает состояние интерфейса при отсутствии сети. Тренировки с IndexedDB запланированы отдельно.
+
+### Свободная тренировка
+
+На Stage 05 команда --migrate дополнительно обновляет схему training. Выполняйте `npm run e2e -- tests/e2e/training --workers=3` с ENIX_LIVE=1 и тестовыми данными. Набор создаёт три отдельных синтетических аккаунта в базе запущенного API. При ENIX_SHOTS=1 снимки состояний с подставленными ответами сохраняются в test-results/training. Не запускайте проверки прав и доступности таблиц xUnit одновременно с браузерными на одной БД. Для проверки в двух терминалах используйте отдельные enixfit и enixfit_test.

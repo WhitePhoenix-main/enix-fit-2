@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EnixFit.Identity;
+using EnixFit.Training;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -57,15 +58,29 @@ internal static class ApiContract
                 AddChoices(schema, "theme", "dark", "light");
                 AddChoices(schema, "unit", "kg", "lb");
             }
+            if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
+                AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+            if (context.JsonTypeInfo.Type == typeof(WorkoutSet) || context.JsonTypeInfo.Type == typeof(WorkoutSegment))
+            {
+                // Nullable numbers otherwise inherit the web default permitting JSON strings.
+                foreach (var property in schema.Properties!.Values.OfType<OpenApiSchema>())
+                {
+                    if ((property.Type & (JsonSchemaType.Integer | JsonSchemaType.Number)) is > 0)
+                    {
+                        property.Type &= ~JsonSchemaType.String;
+                        property.Pattern = null;
+                    }
+                }
+            }
             return Task.CompletedTask;
         });
     }
 
-    private static void AddChoices(OpenApiSchema schema, string name, string first, string second)
+    private static void AddChoices(OpenApiSchema schema, string name, params string[] choices)
     {
         if (schema.Properties?[name] is OpenApiSchema property)
         {
-            property.Enum = [JsonValue.Create(first), JsonValue.Create(second)];
+            property.Enum = [.. choices.Select(choice => JsonValue.Create(choice))];
         }
     }
 }

@@ -10,6 +10,7 @@ public static class ExercisesModule
     public static void AddExercisesModule(this IServiceCollection services)
     {
         services.AddSingleton(EditorialCatalog.Load());
+        services.AddScoped<IExerciseLookup, ExerciseLookup>();
         services.AddDbContext<ExerciseStore>((provider, options) =>
         {
             var connection = provider.GetRequiredService<IConfiguration>().GetConnectionString("Postgres");

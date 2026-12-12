@@ -33,6 +33,7 @@ internal static class BrowserSecurity
             options.AddPolicy("credentials", context => PerAddress(context, 30));
             options.AddPolicy("account", context => PerAddress(context, 240));
             options.AddPolicy("library", context => PerAddress(context, 240));
+            options.AddPolicy("training", context => PerAddress(context, 240));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }
@@ -60,8 +61,16 @@ internal static class BrowserSecurity
                     http.Response.StatusCode = 403;
                     return;
                 }
+                var limit = HttpMethods.IsPost(http.Request.Method) &&
+                    string.Equals(http.Request.Path.Value?.TrimEnd('/'), "/api/v1/training/operations",
+                        StringComparison.OrdinalIgnoreCase) ? 512 * 1024 : 16_384;
+                if (http.Request.ContentLength > limit)
+                {
+                    http.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                    return;
+                }
                 if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
-                    size.MaxRequestBodySize = 16_384;
+                    size.MaxRequestBodySize = limit;
             }
             await next();
         });

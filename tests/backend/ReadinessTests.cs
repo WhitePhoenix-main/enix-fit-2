@@ -1,5 +1,6 @@
 using System.Net;
 using EnixFit.Exercises;
+using EnixFit.Training;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,18 +20,32 @@ public sealed partial class PostgresTests
     [InlineData("gyms")]
     [InlineData("items")]
     [InlineData("restricted")]
-    public async Task ReadinessFailsClosedWhenExerciseStorageIsUnavailable(string condition)
+    public Task ReadinessFailsClosedWhenExerciseStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<ExerciseStore>(condition);
+
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("trainingHistory")]
+    [InlineData("sessions")]
+    [InlineData("operations")]
+    [InlineData("clocks")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenTrainingStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<TrainingStore>(condition);
+
+    private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
         var token = TestContext.Current.CancellationToken;
         await using var app = await MigratedAppAsync(token);
         await using var scope = app.Services.CreateAsyncScope();
-        var store = scope.ServiceProvider.GetRequiredService<ExerciseStore>();
+        var store = scope.ServiceProvider.GetRequiredService<TStore>();
 
         // The probe and the simulated fault share one connection. No schema or role
         // changes are committed, including when a request fails or the test is cancelled.
         await using var probe = app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<ExerciseStore>();
+            services.RemoveAll<TStore>();
             services.AddSingleton(store);
         }));
         using var client = probe.CreateClient();
@@ -54,6 +69,10 @@ public sealed partial class PostgresTests
                 "notes" => """ALTER TABLE exercises."Notes" RENAME TO missing_notes""",
                 "gyms" => """ALTER TABLE exercises."Gyms" RENAME TO missing_gyms""",
                 "items" => """ALTER TABLE exercises."GymItems" RENAME TO missing_items""",
+                "trainingHistory" => """ALTER TABLE training."__EFMigrationsHistory" RENAME TO missing_history""",
+                "sessions" => """ALTER TABLE training."Sessions" RENAME TO missing_sessions""",
+                "operations" => """ALTER TABLE training."Operations" RENAME TO missing_operations""",
+                "clocks" => """ALTER TABLE training."OwnerClocks" RENAME TO missing_clocks""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };

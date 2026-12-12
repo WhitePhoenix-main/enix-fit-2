@@ -1,6 +1,6 @@
 # ADR 0001 · Границы модулей и данных
 
-12 декабря 2026 · Stage 01 · **Implemented** для хоста и Identity. 13 декабря 2026 · Stage 04 · подключён модуль Exercises. Остальные доменные модули **Planned**.
+12 декабря 2026 · Stage 01 · **Implemented** для хоста и Identity. 13 декабря 2026 · Stages 04–05 · подключены Exercises и Training. Снимки в Training используют контракт IExerciseLookup. Остальные доменные модули **Planned**.
 
 ## Задача
 

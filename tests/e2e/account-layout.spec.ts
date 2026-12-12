@@ -67,6 +67,15 @@ for (const state of ["guest", "onboarding", "member"] as const) {
         page,
       }, info) => {
         const errors: string[] = [];
+        await page.route("**/api/v1/training", (route) =>
+          route.fulfill({
+            json: {
+              userId: "11111111-2222-4333-8444-555555555555",
+              active: null,
+              history: [],
+            },
+          }),
+        );
         page.on("pageerror", (error) => errors.push(error.message));
         await page.route("**/api/v1/profile", (route) => {
           if (route.request().method() !== "GET")
@@ -122,7 +131,9 @@ for (const state of ["guest", "onboarding", "member"] as const) {
               if (
                 process.env.ENIX_SHOTS === "1" &&
                 [390, 1440].includes(width) &&
-                ["login", "setup", "home", "profile", "workout"].includes(screen)
+                ["login", "setup", "home", "profile", "workout"].includes(
+                  screen,
+                )
               ) {
                 await page.screenshot({
                   path: `test-results/account/${label}.png`,

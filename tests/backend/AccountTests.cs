@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EnixFit.Exercises;
 using EnixFit.Identity;
+using EnixFit.Training;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -23,6 +24,7 @@ public sealed partial class PostgresTests
         Assert.Equal(connection.Database, db.Database.GetDbConnection().Database);
         await app.Services.MigrateIdentityAsync(token);
         await app.Services.MigrateExercisesAsync(token);
+        await app.Services.MigrateTrainingAsync(token);
         return app;
     }
 

@@ -1,6 +1,7 @@
 using EnixFit.Api;
 using EnixFit.Exercises;
 using EnixFit.Identity;
+using EnixFit.Training;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -9,6 +10,7 @@ using OpenTelemetry.Trace;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddIdentityModule();
 builder.Services.AddExercisesModule();
+builder.Services.AddTrainingModule();
 builder.AddBrowserSecurity();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi(ApiContract.Configure);
@@ -27,6 +29,7 @@ if (args.Contains("--migrate", StringComparer.Ordinal))
 {
     await app.Services.MigrateIdentityAsync(app.Lifetime.ApplicationStopping);
     await app.Services.MigrateExercisesAsync(app.Lifetime.ApplicationStopping);
+    await app.Services.MigrateTrainingAsync(app.Lifetime.ApplicationStopping);
     return;
 }
 
@@ -39,6 +42,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthEndpoints();
 app.MapIdentityModule();
 app.MapExerciseEndpoints();
+app.MapTrainingEndpoints();
 await app.RunAsync();
 
 public partial class Program;

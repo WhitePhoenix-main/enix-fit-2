@@ -6,12 +6,15 @@ import {
   Dumbbell,
   House,
   Layers3,
-  LibraryBig,
   LockKeyhole,
   UserRound,
 } from "lucide-react";
-import { Panel, Wordmark } from "@enix/ui";
-import { libraryText } from "@enix/i18n";
+import { Panel, Wordmark, Notice, Button } from "@enix/ui";
+import { workoutText } from "@enix/i18n";
+import { useJournal } from "../training/useJournal";
+import { Training } from "../training/Training";
+import { stats } from "../training/model";
+import { localStart } from "../training/historyModel";
 import { calendarAt } from "./calendar";
 import type { AccountState } from "./session";
 
@@ -69,9 +72,24 @@ export function Navigation({ state }: { state: AccountState }) {
 }
 export function Dashboard({ state }: { state: AccountState }) {
   const { t, screen, profile } = state;
+  const journal = useJournal(
+    profile!,
+    screen === "home" || screen === "workout",
+    state.recheck,
+  );
   if (!profile) return null;
   const { locale, theme, unit, timeZone, displayName } = profile;
+  const copy = workoutText[locale];
   const { week, date } = calendarAt(new Date(), locale, timeZone);
+  if (screen === "workout")
+    return (
+      <Training
+        profile={profile}
+        offline={state.offline}
+        date={date}
+        journal={journal}
+      />
+    );
   const demo =
     "/demo?" +
     new URLSearchParams({
@@ -86,13 +104,11 @@ export function Dashboard({ state }: { state: AccountState }) {
             ? "home"
             : "workout",
     });
-  if (screen === "workout" || screen === "plans" || screen === "progress") {
+  if (screen === "plans" || screen === "progress") {
     const [Icon, title, detail] =
-      screen === "workout"
-        ? [Dumbbell, t.empty, t.previewDescription]
-        : screen === "plans"
-          ? [Layers3, t.emptyPlans, t.plansInfo]
-          : [ChartNoAxesCombined, t.emptyProgress, t.progressInfo];
+      screen === "plans"
+        ? [Layers3, t.emptyPlans, t.plansInfo]
+        : [ChartNoAxesCombined, t.emptyProgress, t.progressInfo];
     return (
       <>
         <div className="account-title">
@@ -103,16 +119,7 @@ export function Dashboard({ state }: { state: AccountState }) {
           <Icon size={34} aria-hidden="true" />
           <h2>{title}</h2>
           <p>{detail}</p>
-          {screen === "workout" && (
-            <a className="btn primary" href="#library">
-              <LibraryBig size={18} />
-              {libraryText[locale].open}
-            </a>
-          )}
-          <a
-            href={demo}
-            className={screen === "workout" ? "btn outlined" : "btn primary"}
-          >
+          <a href={demo} className="btn primary">
             {t.openDemo}
             <ArrowUpRight size={18} />
           </a>
@@ -120,6 +127,16 @@ export function Dashboard({ state }: { state: AccountState }) {
       </>
     );
   }
+  const active = journal.data?.active;
+  const last = journal.data?.history[0];
+  const dates =
+    journal.data?.history.map(
+      (session) =>
+        localStart(new Date(session.startedAt), session.timeZone).date,
+    ) ?? [];
+  const sessions = dates.filter((d) =>
+    week.some((day) => day.date === d),
+  ).length;
   return (
     <>
       <div className="account-title">
@@ -128,54 +145,87 @@ export function Dashboard({ state }: { state: AccountState }) {
           {t.hello}, {displayName}
         </h1>
       </div>
-      <div className="home-grid">
-        <section className="account-hero">
-          <p className="kicker">{t.ready}</p>
-          <h2>{t.first}</h2>
-          <a href="#workout" className="btn primary">
-            {t.open}
-            <ArrowRight size={19} />
-          </a>
-        </section>
-        <Panel className="account-week">
-          <h2>
-            {t.week}
-            <CalendarDays size={20} />
-          </h2>
-          <div className="account-weekdays">
-            {week.map(({ label, day, current, date }) => (
-              <time
-                key={date}
-                dateTime={date}
-                aria-current={current ? "date" : undefined}
-              >
-                <span>{label}</span>
-                <b>{day}</b>
-              </time>
-            ))}
-          </div>
-          <p>{t.emptyWeek}</p>
-        </Panel>
-        <Panel className="account-history">
-          <h2>{t.history}</h2>
-          <div className="blank-history">
-            <Dumbbell size={28} />
-            <h3>{t.empty}</h3>
-            <p>{t.after}</p>
-          </div>
-        </Panel>
-        <Panel className="preview-link">
-          <h2>
-            {t.preview}
-            <ArrowUpRight size={18} />
-          </h2>
-          <p>{t.previewDescription}</p>
-          <a className="btn outlined" href={demo}>
-            {t.tryDemo}
-            <ArrowRight size={18} />
-          </a>
-        </Panel>
-      </div>
+      {!journal.data ? (
+        journal.error ? (
+          <Notice kind="error">
+            {copy.failed}
+            <Button onClick={() => void journal.reload()}>{t.retry}</Button>
+          </Notice>
+        ) : (
+          <Notice kind="loading">{copy.loading}</Notice>
+        )
+      ) : (
+        <div className="home-grid">
+          <section className="account-hero">
+            <p className="kicker">
+              {active
+                ? active.status === "paused"
+                  ? copy.paused
+                  : copy.active
+                : t.ready}
+            </p>
+            <h2>{active?.data.title ?? (last ? copy.next : t.first)}</h2>
+            <a href="#workout" className="btn primary">
+              {active ? copy.open : t.open}
+              <ArrowRight size={19} />
+            </a>
+          </section>
+          <Panel className="account-week">
+            <h2>
+              {t.week}
+              <CalendarDays size={20} />
+            </h2>
+            <div className="account-weekdays">
+              {week.map(({ label, day, current, date }) => (
+                <time
+                  key={date}
+                  dateTime={date}
+                  data-trained={dates.includes(date) || undefined}
+                  aria-current={current ? "date" : undefined}
+                >
+                  <span>{label}</span>
+                  <b>{day}</b>
+                </time>
+              ))}
+            </div>
+            <p>
+              {sessions ? copy.completedCount + " · " + sessions : t.emptyWeek}
+            </p>
+          </Panel>
+          <Panel className="account-history">
+            <h2>{t.history}</h2>
+            {last ? (
+              <a href="#workout" className="last-workout">
+                <span>
+                  {copy.recent} · {dates[0]}
+                </span>
+                <h3>{last.data.title}</h3>
+                <span>
+                  {copy.done} · {stats(last.data).done}
+                  <ArrowRight size={18} />
+                </span>
+              </a>
+            ) : (
+              <div className="blank-history">
+                <Dumbbell size={28} />
+                <h3>{t.empty}</h3>
+                <p>{t.after}</p>
+              </div>
+            )}
+          </Panel>
+          <Panel className="preview-link">
+            <h2>
+              {t.preview}
+              <ArrowUpRight size={18} />
+            </h2>
+            <p>{t.previewDescription}</p>
+            <a className="btn outlined" href={demo}>
+              {t.tryDemo}
+              <ArrowRight size={18} />
+            </a>
+          </Panel>
+        </div>
+      )}
       <div className="privacy">
         <LockKeyhole size={15} />
         {t.closed}

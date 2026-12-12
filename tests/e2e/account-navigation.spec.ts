@@ -12,6 +12,11 @@ const user = {
   onboarded: true,
 };
 const endpoint = "**/api/v1/profile";
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/training", (route) =>
+    route.fulfill({ json: { userId: user.id, active: null, history: [] } }),
+  );
+});
 
 async function section(page: Page, id: string) {
   await expect(page.locator("[data-account]")).toHaveAttribute(

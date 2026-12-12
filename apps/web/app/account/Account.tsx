@@ -348,7 +348,7 @@ export function Account() {
                 recheck={state.recheck}
               />
             ) : (
-              <Dashboard state={state} />
+              <Dashboard key={profile.id} state={state} />
             )}
           </main>
         </div>

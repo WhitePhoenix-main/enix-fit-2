@@ -21,3 +21,4 @@ export const toDisplayWeight = (kg: number, unit: "kg" | "lb") =>
 export { copy } from "./demo";
 export { accountText } from "./account";
 export { libraryText, type LibraryText } from "./library";
+export { workoutText, type WorkoutText } from "./training";

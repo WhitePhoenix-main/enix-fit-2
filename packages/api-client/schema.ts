@@ -198,6 +198,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetTrainingLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApplyWorkoutOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -232,6 +264,20 @@ export interface components {
             /** Format: uuid */
             exerciseId: string;
             text: string;
+        };
+        ExerciseSnapshot: {
+            /** Format: uuid */
+            entryId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: int32 */
+            version: number;
+            ru: string;
+            en: string;
+            load: string;
+            primary: string[];
+            secondary: string[];
+            equipment: string[];
         };
         ExerciseText: {
             name: string;
@@ -296,6 +342,12 @@ export interface components {
         SaveNote: {
             text: string;
         };
+        TrainingLog: {
+            /** Format: uuid */
+            userId: string;
+            active: null | components["schemas"]["WorkoutSession"];
+            history: components["schemas"]["WorkoutSession"][];
+        };
         UpdateProfile: {
             displayName: string;
             /** @enum {string} */
@@ -305,6 +357,93 @@ export interface components {
             /** @enum {string} */
             unit: "kg" | "lb";
             timeZone: string;
+        };
+        WorkoutCommand: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: uuid */
+            operationId: string;
+            /** Format: int32 */
+            baseRevision: number;
+            action: string;
+            timeZone: string;
+            unit: string;
+            /** Format: uuid */
+            repeatedFrom: null | string;
+            data: components["schemas"]["WorkoutData"];
+        };
+        WorkoutData: {
+            title: string;
+            notes: string;
+            entries: components["schemas"]["WorkoutEntry"][];
+            /** Format: date-time */
+            restUntil: null | string;
+            /** Format: int32 */
+            restLeftMs: number;
+        };
+        WorkoutEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: int32 */
+            group: number;
+            notes: string;
+            sets: components["schemas"]["WorkoutSet"][];
+        };
+        WorkoutSegment: {
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            reps: number;
+            /** Format: int32 */
+            pauseSeconds: number;
+        };
+        WorkoutSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            revision: number;
+            /** @enum {string} */
+            status: "active" | "paused" | "completed" | "discarded";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            finishedAt: null | string;
+            /** Format: date-time */
+            pausedAt: null | string;
+            /** Format: int64 */
+            pausedMs: number;
+            timeZone: string;
+            unit: string;
+            /** Format: uuid */
+            repeatedFrom: null | string;
+            data: components["schemas"]["WorkoutData"];
+            snapshots: components["schemas"]["ExerciseSnapshot"][];
+        };
+        WorkoutSet: {
+            /** Format: uuid */
+            id: string;
+            done: boolean;
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            reps: null | number;
+            /** Format: int32 */
+            durationSeconds: null | number;
+            /** Format: double */
+            distanceMeters: null | number;
+            /** Format: double */
+            rir: null | number;
+            /** Format: double */
+            rpe: null | number;
+            kind: string;
+            role: string;
+            side: string;
+            amrap: boolean;
+            structure: string;
+            notes: string;
+            segments: components["schemas"]["WorkoutSegment"][];
         };
     };
     responses: never;
@@ -999,6 +1138,143 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTrainingLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLog"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApplyWorkoutOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkoutCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkoutSession"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

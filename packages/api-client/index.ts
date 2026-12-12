@@ -119,3 +119,32 @@ export async function saveGym(
     );
   return checked(await api.POST("/api/v1/gyms", { params, body, signal }));
 }
+
+export type TrainingLog = Models["TrainingLog"];
+export type WorkoutSession = Models["WorkoutSession"];
+export type WorkoutData = Models["WorkoutData"];
+export type WorkoutCommand = Models["WorkoutCommand"];
+export type WorkoutEntry = Models["WorkoutEntry"];
+export type ExerciseSnapshot = Models["ExerciseSnapshot"];
+export type WorkoutSet = Models["WorkoutSet"];
+export type WorkoutSegment = Models["WorkoutSegment"];
+
+export async function getTraining(userId: string, signal: AbortSignal) {
+  const log = checked(
+    await api.GET("/api/v1/training", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    }),
+  );
+  if (log.userId !== userId) throw new AccountError(409);
+  return log;
+}
+export async function saveWorkout(userId: string, body: WorkoutCommand) {
+  const { params, signal } = await mutation(userId);
+  return checked(
+    await api.POST("/api/v1/training/operations", {
+      params: { header: { ...params.header, "X-Expected-Actor": userId } },
+      signal,
+      body,
+    }),
+  );
+}
