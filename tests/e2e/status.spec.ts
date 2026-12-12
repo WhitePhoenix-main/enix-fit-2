@@ -2,13 +2,20 @@ import { test, expect } from "@playwright/test";
 
 test("shows loading, failure and successful retry", async ({ page }) => {
   let healthy = false;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/api/health/ready", async (route) => {
+    await pending;
     await route.fulfill({
       status: healthy ? 200 : 503,
       json: { status: healthy ? "healthy" : "unhealthy" },
     });
   });
   await page.goto("/status");
+  await expect(page.getByRole("status")).toHaveText("Проверяем соединение…");
+  release();
   await expect(page.getByRole("status")).toHaveText("Сервис недоступен");
   healthy = true;
   await page.getByRole("button", { name: "Проверить ещё раз" }).click();

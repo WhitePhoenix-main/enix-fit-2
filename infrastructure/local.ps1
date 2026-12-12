@@ -1,10 +1,15 @@
 # Dot-source in PowerShell 7 from any directory. Credentials are project-local.
 param([ValidateSet("compose","portable","env")][string]$Mode = "compose")
+& {
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $local = Join-Path $root '.local'
 $pw = Join-Path $local 'postgres.password'
 New-Item $local -ItemType Directory -Force | Out-Null
+if (!$IsWindows) {
+    chmod 700 $local
+    if ($LASTEXITCODE) { throw 'Cannot restrict access to local credentials' }
+}
 if (!(Test-Path $pw)) {
     $random = [Security.Cryptography.RandomNumberGenerator]::GetBytes(32)
     [IO.File]::WriteAllText($pw, [Convert]::ToHexString($random))
@@ -41,4 +46,5 @@ if ($Mode -eq "portable") {
             }
         }
     } finally { $env:PGPASSWORD = $previousPassword }
+}
 }

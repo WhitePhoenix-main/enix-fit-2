@@ -12,7 +12,7 @@ services:
       - enix_pg:/var/lib/postgresql
       - ./infrastructure/init.sql:/docker-entrypoint-initdb.d/10-test.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U enixfit -d enixfit"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U enixfit -d enixfit"]
       interval: 3s
       timeout: 3s
       retries: 20

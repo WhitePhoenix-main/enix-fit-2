@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enix Fit · Выбор визуального направления</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 24px clamp(16px, 3vw, 54px) 42px;
+        max-width: 1760px;
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        background: #f2f4f6;
+        color: #11171c;
+      }
+      header,
+      .controls,
+      section,
+      nav,
+      a,
+      aside {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        justify-content: space-between;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #cdd1d6;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(22px, 2.4vw, 36px);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.025em;
+      }
+      header p {
+        color: #58616b;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+      }
+      nav {
+        background: #e1e5e9;
+        border-radius: 12px;
+        padding: 4px;
+        gap: 0;
+      }
+      button {
+        background: none;
+        color: #414c58;
+        cursor: pointer;
+        border: none;
+        padding: 9px 14px;
+        font: 600 14px system-ui;
+        border-radius: 9px;
+      }
+      button[aria-pressed="true"] {
+        color: white;
+        background: #202830;
+      }
+      .controls {
+        flex-wrap: wrap;
+        margin: 20px 0 24px;
+      }
+      section {
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      section a {
+        font-size: 13px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 390px));
+        justify-content: center;
+        gap: clamp(16px, 2vw, 30px);
+      }
+      main.wide {
+        grid-template-columns: minmax(0, 1440px);
+        row-gap: 32px;
+      }
+      img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid #ccd2d9;
+        border-radius: 12px;
+      }
+      aside {
+        justify-content: center;
+        padding-top: 24px;
+        font-size: 13px;
+        color: #525c68;
+      }
+      @media (max-width: 850px) {
+        main {
+          grid-template-columns: minmax(0, 390px);
+        }
+        header {
+          display: block;
+        }
+        button {
+          padding: 10px;
+          font-size: 13px;
+        }
+        .controls {
+          gap: 6px;
+        }
+        aside {
+          display: block;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Enix Fit · Три направления</h1>
+      <p>
+        Stage 02 &nbsp; / &nbsp; Снимки из Chromium &nbsp; / &nbsp; Демоданные
+      </p>
+    </header>
+    <div class="controls">
+      <nav aria-label="Экран">
+        <button value="home">Главная</button
+        ><button value="workout">Тренировка</button
+        ><button value="progress">Прогресс</button>
+      </nav>
+      <nav aria-label="Устройство">
+        <button value="390">Телефон</button
+        ><button value="1440">Компьютер</button>
+      </nav>
+      <nav aria-label="Тема">
+        <button value="dark">Тёмная</button
+        ><button value="light">Светлая</button>
+      </nav>
+    </div>
+    <main></main>
+    <aside>
+      Для просмотра в исходном размере нажмите на снимок. Ссылки на демо
+      работают при запущенном локальном приложении.
+    </aside>
+    <script>
+      const options = ["home", "390", "dark"];
+      const main = document.querySelector("main");
+      const navs = Array.from(document.querySelectorAll("nav"));
+      function render() {
+        const [screen, width, theme] = options;
+        navs.forEach((nav, i) =>
+          nav.querySelectorAll("button").forEach((button) => {
+            button.setAttribute(
+              "aria-pressed",
+              String(options[i] === button.value),
+            );
+            button.onclick = () => {
+              options[i] = button.value;
+              render();
+            };
+          }),
+        );
+        main.className = width === "1440" ? "wide" : "";
+        main.replaceChildren();
+        for (const name of ["A · Carbon", "B · Pulse", "C · Tempo"]) {
+          const concept = name.slice(4).toLowerCase();
+          const src = [concept, screen, theme, "ru", width].join("-") + ".webp";
+          const card = document.createElement("article");
+          const title = document.createElement("section");
+          const heading = document.createElement("h2");
+          heading.textContent = name;
+          const link = document.createElement("a");
+          link.textContent = "Открыть демо ↗";
+          link.href =
+            "http://127.0.0.1:3000/?" +
+            new URLSearchParams({ concept, screen, theme, lang: "ru" });
+          title.append(heading, link);
+          const full = document.createElement("a");
+          full.href = src;
+          const img = new Image();
+          img.src = src;
+          img.alt =
+            name +
+            " · " +
+            navs[0].querySelector("[aria-pressed=true]").textContent +
+            " · " +
+            width +
+            " px";
+          full.append(img);
+          card.append(title, full);
+          main.append(card);
+        }
+      }
+      render();
+    </script>
+  </body>
+</html>

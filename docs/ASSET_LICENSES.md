@@ -7,3 +7,17 @@
 | Lucide React | [ISC и MIT для производных Feather](../apps/web/public/licenses/lucide.txt) | Пиктограммы интерфейса |
 
 Каталог упражнений и лицензии на демонстрации движений пока отсутствуют. Для каждого нового файла фиксировать автора, источник, разрешённые способы использования, атрибуцию и проверку перед публикацией.
+
+## Stage 02
+
+[Спортсмен Carbon](../apps/web/public/carbon.webp) и [диски Tempo](../apps/web/public/tempo.webp) созданы для Enix Fit встроенным ImageGen 12.12.2026 по текстовым запросам без референсов или фотографий пользователей. В проект включены WebP. Изображения служат иллюстрациями вариантов, не инструкциями по технике. Перед внешней публикацией проверить условия сервиса и права на коммерческое использование. Реальные фотографии пользователей отсутствуют.
+
+Знак из трёх штрихов и циферблат Pulse созданы в коде проекта. Скриншоты в docs/review получены из локального интерфейса с демонстрационными данными. Проверка товарного знака пока не проводилась.
+
+### Запрос Carbon
+
+> Use case: photorealistic-natural. Full bleed landscape 2:1, an original luxury sports editorial photograph for a workout dashboard, no typography, no text, no watermark. A single athletic adult man in a sleeveless dark training shirt, bent forward in concentration, chin down, about to start a heavy set, chalk on hands. Tight three-quarter side profile looking down to the LEFT. Camera level with shoulders. Strong muscular shoulder, arms and face, close-up with short hair, perspiration on skin, hard light tracing the shoulder. Keep head and arms visible in the right half of frame, face around 68 percent from left, isolated against a totally black industrial gym background with very soft out-of-focus equipment. Left third nearly solid black for future overlay. High contrast pure black and white silver gelatin photo, sharp fine detail, dramatic premium performance campaign. No brands, no letters, no borders, no interface, no color.
+
+### Запрос Tempo
+
+> Use case: stylized-concept. A luxury sports design magazine still life, 3:2 landscape crop, close-up of three matte graphite black heavy round weightlifting bumper plates on a short polished chrome barbell sleeve seen at an oblique angle against a solid vibrant vermilion red-orange studio background. Strong diagonal composition with the three enormous graphic concentric circles filling the frame, silver cylindrical metal end receding towards the upper right, sharply defined cast shadows falling to lower left. Finely textured rubber, sculptural, crisp hard sunlight and striking graphic proportions. Big bold forms that will read clearly at small size. No people, no text, NO writing on plates, no lettering, no logo, no labels, no border, no UI.
