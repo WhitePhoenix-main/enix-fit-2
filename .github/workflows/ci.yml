@@ -58,4 +58,4 @@ jobs:
           dotnet run --project backend/EnixFit.Api -c Release --no-build &
           trap 'kill "$!"' EXIT
           curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:5080/api/health/ready
-          ENIX_LIVE=1 npm run e2e
+          ENIX_LIVE=1 npm run e2e:full

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EnixFit.Programs;
 
 namespace EnixFit.Training;
 
@@ -8,7 +9,8 @@ public sealed record TrainingLog(Guid UserId, WorkoutSession? Active, WorkoutSes
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record WorkoutSession(Guid Id, int Revision, string Status, DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt, DateTimeOffset? PausedAt, long PausedMs, string TimeZone, string Unit,
-    Guid? RepeatedFrom, WorkoutData Data, ExerciseSnapshot[] Snapshots);
+    Guid? RepeatedFrom, WorkoutData Data, ExerciseSnapshot[] Snapshots,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanSnapshot? Plan = null);
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record ExerciseSnapshot(Guid EntryId, Guid ExerciseId, int Version, string Ru, string En,
@@ -26,7 +28,8 @@ public sealed record WorkoutCommand(
     [property: JsonRequired] Guid? RepeatedFrom,
     [property: JsonRequired] WorkoutData Data,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [property: JsonConverter(typeof(UtcOccurrenceConverter))] DateTimeOffset? OccurredAt = null);
+    [property: JsonConverter(typeof(UtcOccurrenceConverter))] DateTimeOffset? OccurredAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlanReference? Plan = null);
 
 // Require an explicit UTC offset even if the API host runs in UTC. A missing
 // occurrence also stays absent when hashing a command accepted before Stage 06.

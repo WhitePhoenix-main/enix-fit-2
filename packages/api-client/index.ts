@@ -192,3 +192,36 @@ export async function getSession(userId: string, id: string) {
   });
   return result.response.status === 404 ? null : checked(result);
 }
+
+export type ProgramBook = Models["ProgramBook"];
+export type ProgramView = Models["ProgramView"];
+export type ProgramPlan = Models["ProgramPlan"];
+export type PlanBlock = Models["PlanBlock"];
+export type PlanWeek = Models["PlanWeek"];
+export type PlanDay = Models["PlanDay"];
+export type PlanItem = Models["PlanItem"];
+export type PlanGoal = Models["PlanGoal"];
+export type PlanSlot = Models["PlanSlot"];
+export type ProgramCommand = Models["ProgramCommand"];
+export type PlanReference = Models["PlanReference"];
+export type PlanSnapshot = Models["PlanSnapshot"];
+
+export async function getPrograms(userId: string, signal: AbortSignal) {
+  const book = checked(
+    await api.GET("/api/v1/programs", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    }),
+  );
+  if (book.userId !== userId) throw new AccountError(409, "actor_changed");
+  return book;
+}
+export async function changeProgram(userId: string, body: ProgramCommand) {
+  const { params, signal } = await mutation(userId);
+  return checked(
+    await api.POST("/api/v1/programs/operations", {
+      params: { header: { ...params.header, "X-Expected-Actor": userId } },
+      body,
+      signal,
+    }),
+  );
+}

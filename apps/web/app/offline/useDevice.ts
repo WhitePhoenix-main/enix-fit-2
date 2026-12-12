@@ -9,6 +9,7 @@ import {
 import {
   AccountError,
   getLibrary,
+  getPrograms,
   getTraining,
   offlineAccess,
   type Profile,
@@ -184,16 +185,17 @@ export function useDevice(
     const before = generation.current;
     await run(async () => {
       const signal = new AbortController().signal;
-      const [library, log] = await Promise.all([
+      const [library, log, book] = await Promise.all([
         getLibrary(id, signal),
         getTraining(id, signal),
+        getPrograms(id, signal),
         prepareShell(),
       ]);
       const grant = await offlineAccess(id);
       if (before !== generation.current) throw new VaultError("locked");
       if (!canOpenOffline(grant)) throw new VaultError("expired");
       return new Device(
-        await createVault(grant, phrase, snapshot(remote, library, log)),
+        await createVault(grant, phrase, snapshot(remote, library, log, book)),
       );
     });
   }

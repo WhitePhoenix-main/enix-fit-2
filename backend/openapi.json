@@ -951,6 +951,185 @@
         ]
       }
     },
+    "/api/v1/programs": {
+      "get": {
+        "tags": [
+          "Programs"
+        ],
+        "operationId": "GetPrograms",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramBook"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/programs/operations": {
+      "post": {
+        "tags": [
+          "Programs"
+        ],
+        "operationId": "ApplyProgramOperation",
+        "parameters": [
+          {
+            "name": "X-Expected-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/training": {
       "get": {
         "tags": [
@@ -1602,6 +1781,350 @@
           }
         }
       },
+      "PlanBlock": {
+        "required": [
+          "id",
+          "name",
+          "priorities",
+          "weeks",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priorities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanWeek"
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanDay"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanDay": {
+        "required": [
+          "id",
+          "name",
+          "weekday",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanItem"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanExerciseName": {
+        "required": [
+          "exerciseId",
+          "ru",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ru": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
+      "PlanGoal": {
+        "required": [
+          "id",
+          "kind",
+          "weight",
+          "repsMin",
+          "repsMax",
+          "rir",
+          "rpe"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "warmup",
+              "work"
+            ],
+            "type": "string"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "repsMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repsMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rir": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "rpe": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanItem": {
+        "required": [
+          "id",
+          "exerciseId",
+          "alternativeId",
+          "strategy",
+          "group",
+          "restSeconds",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alternativeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "strategy": {
+            "type": "string"
+          },
+          "group": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanGoal"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanReference": {
+        "required": [
+          "programId",
+          "version",
+          "slotId"
+        ],
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slotId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanSlot": {
+        "required": [
+          "id",
+          "ordinal",
+          "blockId",
+          "dayId",
+          "week",
+          "originalDate",
+          "date",
+          "status",
+          "sessionId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ordinal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "blockId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "week": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "originalDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "started",
+              "done",
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "sessionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "PlanSnapshot": {
+        "required": [
+          "reference",
+          "programName",
+          "blockName",
+          "week",
+          "day",
+          "deload",
+          "weightDeltaPct"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/PlanReference"
+          },
+          "programName": {
+            "type": "string"
+          },
+          "blockName": {
+            "type": "string"
+          },
+          "week": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "day": {
+            "$ref": "#/components/schemas/PlanDay"
+          },
+          "deload": {
+            "type": "boolean"
+          },
+          "weightDeltaPct": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exercises": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlanExerciseName"
+            }
+          }
+        }
+      },
+      "PlanWeek": {
+        "required": [
+          "weightDeltaPct",
+          "deload"
+        ],
+        "type": "object",
+        "properties": {
+          "weightDeltaPct": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deload": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1689,6 +2212,176 @@
           },
           "onboarded": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProgramBook": {
+        "required": [
+          "userId",
+          "programs"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "programs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgramView"
+            }
+          }
+        }
+      },
+      "ProgramCommand": {
+        "required": [
+          "operationId",
+          "action",
+          "programId",
+          "baseRevision",
+          "plan",
+          "slotId",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "enum": [
+              "publish",
+              "copy",
+              "move",
+              "skip"
+            ],
+            "type": "string"
+          },
+          "programId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgramPlan"
+              }
+            ]
+          },
+          "slotId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProgramPlan": {
+        "required": [
+          "name",
+          "mode",
+          "startOn",
+          "timeZone",
+          "unit",
+          "blocks"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "floating",
+              "fixed"
+            ],
+            "type": "string"
+          },
+          "startOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "lb"
+            ],
+            "type": "string"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanBlock"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProgramView": {
+        "required": [
+          "id",
+          "revision",
+          "version",
+          "plan",
+          "next",
+          "slots"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/ProgramPlan"
+          },
+          "next": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanSlot"
+              }
+            ]
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanSlot"
+            }
           }
         }
       },
@@ -1825,6 +2518,16 @@
             ],
             "description": "UTC (Z or +00:00). Omit for server time.",
             "format": "date-time"
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanReference"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -2002,6 +2705,16 @@
             "items": {
               "$ref": "#/components/schemas/ExerciseSnapshot"
             }
+          },
+          "plan": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlanSnapshot"
+              }
+            ]
           }
         }
       },
@@ -2119,6 +2832,9 @@
     },
     {
       "name": "Exercises"
+    },
+    {
+      "name": "Programs"
     },
     {
       "name": "Training"

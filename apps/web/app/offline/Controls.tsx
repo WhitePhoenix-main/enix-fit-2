@@ -16,7 +16,7 @@ import type { WorkoutSession } from "@enix/api-client";
 import type { AccountState } from "../account/session";
 import { SessionDetails } from "../training/History";
 import { localStart } from "../training/historyModel";
-import { canReplace } from "./queue";
+import { canKeepFree, canReplace, type Collision } from "./queue";
 import { canOpenOffline } from "./vault";
 import "./offline.css";
 
@@ -249,9 +249,16 @@ export function SyncStatus({ state }: Props) {
     prefs: { locale, theme },
   } = state;
   const { device, local } = storage;
-  const [view, change] = useState<"compare" | "server" | "local" | null>(null);
+  type View = "compare" | "server" | "local" | "free";
+  const [dialog, show] = useState<{ issue: Collision; view: View } | null>(
+    null,
+  );
   if (!device || !local) return null;
   const { issue, phase, data } = local;
+  const view = dialog && dialog.issue === issue ? dialog.view : null;
+  const change = (next: View | null) =>
+    show(issue && next ? { issue, view: next } : null);
+  const allowFree = !!issue && canKeepFree(data, issue);
   const pending = data.queue.length;
   const t = offlineText[locale];
   const expired = !canOpenOffline(device.grant);
@@ -349,11 +356,20 @@ export function SyncStatus({ state }: Props) {
                   session={issue.local}
                   locale={locale}
                 />
-                <Version
-                  label={t.remote}
-                  session={issue.remote}
-                  locale={locale}
-                />
+                {allowFree ? (
+                  <>
+                    <p>{t.planRejected}</p>
+                    <Button data-keep-free onClick={() => change("free")}>
+                      {t.chooseFree}
+                    </Button>
+                  </>
+                ) : (
+                  <Version
+                    label={t.remote}
+                    session={issue.remote}
+                    locale={locale}
+                  />
+                )}
                 {canReplace(issue) && (
                   <Button data-keep-local onClick={() => change("local")}>
                     {t.chooseLocal}
@@ -364,16 +380,20 @@ export function SyncStatus({ state }: Props) {
                   data-keep-remote
                   onClick={() => change("server")}
                 >
-                  {t.chooseRemote}
+                  {allowFree ? t.dropWorkout : t.chooseRemote}
                 </Button>
               </>
             ) : (
               <>
-                <p>{view === "local" ? t.replaceRemote : t.replaceLocal}</p>
+                {view === "free" ? (
+                  <p data-free-warning>{t.freeWarning}</p>
+                ) : (
+                  <p>{view === "local" ? t.replaceRemote : t.replaceLocal}</p>
+                )}
                 <Button
                   data-confirm-version
                   onClick={() => {
-                    void device.choose(issue, view === "local");
+                    void device.choose(issue, view);
                     change(null);
                   }}
                 >

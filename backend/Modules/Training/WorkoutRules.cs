@@ -1,3 +1,5 @@
+using EnixFit.Programs;
+
 namespace EnixFit.Training;
 
 internal static class WorkoutRules
@@ -12,6 +14,10 @@ internal static class WorkoutRules
 
     public static bool ValidShape(WorkoutCommand command)
     {
+        if (command.Plan is { } plan &&
+            (command.Action != "start" || command.RepeatedFrom != null || plan.ProgramId == Guid.Empty ||
+                plan.SlotId == Guid.Empty || plan.Version < 1))
+            return false;
         var data = command.Data;
         if (command.OperationId == Guid.Empty || command.SessionId == Guid.Empty ||
             command.BaseRevision < 0 || command.RepeatedFrom == Guid.Empty || command.RepeatedFrom == command.SessionId ||
@@ -47,6 +53,26 @@ internal static class WorkoutRules
             "finish" or "revise" => hasDone,
             _ => true
         };
+    }
+
+    public static bool MatchesPlan(WorkoutData data, PlanDay day)
+    {
+        if (data.Title != day.Name || data.Notes != "" || data.RestUntil != null || data.RestLeftMs != 0 ||
+            data.Entries.Length != day.Items.Length) return false;
+        foreach (var (entry, item) in data.Entries.Zip(day.Items))
+        {
+            if (entry.Id != item.Id || entry.ExerciseId != item.ExerciseId || entry.Group != item.Group ||
+                entry.Notes != "" || entry.Sets.Length != item.Sets.Length) return false;
+            foreach (var (set, goal) in entry.Sets.Zip(item.Sets))
+            {
+                if (set.Id != goal.Id || set.Kind != goal.Kind || set.Weight != goal.Weight ||
+                    set.Reps != goal.RepsMin || set.Rir != null || set.Rpe != null || set.Done ||
+                    set.Structure != "regular" || set.Role != "normal" || set.Side != "both" ||
+                    set.DurationSeconds != null || set.DistanceMeters != null || set.Amrap || set.Notes != "")
+                    return false;
+            }
+        }
+        return true;
     }
 
     public static bool ValidSet(WorkoutSet set, string load)

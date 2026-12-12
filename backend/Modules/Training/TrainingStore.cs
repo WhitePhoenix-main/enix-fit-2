@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EnixFit.Programs;
 using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Training;
@@ -55,7 +56,7 @@ internal sealed class OperationReceipt
 }
 
 internal sealed record SessionContent(WorkoutData Data, ExerciseSnapshot[] Snapshots,
-    Dictionary<Guid, DateTimeOffset> CompletedSets);
+    Dictionary<Guid, DateTimeOffset> CompletedSets, PlanSnapshot? Plan = null);
 
 internal sealed class SessionRow
 {
@@ -80,6 +81,6 @@ internal sealed class SessionRow
     {
         var content = ReadContent();
         return new(Id, Revision, Status, StartedAt, FinishedAt, PausedAt, PausedMs,
-            TimeZone, Unit, RepeatedFrom, content.Data, content.Snapshots);
+            TimeZone, Unit, RepeatedFrom, content.Data, content.Snapshots, content.Plan);
     }
 }

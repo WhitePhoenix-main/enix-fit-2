@@ -1,0 +1,541 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronRight,
+  Layers3,
+  Plus,
+  Repeat2,
+} from "lucide-react";
+import { Button, Notice, Panel } from "@enix/ui";
+import {
+  AccountError,
+  changeProgram,
+  getLibrary,
+  getPrograms,
+  type ProgramBook,
+  type ProgramCommand,
+  type ProgramPlan,
+  type ProgramView,
+} from "@enix/api-client";
+import { programText, workoutText, type Locale } from "@enix/i18n";
+import type { AccountState } from "../account/session";
+import type { Journal } from "../training/useJournal";
+import { Builder } from "./Builder";
+import { PlanDetail } from "./PlanDetail";
+import { asOf, planSnapshot } from "./schedule";
+import { editCommand, plannedStart, template, type Template } from "./model";
+import "./programs.css";
+
+type View =
+  | { kind: "list" }
+  | { kind: "detail"; id: string }
+  | { kind: "edit"; original: ProgramView | null; initial: ProgramPlan };
+type Failed = {
+  body: ProgramCommand;
+  kind: "invalid" | "failed" | "conflict" | "protectedSlot";
+};
+type Props = { state: AccountState; journal: Journal; date: string };
+function ProgramCard({
+  program,
+  choose,
+  locale,
+}: {
+  program: ProgramView;
+  choose: () => void;
+  locale: Locale;
+}) {
+  const { plan, next, version, slots } = program;
+  const t = programText[locale];
+  const Icon = plan.mode === "fixed" ? CalendarDays : Repeat2;
+  const target = next && planSnapshot(program, next);
+  const completed = slots.filter((s) => s.status === "done").length;
+  return (
+    <button
+      type="button"
+      className="book-card"
+      data-open-program={program.id}
+      onClick={choose}
+    >
+      <span className="book-metadata">
+        <Icon size={16} />
+        {plan.mode === "fixed" ? t.fixed : t.floating} · v{version}
+        <b>
+          {completed} / {slots.length}
+        </b>
+      </span>
+      <strong>{plan.name}</strong>
+      <span className="book-meter" aria-hidden="true">
+        {slots.length <= 24 ? (
+          slots.map((s) => (
+            <i
+              key={s.id}
+              data-progress={next?.id === s.id ? "next" : s.status}
+            />
+          ))
+        ) : (
+          <i
+            style={{ width: (100 * completed) / slots.length + "%" }}
+            data-progress="done"
+          />
+        )}
+      </span>
+      <span className="book-call">
+        {target ? (
+          <span>
+            <small>
+              {next!.status === "started" ? t.started : t.next} ·{" "}
+              {target.deload ? t.deload : t.week + " " + target.week}
+            </small>
+            {target.day.name}
+          </span>
+        ) : (
+          t.complete
+        )}
+        <ChevronRight size={20} />
+      </span>
+    </button>
+  );
+}
+function Book({
+  book,
+  locale,
+  date,
+  open,
+  create,
+  blocked,
+}: {
+  book: ProgramBook;
+  locale: Locale;
+  date: string;
+  open: (id: string) => void;
+  create: (kind: Template) => void;
+  blocked: boolean;
+}) {
+  const t = programText[locale];
+  const empty = !book.programs.length;
+  return (
+    <>
+      <div className="account-title book-head">
+        <div>
+          <p>{date}</p>
+          <h1 tabIndex={-1}>{t.title}</h1>
+        </div>
+        {!empty && (
+          <Button
+            disabled={blocked}
+            data-new-program
+            onClick={() => create("blank")}
+          >
+            <Plus size={19} />
+            {t.new}
+          </Button>
+        )}
+      </div>
+      {empty ? (
+        <Panel className="book-empty">
+          <svg viewBox="0 0 310 200" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <g
+                key={i}
+                transform={
+                  "translate(" +
+                  i * 68 +
+                  " " +
+                  (i % 2 === 0 ? 36 : 4) +
+                  ") skewX(-11)"
+                }
+              >
+                <rect
+                  x={32}
+                  y={0}
+                  width={60}
+                  height={156}
+                  rx={13}
+                  fill="currentColor"
+                  opacity={0.12 + i * 0.2}
+                />
+                <text
+                  x="62"
+                  y="55"
+                  fontSize="30"
+                  textAnchor="middle"
+                  fill={i < 2 ? "var(--accent)" : "var(--on-accent)"}
+                >
+                  {String.fromCharCode(i + 65)}
+                </text>
+                {[0, 1, 2].map((n) => (
+                  <path
+                    key={n}
+                    d={"M 48 " + (96 + n * 12) + " h " + (n === 2 ? 18 : 28)}
+                    stroke={i < 2 ? "var(--accent)" : "var(--on-accent)"}
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                  />
+                ))}
+              </g>
+            ))}
+          </svg>
+          <div>
+            <p className="kicker">{t.blank}</p>
+            <h2>{t.empty}</h2>
+            <p>{t.intro}</p>
+            <Button
+              data-new-program
+              disabled={blocked}
+              onClick={() => create("blank")}
+            >
+              <Plus size={19} />
+              {t.new}
+            </Button>
+          </div>
+        </Panel>
+      ) : (
+        <div className="book-grid">
+          {book.programs.map((p) => (
+            <ProgramCard
+              key={p.id}
+              locale={locale}
+              program={p}
+              choose={() => open(p.id)}
+            />
+          ))}
+        </div>
+      )}
+      <section className="program-templates">
+        <h2>
+          <Layers3 size={21} />
+          {t.ready}
+        </h2>
+        <p>{t.hint}</p>
+        <div className="book-grid">
+          {(["cycle", "body"] as const).map((kind, i) => {
+            const Icon = i ? CalendarDays : Repeat2;
+            return (
+              <button
+                key={kind}
+                type="button"
+                data-template={kind}
+                className="book-template"
+                disabled={blocked}
+                onClick={() => create(kind)}
+              >
+                <span className="book-metadata">
+                  <Icon size={17} />
+                  {i ? t.fixed : t.floating}
+                </span>
+                <strong>{t[kind]}</strong>
+                <span>{i ? t.bodyLead : t.cycleLead}</span>
+                <span className="book-call">
+                  {t.template}
+                  <ArrowRight size={17} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function Programs({ state, journal, date }: Props) {
+  const {
+    profile,
+    storage: { local, device },
+    offline,
+    recheck,
+  } = state;
+  const { id: userId, locale } = profile!;
+  const t = programText[locale];
+  const [view, setView] = useState<View>({ kind: "list" });
+  const [failure, setFailure] = useState<Failed | null>(null);
+  const [message, setMessage] = useState<
+    "saved" | "copied" | "moved" | "skipped" | null
+  >(null);
+  const [busy, wait] = useState(false);
+  const lock = useRef(false);
+  const client = useQueryClient();
+  const key = ["programs", userId] as const;
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async ({ signal }) => {
+      const [book, library] = await Promise.all([
+        getPrograms(userId, signal),
+        getLibrary(userId, signal),
+      ]);
+      return { book, library };
+    },
+    enabled: !device,
+    retry: false,
+    networkMode: "always",
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const stored = device ? local?.data.book : query.data?.book;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    const timer = setInterval(update, 60_000);
+    window.addEventListener("focus", update);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
+  const activeReference = journal.data?.active?.plan?.reference;
+  const book = useMemo(
+    () =>
+      stored && {
+        ...stored,
+        programs: stored.programs.map((p) =>
+          activeReference?.programId === p.id ? p : asOf(p, now),
+        ),
+      },
+    [stored, now, activeReference],
+  );
+  const library = device ? local?.data.library : query.data?.library;
+  const selected =
+    view.kind === "detail"
+      ? book?.programs.find((p) => p.id === view.id)
+      : null;
+  const editor = view.kind === "edit" ? view : null;
+  const unavailable = query.error || journal.error;
+  const pending = !!(
+    selected?.next &&
+    journal.data?.history.some(
+      (session) => session.plan?.reference.slotId === selected.next!.id,
+    )
+  );
+  const offlineEdit = offline || !!local?.issue || !!local?.data.queue.length;
+  useEffect(() => {
+    if (
+      query.error instanceof AccountError &&
+      [401, 403, 409].includes(query.error.status)
+    )
+      recheck();
+  }, [query.error, recheck]);
+  useEffect(() => {
+    const heading = document.querySelector<HTMLElement>(".program-screen h1");
+    heading?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [view, !!book, !!journal.data]);
+  function go(next: View) {
+    setView(next);
+    setFailure(null);
+    setMessage(null);
+  }
+  const back = () => go({ kind: "list" });
+  async function execute(body: ProgramCommand) {
+    if (lock.current || offlineEdit) return;
+    lock.current = true;
+    wait(true);
+    setMessage(null);
+    setFailure(null);
+    try {
+      const saved = await changeProgram(userId, body);
+      if (device) await device.setProgram(saved);
+      else
+        client.setQueryData<typeof query.data>(
+          key,
+          (prev) =>
+            prev && {
+              ...prev,
+              book: {
+                ...prev.book,
+                programs: [
+                  saved,
+                  ...prev.book.programs.filter((p) => p.id !== saved.id),
+                ],
+              },
+            },
+        );
+      setView({ kind: "detail", id: saved.id });
+      setMessage(
+        body.action === "publish"
+          ? "saved"
+          : body.action === "copy"
+            ? "copied"
+            : body.action === "move"
+              ? "moved"
+              : "skipped",
+      );
+    } catch (e) {
+      const error = e instanceof AccountError ? e : null;
+      if (
+        error &&
+        ([401, 403].includes(error.status) || error.code === "actor_changed")
+      )
+        recheck();
+      setFailure({
+        body,
+        kind:
+          error?.code === "protected_slot"
+            ? "protectedSlot"
+            : error?.status === 409 || error?.status === 404
+              ? "conflict"
+              : error?.status === 400 || error?.status === 413
+                ? "invalid"
+                : "failed",
+      });
+      window.scrollTo(0, 0);
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
+  async function start() {
+    if (
+      !selected?.next ||
+      pending ||
+      journal.data?.active ||
+      journal.busy ||
+      journal.blocked ||
+      journal.failure ||
+      (!device && offline)
+    )
+      return;
+    const result = await journal.send(plannedStart(profile!, selected));
+    if (result) location.hash = "workout";
+    else window.scrollTo(0, 0);
+  }
+  function reload() {
+    if (device) device.sync();
+    else void query.refetch();
+    void journal.reload();
+    back();
+  }
+  const stalled = failure?.kind === "failed" || failure?.kind === "conflict";
+  return (
+    <div className="program-screen">
+      {message && (
+        <p className="confirmation" role="status">
+          {t[message]}
+        </p>
+      )}
+      {failure && (!editor || stalled) && (
+        <Notice kind="error">
+          {t[failure.kind]}
+          {failure.kind === "failed" && (
+            <Button
+              disabled={offlineEdit || busy}
+              onClick={() => void execute(failure.body)}
+            >
+              {t.retrySave}
+            </Button>
+          )}
+          {failure.kind === "conflict" && (
+            <Button disabled={offline} onClick={reload}>
+              {t.refresh}
+            </Button>
+          )}
+        </Notice>
+      )}
+      {journal.failure && (
+        <Notice kind="error">
+          {workoutText[locale][journal.failure.kind]}
+          {["localError", "saveError"].includes(journal.failure.kind) ? (
+            <Button
+              disabled={busy || (offline && !device)}
+              onClick={async () => {
+                if (await journal.retry()) location.hash = "workout";
+              }}
+            >
+              {t.retrySave}
+            </Button>
+          ) : (
+            <Button onClick={reload}>{t.refresh}</Button>
+          )}
+        </Notice>
+      )}
+      {(offline || pending || !!local?.data.queue.length) && book && (
+        <Notice kind="offline">
+          {pending || !!local?.data.queue.length ? t.pending : t.offline}
+        </Notice>
+      )}
+      {!book || !library || !journal.data ? (
+        <>
+          <div className="account-title">
+            <p>{date}</p>
+            <h1 tabIndex={-1}>{t.title}</h1>
+          </div>
+          {unavailable || (device && local?.phase !== "syncing") ? (
+            <Notice kind="error">
+              {offline ? t.noCache : t.unavailable}
+              <Button onClick={reload}>{t.retry}</Button>
+            </Notice>
+          ) : (
+            <Notice kind="loading">{t.loading}</Notice>
+          )}
+        </>
+      ) : editor ? (
+        <Builder
+          profile={profile!}
+          library={library}
+          initial={editor.initial}
+          editing={!!editor.original}
+          busy={busy || offlineEdit || stalled}
+          error={failure && !stalled ? t[failure.kind] : null}
+          onCancel={() =>
+            go(
+              editor.original
+                ? { kind: "detail", id: editor.original.id }
+                : { kind: "list" },
+            )
+          }
+          onSave={(plan) =>
+            void execute(editCommand(editor.original, "publish", plan))
+          }
+        />
+      ) : selected ? (
+        <PlanDetail
+          profile={profile!}
+          library={library}
+          program={selected}
+          busy={
+            busy ||
+            journal.busy ||
+            journal.blocked ||
+            !!journal.failure ||
+            pending ||
+            stalled ||
+            (offline && !device)
+          }
+          offline={offlineEdit}
+          active={!!journal.data.active}
+          onBack={back}
+          onEdit={() =>
+            go({
+              kind: "edit",
+              original: selected,
+              initial: structuredClone(selected.plan),
+            })
+          }
+          onCopy={() => void execute(editCommand(selected, "copy"))}
+          onMove={(id, date) =>
+            void execute(editCommand(selected, "move", null, id, date))
+          }
+          onSkip={(id) => void execute(editCommand(selected, "skip", null, id))}
+          onStart={() => void start()}
+        />
+      ) : (
+        <Book
+          date={date}
+          locale={locale}
+          book={book}
+          blocked={offlineEdit || busy}
+          open={(id) => go({ kind: "detail", id })}
+          create={(kind) =>
+            go({
+              kind: "edit",
+              original: null,
+              initial: template(profile!, library, kind),
+            })
+          }
+        />
+      )}
+    </div>
+  );
+}

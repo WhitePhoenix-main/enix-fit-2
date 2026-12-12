@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using EnixFit.Identity;
+using EnixFit.Programs;
 using EnixFit.Training;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
@@ -60,6 +61,17 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutSession))
                 AddChoices(schema, "status", "active", "paused", "completed", "discarded");
+            if (context.JsonTypeInfo.Type == typeof(ProgramPlan))
+            {
+                AddChoices(schema, "mode", "floating", "fixed");
+                AddChoices(schema, "unit", "kg", "lb");
+            }
+            if (context.JsonTypeInfo.Type == typeof(ProgramCommand))
+                AddChoices(schema, "action", "publish", "copy", "move", "skip");
+            if (context.JsonTypeInfo.Type == typeof(PlanSlot))
+                AddChoices(schema, "status", "pending", "started", "done", "skipped");
+            if (context.JsonTypeInfo.Type == typeof(PlanGoal))
+                AddChoices(schema, "kind", "warmup", "work");
             if (context.JsonTypeInfo.Type == typeof(WorkoutCommand) &&
                 schema.Properties?["occurredAt"] is OpenApiSchema occurredAt)
             {
@@ -68,7 +80,8 @@ internal static class ApiContract
                 occurredAt.Format = "date-time";
                 occurredAt.Description = "UTC (Z or +00:00). Omit for server time.";
             }
-            if (context.JsonTypeInfo.Type == typeof(WorkoutSet) || context.JsonTypeInfo.Type == typeof(WorkoutSegment))
+            if (context.JsonTypeInfo.Type == typeof(WorkoutSet) || context.JsonTypeInfo.Type == typeof(WorkoutSegment)
+                || context.JsonTypeInfo.Type == typeof(PlanGoal) || context.JsonTypeInfo.Type == typeof(PlanDay))
             {
                 // Nullable numbers otherwise inherit the web default permitting JSON strings.
                 foreach (var property in schema.Properties!.Values.OfType<OpenApiSchema>())

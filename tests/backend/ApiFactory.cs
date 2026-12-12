@@ -6,7 +6,8 @@ using Microsoft.Extensions.Hosting;
 
 namespace EnixFit.Api.Tests;
 
-internal sealed class ApiFactory(string connection = "", string? environment = null)
+internal sealed class ApiFactory(string connection = "", string? environment = null,
+    Action<IServiceCollection>? configure = null)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -15,6 +16,7 @@ internal sealed class ApiFactory(string connection = "", string? environment = n
         builder.UseSetting("ConnectionStrings:Postgres", connection);
         builder.UseSetting("Security:BrowserOrigin", "https://localhost");
         builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
+        if (configure != null) builder.ConfigureServices(configure);
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
     }
 }

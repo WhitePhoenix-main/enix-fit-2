@@ -13,6 +13,14 @@ const user = {
 };
 const endpoint = "**/api/v1/profile";
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/programs", (r) =>
+    r.fulfill({ json: { userId: user.id, programs: [] } }),
+  );
+  await page.route("**/api/v1/library", (r) =>
+    r.fulfill({
+      json: { userId: user.id, exercises: [], gyms: [], notes: [] },
+    }),
+  );
   await page.route("**/api/v1/training", (route) =>
     route.fulfill({ json: { userId: user.id, active: null, history: [] } }),
   );

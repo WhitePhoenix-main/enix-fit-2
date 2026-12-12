@@ -67,6 +67,13 @@ for (const state of ["guest", "onboarding", "member"] as const) {
         page,
       }, info) => {
         const errors: string[] = [];
+        const userId = "11111111-2222-4333-8444-555555555555";
+        await page.route("**/api/v1/programs", (r) =>
+          r.fulfill({ json: { userId, programs: [] } }),
+        );
+        await page.route("**/api/v1/library", (r) =>
+          r.fulfill({ json: { userId, exercises: [], gyms: [], notes: [] } }),
+        );
         await page.route("**/api/v1/training", (route) =>
           route.fulfill({
             json: {

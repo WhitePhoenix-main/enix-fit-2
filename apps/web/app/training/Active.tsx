@@ -14,7 +14,13 @@ import {
   Timer,
 } from "lucide-react";
 import { Button, Field, Notice, Panel, Sheet } from "@enix/ui";
-import { libraryText, workoutText, type WorkoutText } from "@enix/i18n";
+import {
+  libraryText,
+  workoutText,
+  programText,
+  type WorkoutText,
+} from "@enix/i18n";
+import { PlanStamp, Targets } from "../programs/Targets";
 import type {
   Exercise,
   Profile,
@@ -62,6 +68,7 @@ type View =
   | "remove"
   | "replace"
   | "replaceTitle"
+  | "alternative"
   | "settings"
   | "finishTitle"
   | "discardTitle";
@@ -223,6 +230,12 @@ export function Active({
   const snapshot = (entry: WorkoutEntry) =>
     snapshots.find((s) => s.entryId === entry.id);
   const info = chosen && snapshot(chosen);
+  const planItem = session.plan?.day.items.find(
+    (item) => item.id === chosen?.id,
+  );
+  const target =
+    planItem?.exerciseId === chosen?.exerciseId ? planItem : undefined;
+  const planLabels = programText[locale];
   const name = info?.[locale] ?? "";
   const activeIndex = entries.findIndex((e) => e.id === chosen?.id);
   const groupSize = chosen?.group
@@ -270,7 +283,10 @@ export function Active({
     startRest = false,
   ) {
     const next = updateEntry(data, { ...entry, sets });
-    void save(startRest && !revision ? rest(next, 90000) : next);
+    const seconds =
+      session.plan?.day.items.find((item) => item.id === entry.id)
+        ?.restSeconds ?? 90;
+    void save(startRest && !revision ? rest(next, seconds * 1000) : next);
   }
   function log(entry: WorkoutEntry, set: WorkoutSet) {
     const changed = entry.sets.map((row) => (row.id === set.id ? set : row));
@@ -300,6 +316,22 @@ export function Active({
     void save({ ...data, entries: next }, undefined, entry.id);
   }
   function confirm() {
+    if (dialog?.view === "alternative" && chosen && target?.alternativeId) {
+      const sets = target.sets.map((goal) => ({
+        ...freshSet(),
+        id: goal.id,
+        kind: goal.kind,
+        reps: goal.repsMin,
+      }));
+      const entry = {
+        ...chosen,
+        exerciseId: target.alternativeId,
+        sets,
+        notes: "",
+      };
+      void save(rest(updateEntry(data, entry), 0));
+      return;
+    }
     if (dialog?.view === "finishTitle") void save(rest(data, 0), "finish");
     else if (dialog?.view === "discardTitle")
       void save(rest(data, 0), "discard");
@@ -323,20 +355,27 @@ export function Active({
     }
   }
   const confirmation =
-    dialog?.view === "finishTitle"
-      ? [t.finishTitle, t.finishHint, t.finish]
-      : dialog?.view === "discardTitle"
-        ? [t.discardTitle, t.discardHint, t.discardYes]
-        : dialog?.view === "remove"
-          ? [t.removeTitle, t.removeHint, t.remove]
-          : dialog?.view === "replaceTitle"
-            ? [t.replaceTitle, t.replaceHint, t.replace]
-            : dialog?.view === "undo"
-              ? [t.undoTitle, t.undoHint, t.undo]
-              : null;
+    dialog?.view === "alternative"
+      ? [
+          planLabels.chooseAlternative,
+          planLabels.replacement,
+          planLabels.confirm,
+        ]
+      : dialog?.view === "finishTitle"
+        ? [t.finishTitle, t.finishHint, t.finish]
+        : dialog?.view === "discardTitle"
+          ? [t.discardTitle, t.discardHint, t.discardYes]
+          : dialog?.view === "remove"
+            ? [t.removeTitle, t.removeHint, t.remove]
+            : dialog?.view === "replaceTitle"
+              ? [t.replaceTitle, t.replaceHint, t.replace]
+              : dialog?.view === "undo"
+                ? [t.undoTitle, t.undoHint, t.undo]
+                : null;
   const nextDraft = chosen?.sets.findIndex((s) => !s.done);
   return (
     <div className="active-session" data-session={session.status}>
+      <PlanStamp session={session} locale={locale} />
       <div className="work-controls">
         {!revision ? (
           <TimerBar
@@ -457,6 +496,19 @@ export function Active({
                   chosen.group}
             </p>
             {chosen.notes && <p className="entry-notes">{chosen.notes}</p>}
+            {target && (
+              <Targets
+                item={target}
+                session={session}
+                locale={locale}
+                blocked={disabled}
+                replace={
+                  target.alternativeId
+                    ? () => open({ view: "alternative" })
+                    : undefined
+                }
+              />
+            )}
             <div className="set-labels">
               <span>№</span>
               <span>{t.previous}</span>
@@ -605,7 +657,7 @@ export function Active({
                 defaultValue={data.notes}
               />
             </label>
-            {!revision && <p>{t.restDefault}</p>}
+            {!revision && !session.plan && <p>{t.restDefault}</p>}
             <Button type="submit" disabled={disabled}>
               {t.save}
             </Button>

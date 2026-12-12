@@ -2,17 +2,20 @@ import {
   AccountError,
   applyWorkout,
   getLibrary,
+  getPrograms,
   getSession,
   getTraining,
   offlineAccess,
   type Library,
   type Profile,
+  type ProgramView,
   type WorkoutCommand,
 } from "@enix/api-client";
 import {
   acknowledge,
   Changed,
   enqueue,
+  keepFree,
   lookup,
   resolve,
   snapshot,
@@ -143,12 +146,16 @@ export class Device {
       throw e;
     }
   }
-  async choose(issue: Collision, keepLocal: boolean) {
+  async choose(issue: Collision, choice: "local" | "server" | "free") {
     try {
       await this.inOrder(async () => {
         await this.refresh();
         if (this.state.issue !== issue) throw new Changed();
-        await this.persist(resolve(this.state.data, issue, keepLocal));
+        await this.persist(
+          choice === "free"
+            ? keepFree(this.state.data, issue)
+            : resolve(this.state.data, issue, choice === "local"),
+        );
       });
       this.sync();
     } catch (e) {
@@ -162,6 +169,28 @@ export class Device {
       JSON.stringify({ ...profile, email: "" });
     this.profile = { ...profile, email: "" };
     if (changed) this.sync();
+  }
+  async setProgram(program: ProgramView) {
+    try {
+      await this.inOrder(async () => {
+        await this.refresh();
+        const { data, issue } = this.state;
+        if (issue) throw new Changed();
+        const programs = data.book?.programs ?? [];
+        const current = programs.find((p) => p.id === program.id);
+        if (current && current.revision > program.revision) throw new Changed();
+        await this.persist({
+          ...data,
+          book: {
+            userId: this.id,
+            programs: [program, ...programs.filter((p) => p.id !== program.id)],
+          },
+        });
+      });
+    } catch (error) {
+      if (!this.blocked(error)) this.update({ phase: "storage" });
+      this.sync();
+    }
   }
   setLibrary(library: Library) {
     if (library.userId !== this.id || !canOpenOffline(this.grant)) return;
@@ -306,15 +335,16 @@ export class Device {
     // Never replace edits accepted while the network reads were in flight.
     const version = this.vault.version;
     const signal = new AbortController().signal;
-    const [log, library] = await Promise.all([
+    const [log, library, book] = await Promise.all([
       getTraining(this.id, signal),
       getLibrary(this.id, signal),
+      getPrograms(this.id, signal),
     ]);
     await this.inOrder(async () => {
       await this.refresh();
       if (this.vault.version !== version || this.state.data.queue.length)
         return;
-      const data = snapshot(this.profile, library, log);
+      const data = snapshot(this.profile, library, log, book);
       if (JSON.stringify(data) !== JSON.stringify(this.state.data))
         await this.persist(data);
     });

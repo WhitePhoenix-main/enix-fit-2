@@ -2,6 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnixFit.Exercises;
 
+public static class MuscleKeys
+{
+    public static bool Contains(string key) => ExerciseRules.IsMuscle(key);
+}
+
 public interface IExerciseLookup
 {
     Task<IReadOnlyDictionary<Guid, Exercise>> ForOwnerAsync(Guid ownerId,

@@ -2,11 +2,13 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using EnixFit.Exercises;
+using EnixFit.Programs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EnixFit.Training;
 
@@ -53,7 +55,7 @@ public static class TrainingEndpoints
 
     private static async Task<IResult> ApplyAsync([FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
         WorkoutCommand command, HttpContext http, TrainingStore db, IExerciseLookup lookup,
-        TimeProvider clock, CancellationToken token)
+        IPlanRuns plans, TimeProvider clock, CancellationToken token)
     {
         var owner = OwnerId(http);
         if (owner != expectedActor) return Results.StatusCode(403);
@@ -136,7 +138,28 @@ public static class TrainingEndpoints
             if (command.Data.Entries[i].Sets.Any(set => !WorkoutRules.ValidSet(set, snapshots[i].Load)))
                 return Results.BadRequest();
         }
-        SessionChanges.Apply(row, command, snapshots, previous, occurredAt);
+        PlanSnapshot? startedPlan = null;
+        try
+        {
+            if (command.Plan is { } reference)
+            {
+                startedPlan = await plans.StartAsync(transaction.GetDbTransaction(), owner, row.Id,
+                    reference, occurredAt, row.Unit, row.TimeZone, token);
+                if (!WorkoutRules.MatchesPlan(command.Data, startedPlan.Day)) return Results.BadRequest();
+            }
+            if (previous?.Plan is { } plan && command.Action is "finish" or "discard")
+                await plans.CloseAsync(transaction.GetDbTransaction(), owner, row.Id, plan.Reference,
+                    command.Action == "finish", token);
+        }
+        catch (ProgramFault fault)
+        {
+            return Results.Problem(statusCode: fault.Status, extensions: new Dictionary<string, object?>
+            {
+                ["code"] = fault.Code,
+                ["traceId"] = http.TraceIdentifier
+            });
+        }
+        SessionChanges.Apply(row, command, snapshots, previous, occurredAt, startedPlan);
         receipt = new OperationReceipt
         {
             OwnerId = owner,

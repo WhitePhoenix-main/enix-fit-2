@@ -13,6 +13,7 @@ import { Panel, Wordmark, Notice, Button } from "@enix/ui";
 import { workoutText } from "@enix/i18n";
 import { useJournal } from "../training/useJournal";
 import { Training } from "../training/Training";
+import { Programs } from "../programs/Programs";
 import { stats } from "../training/model";
 import { localStart } from "../training/historyModel";
 import { calendarAt } from "./calendar";
@@ -74,13 +75,15 @@ export function Dashboard({ state }: { state: AccountState }) {
   const { t, screen, profile } = state;
   const journal = useJournal(
     profile!,
-    screen === "home" || screen === "workout",
+    screen === "home" || screen === "workout" || screen === "plans",
     state.recheck,
   );
   if (!profile) return null;
   const { locale, theme, unit, timeZone, displayName } = profile;
   const copy = workoutText[locale];
   const { week, date } = calendarAt(new Date(), locale, timeZone);
+  if (screen === "plans")
+    return <Programs state={state} journal={journal} date={date} />;
   if (screen === "workout")
     return (
       <Training
@@ -97,18 +100,9 @@ export function Dashboard({ state }: { state: AccountState }) {
       theme,
       lang: locale,
       unit,
-      screen:
-        screen === "progress"
-          ? "progress"
-          : screen === "plans"
-            ? "home"
-            : "workout",
+      screen: screen === "progress" ? "progress" : "workout",
     });
-  if (screen === "plans" || screen === "progress") {
-    const [Icon, title, detail] =
-      screen === "plans"
-        ? [Layers3, t.emptyPlans, t.plansInfo]
-        : [ChartNoAxesCombined, t.emptyProgress, t.progressInfo];
+  if (screen === "progress") {
     return (
       <>
         <div className="account-title">
@@ -116,9 +110,9 @@ export function Dashboard({ state }: { state: AccountState }) {
           <h1 tabIndex={-1}>{t[screen]}</h1>
         </div>
         <Panel className="empty-section">
-          <Icon size={34} aria-hidden="true" />
-          <h2>{title}</h2>
-          <p>{detail}</p>
+          <ChartNoAxesCombined size={34} aria-hidden="true" />
+          <h2>{t.emptyProgress}</h2>
+          <p>{t.progressInfo}</p>
           <a href={demo} className="btn primary">
             {t.openDemo}
             <ArrowUpRight size={18} />

@@ -1,0 +1,92 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+
+namespace EnixFit.Programs;
+
+internal sealed class ProgramStore(DbContextOptions<ProgramStore> options) : DbContext(options)
+{
+    internal const string Schema = "programs";
+    public DbSet<ProgramRow> Programs => Set<ProgramRow>();
+    public DbSet<ProgramVersion> Versions => Set<ProgramVersion>();
+    public DbSet<ProgramCycle> Cycles => Set<ProgramCycle>();
+    public DbSet<ProgramReceipt> Operations => Set<ProgramReceipt>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        builder.HasDefaultSchema(Schema);
+        var root = builder.Entity<ProgramRow>();
+        root.HasKey(row => new { row.OwnerId, row.Id });
+        root.Property(row => row.Revision).IsConcurrencyToken();
+        root.Property(row => row.Slots).HasColumnType("jsonb");
+
+        var version = builder.Entity<ProgramVersion>();
+        version.HasKey(row => new { row.OwnerId, row.ProgramId, row.Number });
+        version.HasOne<ProgramRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.ProgramId });
+        version.Property(row => row.Plan).HasColumnType("jsonb");
+
+        var cycle = builder.Entity<ProgramCycle>();
+        cycle.HasKey(row => new { row.OwnerId, row.ProgramId, row.FirstOrdinal });
+        cycle.HasOne<ProgramRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.ProgramId });
+        cycle.Property(row => row.Slots).HasColumnType("jsonb");
+
+        var receipt = builder.Entity<ProgramReceipt>();
+        receipt.HasKey(row => new { row.OwnerId, row.OperationId });
+        receipt.HasOne<ProgramRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.ProgramId });
+    }
+
+    // Both program edits and workout transitions hold this transaction-scoped
+    // lock. It also serializes concurrent creates with the same operation id.
+    internal Task LockAsync(Guid owner, CancellationToken token) =>
+        Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({owner.ToString()}, 7))", token);
+
+    internal IQueryable<CurrentProgram> Current(Guid owner) =>
+        from row in Programs
+        join version in Versions on new { row.OwnerId, ProgramId = row.Id, Number = row.Version }
+            equals new { version.OwnerId, version.ProgramId, version.Number }
+        where row.OwnerId == owner
+        select new CurrentProgram { Row = row, Version = version };
+}
+
+internal sealed class CurrentProgram
+{
+    public required ProgramRow Row { get; init; }
+    public required ProgramVersion Version { get; init; }
+}
+
+internal sealed class ProgramRow
+{
+    public Guid OwnerId { get; set; }
+    public Guid Id { get; set; }
+    public int Revision { get; set; }
+    public int Version { get; set; }
+    public string Slots { get; set; } = "[]";
+    public PlanSlot[] ReadSlots() => JsonSerializer.Deserialize<PlanSlot[]>(Slots, JsonSerializerOptions.Web)!;
+    public void WriteSlots(PlanSlot[] slots) => Slots = JsonSerializer.Serialize(slots, JsonSerializerOptions.Web);
+}
+
+internal sealed class ProgramVersion
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProgramId { get; set; }
+    public int Number { get; set; }
+    public required string Plan { get; set; }
+    public ProgramPlan ReadPlan() => JsonSerializer.Deserialize<ProgramPlan>(Plan, JsonSerializerOptions.Web)!;
+}
+
+internal sealed class ProgramCycle
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProgramId { get; set; }
+    public int FirstOrdinal { get; set; }
+    public int Version { get; set; }
+    public required string Slots { get; set; }
+}
+
+internal sealed class ProgramReceipt
+{
+    public Guid OwnerId { get; set; }
+    public Guid ProgramId { get; set; }
+    public Guid OperationId { get; set; }
+    public int Revision { get; set; }
+    public required byte[] Fingerprint { get; set; }
+}

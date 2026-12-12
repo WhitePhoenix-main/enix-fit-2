@@ -51,6 +51,12 @@ const ru = {
   gone: "Тренировка отменена или недоступна.",
   chooseLocal: "Сохранить мою версию",
   chooseRemote: "Оставить серверную версию",
+  planRejected:
+    "Программа или расписание изменились. Сервер не принял старт этой тренировки.",
+  chooseFree: "Сохранить как свободную",
+  dropWorkout: "Удалить тренировку с устройства",
+  freeWarning:
+    "Все записанные подходы, заметки и время сохранятся. Тренировка больше не будет связана с программой и не сдвинет её расписание.",
   replaceRemote:
     "Тренировка на сервере будет целиком заменена вашей версией. Если запись снова изменилась, потребуется повторная проверка.",
   replaceLocal:
@@ -111,6 +117,12 @@ const en: typeof ru = {
   gone: "Workout cancelled or unavailable.",
   chooseLocal: "Save my version",
   chooseRemote: "Keep server version",
+  planRejected:
+    "The program or its schedule changed. The server could not start this workout.",
+  chooseFree: "Save as a free workout",
+  dropWorkout: "Delete workout from this device",
+  freeWarning:
+    "All recorded sets, notes and times will be kept. The workout will be unlinked from the program and will not advance its schedule.",
   replaceRemote:
     "Your version will replace the entire workout on the server. Further changes will require another review.",
   replaceLocal:

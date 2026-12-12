@@ -56,6 +56,8 @@ async function mockAccount(
         });
       case "/api/v1/training":
         return route.fulfill({ json: { userId, active: null, history: [] } });
+      case "/api/v1/programs":
+        return route.fulfill({ json: { userId, programs: [] } });
       case "/api/v1/offline/access":
         return route.fulfill({
           json: {

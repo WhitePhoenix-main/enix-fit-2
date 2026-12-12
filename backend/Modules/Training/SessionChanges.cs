@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EnixFit.Exercises;
+using EnixFit.Programs;
 
 namespace EnixFit.Training;
 
@@ -27,7 +28,7 @@ internal static class SessionChanges
     }
 
     public static void Apply(SessionRow row, WorkoutCommand command, ExerciseSnapshot[] snapshots,
-        SessionContent? previous, DateTimeOffset now)
+        SessionContent? previous, DateTimeOffset now, PlanSnapshot? startedPlan = null)
     {
         if (row.PausedAt is { } pausedAt)
         {
@@ -73,7 +74,8 @@ internal static class SessionChanges
                     ? previous!.CompletedSets.GetValueOrDefault(set.Id, now)
                     : now;
         }
-        row.Content = JsonSerializer.Serialize(new SessionContent(data, snapshots, marks), JsonSerializerOptions.Web);
+        var plan = row.Status == "discarded" ? null : previous?.Plan ?? startedPlan;
+        row.Content = JsonSerializer.Serialize(new SessionContent(data, snapshots, marks, plan), JsonSerializerOptions.Web);
         row.Revision++;
     }
 

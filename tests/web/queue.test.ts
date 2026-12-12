@@ -2,22 +2,27 @@ import { describe, expect, it } from "vitest";
 import type {
   Exercise,
   Library,
+  PlanSlot,
   Profile,
+  ProgramView,
   TrainingLog,
   WorkoutSession,
 } from "@enix/api-client";
 import {
   acknowledge,
   applySession,
+  canKeepFree,
   canReplace,
   Changed,
   enqueue,
+  keepFree,
   lookup,
   resolve,
   snapshot,
   type Collision,
   type LocalData,
 } from "../../apps/web/app/offline/queue";
+import { plannedStart, template } from "../../apps/web/app/programs/model";
 import {
   command,
   elapsed,
@@ -342,6 +347,124 @@ describe("offline receipts", () => {
 });
 
 describe("offline conflict resolution", () => {
+  function planned() {
+    const catalog = {
+      ...library,
+      exercises: [{ ...exercise, media: "squat" }],
+    };
+    const plan = template(profile, catalog, "body");
+    const block = plan.blocks[0]!;
+    const next: PlanSlot = {
+      id: crypto.randomUUID(),
+      ordinal: 1,
+      blockId: block.id,
+      dayId: block.days[0]!.id,
+      week: 1,
+      originalDate: plan.startOn,
+      date: plan.startOn,
+      status: "pending",
+      sessionId: null,
+    };
+    const program: ProgramView = {
+      id: crypto.randomUUID(),
+      revision: 1,
+      version: 1,
+      plan,
+      next,
+      slots: [next],
+    };
+    const data = snapshot(profile, catalog, log, {
+      userId: profile.id,
+      programs: [program],
+    });
+    return enqueue(data, plannedStart(profile, program), at(0));
+  }
+
+  it.each(["plan_changed", "slot_changed"])(
+    "keeps all facts and subsequent operations after an unaccepted planned start (%s)",
+    (code) => {
+      const saved = record(planned());
+      const paused = advance(
+        saved,
+        "pause",
+        25,
+        switchClock(saved.session, clock(25)),
+      );
+      const finished = advance(paused, "finish", 90, {
+        ...rest(paused.session.data, 0),
+        notes: "Complete",
+      });
+      const other = begin(finished.next, 120);
+      for (const step of [
+        saved,
+        paused,
+        finished,
+        { ...finished, next: other.next },
+      ]) {
+        const issue = { ...conflict(step, code), remote: null };
+        expect(canKeepFree(step.next, issue)).toBe(true);
+        expect(canReplace(issue)).toBe(false);
+        const result = keepFree(step.next, issue);
+        const [start, ...tail] = result.queue;
+        const original = step.next.queue[0]!;
+        expect(start!.operationId).not.toEqual(original.operationId);
+        expect(start).not.toHaveProperty("plan");
+        expect({
+          ...start,
+          plan: original.plan,
+          operationId: original.operationId,
+        }).toEqual(original);
+        expect(tail).toEqual(step.next.queue.slice(1));
+        expect(result.book).toEqual(step.next.book);
+        const free = lookup(result.log, step.session.id);
+        expect(free).not.toHaveProperty("plan");
+        expect({ ...free, plan: step.session.plan }).toEqual(step.session);
+        expect(original.plan).toBeDefined();
+        expect(step.session.plan).toBeDefined();
+        if (step.next === other.next)
+          expect(result.log.active).toBe(other.session);
+        expect(() => keepFree(result, issue)).toThrow(Changed);
+      }
+    },
+  );
+
+  it("only detaches a matching planned start that the server rejected and does not have", () => {
+    const opened = planned();
+    const { next, session } = opened;
+    const issue = { ...conflict(opened, "plan_changed"), remote: null };
+    for (const wrong of [
+      { ...issue, operationId: crypto.randomUUID() },
+      { ...issue, local: null },
+      { ...issue, remote: session },
+      { ...issue, code: "already_active" },
+      { ...issue, code: "operation_reused" },
+      { ...issue, code: "stale_revision" },
+    ]) {
+      expect(canKeepFree(next, wrong)).toBe(false);
+      expect(() => keepFree(next, wrong)).toThrow(Changed);
+    }
+    const first = next.queue[0]!;
+    for (const changed of [
+      { ...first, action: "save" },
+      { ...first, baseRevision: 1 },
+      { ...first, plan: null },
+      { ...first, plan: { ...first.plan!, slotId: crypto.randomUUID() } },
+    ]) {
+      expect(() => keepFree({ ...next, queue: [changed] }, issue)).toThrow(
+        Changed,
+      );
+    }
+    const free = begin();
+    expect(
+      canKeepFree(free.next, {
+        ...conflict(free, "slot_changed"),
+        remote: null,
+      }),
+    ).toBe(false);
+    const discarded = advance(opened, "discard", 3);
+    expect(() => keepFree(discarded.next, issue)).toThrow(Changed);
+  });
+
   it("rebases an explicit local choice on the latest active revision with a fresh operation", () => {
     const saved = record(begin());
     const issue = conflict(saved, "replayed");

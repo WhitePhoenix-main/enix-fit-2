@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import type { WorkoutSession } from "@enix/api-client";
-import { libraryText, type Locale } from "@enix/i18n";
+import { libraryText, programText, type Locale } from "@enix/i18n";
+import { PlanStamp } from "../programs/Targets";
 import { Button, Panel, Sheet } from "@enix/ui";
 import {
   historyRows,
@@ -300,6 +301,15 @@ export function History({
                     </time>
                     <span className="history-caption">
                       <b>{session.data.title || t.workout}</b>
+                      {session.plan && (
+                        <small>
+                          {session.plan.programName} · v
+                          {session.plan.reference.version}
+                          {session.plan.deload
+                            ? " · " + programText[locale].deload
+                            : ""}
+                        </small>
+                      )}
                       <small>
                         {date.slice(0, 4)} · {time} · {t.sets} {done}/
                         {done + skipped}
@@ -384,6 +394,7 @@ export function History({
               </Button>
             </div>
             {active && <p className="history-meta">{t.active}</p>}
+            <PlanStamp session={current.session} locale={locale} />
             <SessionDetails session={current.session} locale={locale} />
           </div>
         </Sheet>

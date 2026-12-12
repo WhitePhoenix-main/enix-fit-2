@@ -34,6 +34,7 @@ internal static class BrowserSecurity
             options.AddPolicy("account", context => PerAddress(context, 240));
             options.AddPolicy("library", context => PerAddress(context, 240));
             options.AddPolicy("training", context => PerAddress(context, 240));
+            options.AddPolicy("programs", context => PerAddress(context, 240));
             options.AddPolicy("readiness", context => PerAddress(context, 120));
         });
     }
@@ -61,9 +62,15 @@ internal static class BrowserSecurity
                     http.Response.StatusCode = 403;
                     return;
                 }
-                var limit = HttpMethods.IsPost(http.Request.Method) &&
-                    string.Equals(http.Request.Path.Value?.TrimEnd('/'), "/api/v1/training/operations",
-                        StringComparison.OrdinalIgnoreCase) ? 512 * 1024 : 16_384;
+                var limit = 16_384;
+                if (HttpMethods.IsPost(http.Request.Method))
+                {
+                    var path = http.Request.Path.Value?.TrimEnd('/');
+                    if (string.Equals(path, "/api/v1/training/operations", StringComparison.OrdinalIgnoreCase))
+                        limit = 512 * 1024;
+                    if (string.Equals(path, "/api/v1/programs/operations", StringComparison.OrdinalIgnoreCase))
+                        limit = 1024 * 1024;
+                }
                 if (http.Request.ContentLength > limit)
                 {
                     http.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;

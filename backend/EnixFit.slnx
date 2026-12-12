@@ -3,6 +3,7 @@
   <Folder Name="/Modules/">
     <Project Path="Modules/Exercises/EnixFit.Exercises.csproj" />
     <Project Path="Modules/Identity/EnixFit.Identity.csproj" />
+    <Project Path="Modules/Programs/EnixFit.Programs.csproj" />
     <Project Path="Modules/Training/EnixFit.Training.csproj" />
   </Folder>
   <Folder Name="/Tests/">

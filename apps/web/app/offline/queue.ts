@@ -2,15 +2,19 @@ import type {
   ExerciseSnapshot,
   Library,
   Profile,
+  ProgramBook,
   TrainingLog,
   WorkoutCommand,
   WorkoutSession,
 } from "@enix/api-client";
+import { asOf, planSnapshot } from "../programs/schedule";
 export type LocalData = {
   profile: Profile;
   library: Library;
   log: TrainingLog;
   queue: WorkoutCommand[];
+  // Absent from Stage 06 entries until their first successful refresh.
+  book?: ProgramBook;
 };
 export type Collision = {
   operationId: string;
@@ -23,13 +27,19 @@ export function snapshot(
   profile: Profile,
   library: Library,
   log: TrainingLog,
+  book?: ProgramBook,
 ): LocalData {
-  if (profile.id !== library.userId || log.userId !== profile.id)
+  if (
+    profile.id !== library.userId ||
+    log.userId !== profile.id ||
+    (book && book.userId !== profile.id)
+  )
     throw new Error("Account mismatch");
   return {
     profile: { ...profile, email: "" },
     library: { ...library, notes: [] },
     log,
+    ...(book ? { book } : {}),
     queue: [],
   };
 }
@@ -58,12 +68,38 @@ export function lookup(log: TrainingLog, id: string) {
 }
 export class Changed extends Error {}
 function project(
-  { library, log, queue }: LocalData,
+  { library, log, queue, book }: LocalData,
   cmd: WorkoutCommand,
   time: string,
 ): WorkoutSession {
   const { sessionId: id, action, unit, timeZone, repeatedFrom, data } = cmd;
   const previous = lookup(log, id);
+  let plan = previous?.plan;
+  if (cmd.plan) {
+    const ref = cmd.plan;
+    const cached = book?.programs.find(
+      (p) => p.id === ref.programId && p.version === ref.version,
+    );
+    const program = cached && asOf(cached, new Date(time));
+    if (
+      action !== "start" ||
+      !program?.next ||
+      program.next.id !== ref.slotId ||
+      program.next.status !== "pending" ||
+      log.history.some((h) => h.plan?.reference.slotId === ref.slotId)
+    )
+      throw new Changed();
+    const target = planSnapshot(program, program.next);
+    const ids = new Set(
+      target.day.items.flatMap((x) => [x.exerciseId, x.alternativeId]),
+    );
+    plan = {
+      ...target,
+      exercises: library.exercises
+        .filter((x) => ids.has(x.id))
+        .map((x) => ({ exerciseId: x.id, ru: x.ru.name, en: x.en.name })),
+    };
+  }
   if (
     action === "start"
       ? previous ||
@@ -138,6 +174,7 @@ function project(
     pausedAt: status === "paused" ? time : null,
     snapshots,
     data,
+    ...(plan && status !== "discarded" ? { plan } : {}),
   };
 }
 
@@ -203,6 +240,49 @@ export function canReplace({ local, remote, code }: Collision) {
     ["replayed", "stale_revision"].includes(code)
   );
 }
+export function canKeepFree(current: LocalData, issue: Collision) {
+  const first = current.queue[0];
+  const { local, remote, code, operationId } = issue;
+  const reference = local?.plan?.reference;
+  return !!(
+    (code === "plan_changed" || code === "slot_changed") &&
+    remote === null &&
+    first?.action === "start" &&
+    first.operationId === operationId &&
+    first.baseRevision === 0 &&
+    first.plan &&
+    local &&
+    local.status !== "discarded" &&
+    lookup(current.log, first.sessionId) === local &&
+    reference &&
+    reference.programId === first.plan.programId &&
+    reference.version === first.plan.version &&
+    reference.slotId === first.plan.slotId
+  );
+}
+
+export function keepFree(current: LocalData, issue: Collision): LocalData {
+  const [first, ...tail] = current.queue;
+  if (!first || !issue.local || !canKeepFree(current, issue))
+    throw new Changed();
+  // Only the rejected start carries a plan reference. Later commands target
+  // the same session and must keep their original IDs, timestamps and order.
+  const start = { ...first, operationId: crypto.randomUUID() };
+  const session = { ...issue.local };
+  delete start.plan;
+  delete session.plan;
+  const { log } = current;
+  return {
+    ...current,
+    queue: [start, ...tail],
+    log: {
+      ...log,
+      active: log.active === issue.local ? session : log.active,
+      history: log.history.map((row) => (row === issue.local ? session : row)),
+    },
+  };
+}
+
 export function resolve(
   current: LocalData,
   issue: Collision,
@@ -240,6 +320,7 @@ export function resolve(
       action: remote.status === "completed" ? "revise" : "save",
       baseRevision: remote.revision,
       operationId: crypto.randomUUID(),
+      plan: null,
       data: local.data,
     },
   );

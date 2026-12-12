@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using EnixFit.Exercises;
 using EnixFit.Identity;
+using EnixFit.Programs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -37,10 +38,11 @@ public sealed partial class PostgresTests
         }
     }
 
-    private static async Task WithOwnersAsync(Func<LibraryOwner, LibraryOwner, CancellationToken, Task> test)
+    private static async Task WithOwnersAsync(Func<LibraryOwner, LibraryOwner, CancellationToken, Task> test,
+        Action<IServiceCollection>? configure = null)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var app = await MigratedAppAsync(token);
+        await using var app = await MigratedAppAsync(token, configure);
         await using var scope = app.Services.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<IdentityStore>();
         var exercises = scope.ServiceProvider.GetRequiredService<ExerciseStore>();
@@ -72,6 +74,11 @@ public sealed partial class PostgresTests
         Assert.False(await exercises.CustomExercises.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await exercises.Notes.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await exercises.Gyms.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        var programs = scope.ServiceProvider.GetRequiredService<ProgramStore>();
+        Assert.False(await programs.Programs.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await programs.Cycles.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await programs.Versions.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await programs.Operations.AnyAsync(row => ids.Contains(row.OwnerId), token));
     }
 
     [Fact(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",

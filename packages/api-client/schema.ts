@@ -214,6 +214,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPrograms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApplyProgramOperation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training": {
         parameters: {
             query?: never;
@@ -359,6 +391,103 @@ export interface components {
             /** Format: date-time */
             serverTime: string;
         };
+        PlanBlock: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            priorities: string[];
+            weeks: components["schemas"]["PlanWeek"][];
+            days: components["schemas"]["PlanDay"][];
+        };
+        PlanDay: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            weekday: null | number;
+            items: components["schemas"]["PlanItem"][];
+        };
+        PlanExerciseName: {
+            /** Format: uuid */
+            exerciseId: string;
+            ru: string;
+            en: string;
+        };
+        PlanGoal: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "warmup" | "work";
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            repsMin: number;
+            /** Format: int32 */
+            repsMax: number;
+            /** Format: double */
+            rir: null | number;
+            /** Format: double */
+            rpe: null | number;
+        };
+        PlanItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: uuid */
+            alternativeId: null | string;
+            strategy: string;
+            /** Format: int32 */
+            group: number;
+            /** Format: int32 */
+            restSeconds: number;
+            sets: components["schemas"]["PlanGoal"][];
+        };
+        PlanReference: {
+            /** Format: uuid */
+            programId: string;
+            /** Format: int32 */
+            version: number;
+            /** Format: uuid */
+            slotId: string;
+        };
+        PlanSlot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            ordinal: number;
+            /** Format: uuid */
+            blockId: string;
+            /** Format: uuid */
+            dayId: string;
+            /** Format: int32 */
+            week: number;
+            /** Format: date */
+            originalDate: null | string;
+            /** Format: date */
+            date: null | string;
+            /** @enum {string} */
+            status: "pending" | "started" | "done" | "skipped";
+            /** Format: uuid */
+            sessionId: null | string;
+        };
+        PlanSnapshot: {
+            reference: components["schemas"]["PlanReference"];
+            programName: string;
+            blockName: string;
+            /** Format: int32 */
+            week: number;
+            day: components["schemas"]["PlanDay"];
+            deload: boolean;
+            /** Format: int32 */
+            weightDeltaPct: number;
+            exercises?: null | components["schemas"]["PlanExerciseName"][];
+        };
+        PlanWeek: {
+            /** Format: int32 */
+            weightDeltaPct: number;
+            deload: boolean;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -380,6 +509,48 @@ export interface components {
             unit: "kg" | "lb";
             timeZone: string;
             onboarded: boolean;
+        };
+        ProgramBook: {
+            /** Format: uuid */
+            userId: string;
+            programs: components["schemas"]["ProgramView"][];
+        };
+        ProgramCommand: {
+            /** Format: uuid */
+            operationId: string;
+            /** @enum {string} */
+            action: "publish" | "copy" | "move" | "skip";
+            /** Format: uuid */
+            programId: null | string;
+            /** Format: int32 */
+            baseRevision: number;
+            plan: null | components["schemas"]["ProgramPlan"];
+            /** Format: uuid */
+            slotId: null | string;
+            /** Format: date */
+            date: null | string;
+        };
+        ProgramPlan: {
+            name: string;
+            /** @enum {string} */
+            mode: "floating" | "fixed";
+            /** Format: date */
+            startOn: string;
+            timeZone: string;
+            /** @enum {string} */
+            unit: "kg" | "lb";
+            blocks: components["schemas"]["PlanBlock"][];
+        };
+        ProgramView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: int32 */
+            version: number;
+            plan: components["schemas"]["ProgramPlan"];
+            next: null | components["schemas"]["PlanSlot"];
+            slots: components["schemas"]["PlanSlot"][];
         };
         SaveNote: {
             text: string;
@@ -418,6 +589,7 @@ export interface components {
              * @description UTC (Z or +00:00). Omit for server time.
              */
             occurredAt?: null | string;
+            plan?: null | components["schemas"]["PlanReference"];
         };
         WorkoutData: {
             title: string;
@@ -467,6 +639,7 @@ export interface components {
             repeatedFrom: null | string;
             data: components["schemas"]["WorkoutData"];
             snapshots: components["schemas"]["ExerciseSnapshot"][];
+            plan?: null | components["schemas"]["PlanSnapshot"];
         };
         WorkoutSet: {
             /** Format: uuid */
@@ -1223,6 +1396,143 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetPrograms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramBook"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ApplyProgramOperation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

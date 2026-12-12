@@ -1,5 +1,6 @@
 using System.Net;
 using EnixFit.Exercises;
+using EnixFit.Programs;
 using EnixFit.Training;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,18 @@ public sealed partial class PostgresTests
     [InlineData("restricted")]
     public Task ReadinessFailsClosedWhenTrainingStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<TrainingStore>(condition);
+
+    [Theory(Skip = "Set ENIX_TEST_POSTGRES to a disposable database ending in _test.",
+        SkipUnless = nameof(HasTestDatabase))]
+    [Trait("Category", "PostgreSQL")]
+    [InlineData("programHistory")]
+    [InlineData("programs")]
+    [InlineData("versions")]
+    [InlineData("cycles")]
+    [InlineData("programOperations")]
+    [InlineData("restricted")]
+    public Task ReadinessFailsClosedWhenProgramStorageIsUnavailable(string condition) =>
+        CheckUnavailableStorageAsync<ProgramStore>(condition);
 
     private static async Task CheckUnavailableStorageAsync<TStore>(string condition) where TStore : DbContext
     {
@@ -73,6 +86,11 @@ public sealed partial class PostgresTests
                 "sessions" => """ALTER TABLE training."Sessions" RENAME TO missing_sessions""",
                 "operations" => """ALTER TABLE training."Operations" RENAME TO missing_operations""",
                 "clocks" => """ALTER TABLE training."OwnerClocks" RENAME TO missing_clocks""",
+                "programHistory" => """ALTER TABLE programs."__EFMigrationsHistory" RENAME TO missing_history""",
+                "programs" => """ALTER TABLE programs."Programs" RENAME TO missing_programs""",
+                "versions" => """ALTER TABLE programs."Versions" RENAME TO missing_versions""",
+                "cycles" => """ALTER TABLE programs."Cycles" RENAME TO missing_cycles""",
+                "programOperations" => """ALTER TABLE programs."Operations" RENAME TO missing_operations""",
                 "restricted" => "SET LOCAL ROLE pg_read_all_stats",
                 _ => throw new ArgumentOutOfRangeException(nameof(condition))
             };
