@@ -286,3 +286,27 @@ export async function getAnalytics(
   if (report.userId !== userId) throw new AccountError(409, "actor_changed");
   return report;
 }
+
+export type PlannerRequest = Models["PlannerRequest"];
+export type PlannerPreview = Models["PlannerPreview"];
+export type PlannerDay = Models["PlannerDay"];
+export type PlannerPick = Models["PlannerPick"];
+export type PlannerIssue = Models["PlannerIssue"];
+export type PlannerPatch = Models["PlannerPatch"];
+
+export async function previewPlan(
+  userId: string,
+  body: PlannerRequest,
+  signal: AbortSignal,
+) {
+  const csrf = await mutation(userId);
+  const preview = checked(
+    await api.POST("/api/v1/engine/preview", {
+      params: { header: { ...csrf.params.header, "X-Expected-Actor": userId } },
+      signal: AbortSignal.any([signal, csrf.signal]),
+      body,
+    }),
+  );
+  if (preview.userId !== userId) throw new AccountError(409, "actor_changed");
+  return preview;
+}

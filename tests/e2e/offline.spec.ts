@@ -11,6 +11,16 @@ test.use({
   actionTimeout: 12000,
 });
 test.describe.configure({ timeout: 75000 });
+test.beforeEach(async ({ context }) => {
+  // Capture the route family only, never actor IDs, credentials or command bodies.
+  context.on("response", (response) => {
+    if (response.status() === 429)
+      console.warn(
+        "HTTP 429 on",
+        new URL(response.url()).pathname.split("/")[3],
+      );
+  });
+});
 const operation = "**/api/v1/training/operations";
 const user = () => ({
   email: randomUUID() + "@example.invalid",

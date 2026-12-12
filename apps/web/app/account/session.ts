@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AccountError,
@@ -59,6 +65,7 @@ export function useAccount() {
     refetchOnReconnect: true,
   });
   const [route, go] = useState("");
+  const redirect = useRef<string | null>(null);
   const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
   const [preview, setPreview] = useState<Display | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -89,7 +96,12 @@ export function useAccount() {
   const t = accountText[prefs.locale];
 
   useEffect(() => {
-    function change() {
+    function change(event?: HashChangeEvent) {
+      if (event && redirect.current === new URL(event.newURL).hash) {
+        redirect.current = null;
+        return;
+      }
+      redirect.current = null;
       setPreview(null);
       setMessage(null);
       setSaved(false);
@@ -135,10 +147,14 @@ export function useAccount() {
   useEffect(() => {
     document.documentElement.lang = prefs.locale;
   }, [prefs.locale]);
-  useEffect(() => {
+  // Keep hash-only redirects synchronous. App Router patches replaceState and
+  // can replay an older URL after a link on the new screen has been activated.
+  useLayoutEffect(() => {
     if (screen === "loading" || screen === "error") return;
-    if (screen !== "unlock" && location.hash !== "#" + screen)
-      history.replaceState(null, "", "#" + screen);
+    if (screen !== "unlock" && location.hash !== "#" + screen) {
+      redirect.current = "#" + screen;
+      location.replace(redirect.current);
+    }
     const title = document.querySelector<HTMLElement>("[data-account] h1");
     title?.focus({ preventScroll: true });
   }, [screen]);

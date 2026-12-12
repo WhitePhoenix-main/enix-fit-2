@@ -1583,6 +1583,140 @@
         ]
       }
     },
+    "/api/v1/engine/preview": {
+      "post": {
+        "tags": [
+          "Progression"
+        ],
+        "operationId": "PreviewPlan",
+        "parameters": [
+          {
+            "name": "X-Expected-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlannerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannerPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/analytics": {
       "get": {
         "tags": [
@@ -2914,6 +3048,350 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlanGoal"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlannerDay": {
+        "required": [
+          "blockId",
+          "dayId",
+          "seconds",
+          "picks"
+        ],
+        "type": "object",
+        "properties": {
+          "blockId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannerPick"
+            }
+          }
+        }
+      },
+      "PlannerIssue": {
+        "required": [
+          "code",
+          "blocking",
+          "dayId",
+          "itemId",
+          "exerciseId",
+          "muscle"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "dayId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "muscle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PlannerPatch": {
+        "required": [
+          "id",
+          "reason",
+          "blockId",
+          "dayId",
+          "before",
+          "after",
+          "secondsDelta"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "blockId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dayId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "before": {
+            "$ref": "#/components/schemas/PlanItem"
+          },
+          "after": {
+            "$ref": "#/components/schemas/PlanItem"
+          },
+          "secondsDelta": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlannerPick": {
+        "required": [
+          "itemId",
+          "exerciseId",
+          "reasons",
+          "sessionIds"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "PlannerPreview": {
+        "required": [
+          "userId",
+          "ruleVersion",
+          "draft",
+          "days",
+          "issues",
+          "patches",
+          "historyCount"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleVersion": {
+            "type": "string"
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProgramPlan"
+              }
+            ]
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannerDay"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannerIssue"
+            }
+          },
+          "patches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannerPatch"
+            }
+          },
+          "historyCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PlannerRequest": {
+        "required": [
+          "goal",
+          "experience",
+          "frequency",
+          "minutes",
+          "mode",
+          "cycleDays",
+          "weekdays",
+          "startOn",
+          "unit",
+          "timeZone",
+          "locale",
+          "gymId",
+          "equipment",
+          "priorities",
+          "preferredIds",
+          "excludedIds",
+          "excludedMovements",
+          "programId",
+          "baseRevision",
+          "selectedIds"
+        ],
+        "type": "object",
+        "properties": {
+          "goal": {
+            "enum": [
+              "strength",
+              "hypertrophy"
+            ],
+            "type": "string"
+          },
+          "experience": {
+            "enum": [
+              "new",
+              "regular",
+              "experienced"
+            ],
+            "type": "string"
+          },
+          "frequency": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mode": {
+            "enum": [
+              "floating",
+              "fixed"
+            ],
+            "type": "string"
+          },
+          "cycleDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "startOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "lb"
+            ],
+            "type": "string"
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "ru",
+              "en"
+            ],
+            "type": "string"
+          },
+          "gymId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priorities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preferredIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "excludedIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "excludedMovements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "programId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "baseRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "selectedIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         },

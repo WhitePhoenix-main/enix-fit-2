@@ -74,8 +74,38 @@
   color: var(--muted);
   line-height: 1.6;
 }
-.book-empty .btn {
-  margin-top: 22px;
+.book-empty .book-actions {
+  margin-top: 20px;
+}
+.book-actions,
+.plan-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.plan-heading {
+  justify-content: space-between;
+}
+.plan-heading > div {
+  min-width: 0;
+}
+.book-gear {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+@media (max-width: 559px) {
+  .book-actions {
+    width: 100%;
+  }
+  .book-actions .btn {
+    width: 100%;
+  }
+  .plan-heading .btn {
+    width: 100%;
+  }
 }
 .book-grid {
   display: grid;

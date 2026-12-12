@@ -326,6 +326,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/engine/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PreviewPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics": {
         parameters: {
             query?: never;
@@ -653,6 +669,91 @@ export interface components {
             /** Format: int32 */
             restSeconds: number;
             sets: components["schemas"]["PlanGoal"][];
+        };
+        PlannerDay: {
+            /** Format: uuid */
+            blockId: string;
+            /** Format: uuid */
+            dayId: string;
+            /** Format: int32 */
+            seconds: number;
+            picks: components["schemas"]["PlannerPick"][];
+        };
+        PlannerIssue: {
+            code: string;
+            blocking: boolean;
+            /** Format: uuid */
+            dayId: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            exerciseId: null | string;
+            muscle: null | string;
+        };
+        PlannerPatch: {
+            id: string;
+            reason: string;
+            /** Format: uuid */
+            blockId: string;
+            /** Format: uuid */
+            dayId: string;
+            before: components["schemas"]["PlanItem"];
+            after: components["schemas"]["PlanItem"];
+            /** Format: int32 */
+            secondsDelta: number;
+        };
+        PlannerPick: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            reasons: string[];
+            sessionIds: string[];
+        };
+        PlannerPreview: {
+            /** Format: uuid */
+            userId: string;
+            ruleVersion: string;
+            draft: null | components["schemas"]["ProgramPlan"];
+            days: components["schemas"]["PlannerDay"][];
+            issues: components["schemas"]["PlannerIssue"][];
+            patches: components["schemas"]["PlannerPatch"][];
+            /** Format: int32 */
+            historyCount: number;
+        };
+        PlannerRequest: {
+            /** @enum {string} */
+            goal: "strength" | "hypertrophy";
+            /** @enum {string} */
+            experience: "new" | "regular" | "experienced";
+            /** Format: int32 */
+            frequency: number;
+            /** Format: int32 */
+            minutes: number;
+            /** @enum {string} */
+            mode: "floating" | "fixed";
+            /** Format: int32 */
+            cycleDays: number;
+            weekdays: number[];
+            /** Format: date */
+            startOn: string;
+            /** @enum {string} */
+            unit: "kg" | "lb";
+            timeZone: string;
+            /** @enum {string} */
+            locale: "ru" | "en";
+            /** Format: uuid */
+            gymId: null | string;
+            equipment: string[];
+            priorities: string[];
+            preferredIds: string[];
+            excludedIds: string[];
+            excludedMovements: string[];
+            /** Format: uuid */
+            programId: null | string;
+            /** Format: int32 */
+            baseRevision: number;
+            selectedIds: string[];
         };
         PlanReference: {
             /** Format: uuid */
@@ -2187,6 +2288,105 @@ export interface operations {
             };
             /** @description Payload Too Large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Actor": string;
+                "X-CSRF-TOKEN": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlannerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerPreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

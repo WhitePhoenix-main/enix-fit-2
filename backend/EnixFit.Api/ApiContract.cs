@@ -82,6 +82,14 @@ internal static class ApiContract
                 AddChoices(schema, "metric", "weight", "reps", "estimate");
             if (context.JsonTypeInfo.Type == typeof(EngineBook))
                 AddChoices(schema, "mode", "manual", "adaptive");
+            if (context.JsonTypeInfo.Type == typeof(PlannerRequest))
+            {
+                AddChoices(schema, "goal", "strength", "hypertrophy");
+                AddChoices(schema, "experience", "new", "regular", "experienced");
+                AddChoices(schema, "mode", "floating", "fixed");
+                AddChoices(schema, "unit", "kg", "lb");
+                AddChoices(schema, "locale", "ru", "en");
+            }
             if (context.JsonTypeInfo.Type == typeof(EngineCommand))
             {
                 AddChoices(schema, "action", "mode", "evaluate", "accept", "reject");
@@ -119,6 +127,8 @@ internal static class ApiContract
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)
+                || type == typeof(PlannerRequest) || type == typeof(PlannerPreview)
+                || type == typeof(PlannerDay) || type == typeof(PlannerPatch)
                 || type == typeof(EngineCommand) || type == typeof(RuleOptions) || type == typeof(EngineCard)
                 || type == typeof(EngineResult) || type == typeof(EngineSource))
             {

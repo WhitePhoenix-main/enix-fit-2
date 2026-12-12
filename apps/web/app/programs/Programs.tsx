@@ -7,6 +7,7 @@ import {
   Layers3,
   Plus,
   Repeat2,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button, Notice, Panel } from "@enix/ui";
 import {
@@ -20,18 +21,32 @@ import {
   type ProgramPlan,
   type ProgramView,
 } from "@enix/api-client";
-import { programText, workoutText, type Locale } from "@enix/i18n";
+import { programText, workoutText, libraryText, type Locale } from "@enix/i18n";
 import type { AccountState } from "../account/session";
 import type { Journal } from "../training/useJournal";
+import {
+  SessionEvidence,
+  type SessionSource,
+} from "../training/SessionEvidence";
 import { Builder } from "./Builder";
 import { PlanDetail } from "./PlanDetail";
+import { Planner } from "../planner/Planner";
 import { asOf, planSnapshot } from "./schedule";
-import { editCommand, plannedStart, template, type Template } from "./model";
+import {
+  editCommand,
+  plannedStart,
+  template,
+  type Template,
+  exampleKeys,
+  examples,
+  editablePreview,
+} from "./model";
 import "./programs.css";
 
 type View =
   | { kind: "list" }
   | { kind: "detail"; id: string }
+  | { kind: "planner"; original: ProgramView | null }
   | { kind: "edit"; original: ProgramView | null; initial: ProgramPlan };
 type Failed = {
   body: ProgramCommand;
@@ -105,6 +120,7 @@ function Book({
   date,
   open,
   create,
+  generate,
   blocked,
 }: {
   book: ProgramBook;
@@ -112,10 +128,33 @@ function Book({
   date: string;
   open: (id: string) => void;
   create: (kind: Template) => void;
+  generate: () => void;
   blocked: boolean;
 }) {
   const t = programText[locale];
   const empty = !book.programs.length;
+  const actions = (
+    <div className="book-actions">
+      <Button
+        disabled={blocked}
+        data-new-program
+        onClick={() => create("blank")}
+      >
+        <Plus size={19} aria-hidden />
+        {t.new}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={blocked}
+        data-generate-program
+        title={t.customize}
+        onClick={generate}
+      >
+        <SlidersHorizontal size={17} aria-hidden />
+        {t.generate}
+      </Button>
+    </div>
+  );
   return (
     <>
       <div className="account-title book-head">
@@ -123,16 +162,7 @@ function Book({
           <p>{date}</p>
           <h1 tabIndex={-1}>{t.title}</h1>
         </div>
-        {!empty && (
-          <Button
-            disabled={blocked}
-            data-new-program
-            onClick={() => create("blank")}
-          >
-            <Plus size={19} />
-            {t.new}
-          </Button>
-        )}
+        {!empty && actions}
       </div>
       {empty ? (
         <Panel className="book-empty">
@@ -182,14 +212,7 @@ function Book({
             <p className="kicker">{t.blank}</p>
             <h2>{t.empty}</h2>
             <p>{t.intro}</p>
-            <Button
-              data-new-program
-              disabled={blocked}
-              onClick={() => create("blank")}
-            >
-              <Plus size={19} />
-              {t.new}
-            </Button>
+            {actions}
           </div>
         </Panel>
       ) : (
@@ -211,8 +234,10 @@ function Book({
         </h2>
         <p>{t.hint}</p>
         <div className="book-grid">
-          {(["cycle", "body"] as const).map((kind, i) => {
-            const Icon = i ? CalendarDays : Repeat2;
+          {exampleKeys.map((kind) => {
+            const { fixed, gear } = examples[kind];
+            const Icon = fixed ? CalendarDays : Repeat2;
+            const equipment = libraryText[locale].equipmentNames;
             return (
               <button
                 key={kind}
@@ -224,10 +249,15 @@ function Book({
               >
                 <span className="book-metadata">
                   <Icon size={17} />
-                  {i ? t.fixed : t.floating}
+                  {fixed ? t.fixed : t.floating}
                 </span>
                 <strong>{t[kind]}</strong>
-                <span>{i ? t.bodyLead : t.cycleLead}</span>
+                <span>{t[`${kind}Lead`]}</span>
+                <span className="book-gear">
+                  {gear.length
+                    ? gear.map((key) => equipment[key]).join(" · ")
+                    : equipment.none}
+                </span>
                 <span className="book-call">
                   {t.template}
                   <ArrowRight size={17} />
@@ -251,6 +281,7 @@ export function Programs({ state, journal, date }: Props) {
   const { id: userId, locale } = profile!;
   const t = programText[locale];
   const [view, setView] = useState<View>({ kind: "list" });
+  const [evidence, openEvidence] = useState<SessionSource | null>(null);
   const [failure, setFailure] = useState<Failed | null>(null);
   const [message, setMessage] = useState<
     "saved" | "copied" | "moved" | "skipped" | null
@@ -324,6 +355,7 @@ export function Programs({ state, journal, date }: Props) {
     window.scrollTo(0, 0);
   }, [view, !!book, !!journal.data]);
   function go(next: View) {
+    openEvidence(null);
     setView(next);
     setFailure(null);
     setMessage(null);
@@ -473,6 +505,54 @@ export function Programs({ state, journal, date }: Props) {
             <Notice kind="loading">{t.loading}</Notice>
           )}
         </>
+      ) : view.kind === "planner" ? (
+        <>
+          <Planner
+            profile={profile!}
+            library={library}
+            program={view.original}
+            history={journal.data.history}
+            onRefresh={reload}
+            onSource={(id) => {
+              const workout = journal.data?.history.find((w) => w.id === id);
+              if (workout)
+                openEvidence({ sessionId: id, revision: workout.revision });
+            }}
+            disabled={
+              offlineEdit ||
+              busy ||
+              !!state.localOnly ||
+              local?.phase === "syncing"
+            }
+            recheck={recheck}
+            onCancel={() =>
+              go(
+                view.original
+                  ? { kind: "detail", id: view.original.id }
+                  : { kind: "list" },
+              )
+            }
+            onEdit={(plan) =>
+              go({
+                kind: "edit",
+                original: view.original,
+                initial: editablePreview(plan, view.original),
+              })
+            }
+          />
+          {evidence && !offlineEdit && (
+            <SessionEvidence
+              profile={profile!}
+              source={evidence}
+              close={() => openEvidence(null)}
+              recheck={recheck}
+              refresh={() => {
+                openEvidence(null);
+                void journal.reload();
+              }}
+            />
+          )}
+        </>
       ) : editor ? (
         <Builder
           profile={profile!}
@@ -511,6 +591,7 @@ export function Programs({ state, journal, date }: Props) {
           offline={offlineEdit}
           active={!!journal.data.active}
           onBack={back}
+          onOptimize={() => go({ kind: "planner", original: selected })}
           onEdit={() =>
             go({
               kind: "edit",
@@ -532,6 +613,7 @@ export function Programs({ state, journal, date }: Props) {
           book={book}
           blocked={offlineEdit || busy}
           open={(id) => go({ kind: "detail", id })}
+          generate={() => go({ kind: "planner", original: null })}
           create={(kind) =>
             go({
               kind: "edit",

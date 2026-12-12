@@ -2,7 +2,7 @@ using EnixFit.Exercises;
 
 namespace EnixFit.Programs;
 
-internal static class ProgramRules
+public static class ProgramRules
 {
     private static bool ValidName(string name) =>
         !string.IsNullOrWhiteSpace(name) && name.Length <= 64 && !name.Any(char.IsControl);
@@ -13,7 +13,7 @@ internal static class ProgramRules
     private static bool Effort(decimal? value, decimal min) =>
         value == null || value >= min && value <= 10 && value % 0.5m == 0;
 
-    public static bool ValidCommand(ProgramCommand command)
+    internal static bool ValidCommand(ProgramCommand command)
     {
         if (command.OperationId == Guid.Empty || command.ProgramId == Guid.Empty || command.SlotId == Guid.Empty ||
             (command.ProgramId == null ? command.BaseRevision != 0 : command.BaseRevision < 1))
@@ -30,13 +30,15 @@ internal static class ProgramRules
         };
     }
 
-    private static bool ValidPlan(ProgramPlan plan)
+    public static bool ValidCalendar(string mode, DateOnly startOn, string timeZone, string unit) =>
+        mode is "floating" or "fixed" && unit is "kg" or "lb" && ValidDate(startOn) &&
+        timeZone is { Length: > 0 and <= 128 } &&
+        (timeZone == "UTC" || timeZone.Contains('/') &&
+            TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) && zone.HasIanaId);
+
+    public static bool ValidPlan(ProgramPlan plan)
     {
-        if (!ValidName(plan.Name) || plan.Mode is not ("floating" or "fixed") ||
-            plan.Unit is not ("kg" or "lb") || !ValidDate(plan.StartOn) ||
-            plan.TimeZone is not { Length: > 0 and <= 128 } ||
-            (plan.TimeZone != "UTC" && (!plan.TimeZone.Contains('/') ||
-                !TimeZoneInfo.TryFindSystemTimeZoneById(plan.TimeZone, out var zone) || !zone.HasIanaId)) ||
+        if (!ValidName(plan.Name) || !ValidCalendar(plan.Mode, plan.StartOn, plan.TimeZone, plan.Unit) ||
             plan.Blocks is not { Length: >= 1 and <= 6 })
             return false;
 
@@ -79,7 +81,7 @@ internal static class ProgramRules
                 weight is >= 0 and <= 49999.999m && decimal.Round(weight, 3) == weight));
     }
 
-    public static async Task<PlanExerciseName[]> CheckExercisesAsync(IExerciseLookup lookup, Guid owner,
+    internal static async Task<PlanExerciseName[]> CheckExercisesAsync(IExerciseLookup lookup, Guid owner,
         PlanItem[] items, CancellationToken token)
     {
         var ids = items.Select(item => item.ExerciseId)
@@ -93,7 +95,7 @@ internal static class ProgramRules
         return ids.Select(id => new PlanExerciseName(id, available[id].Ru.Name, available[id].En.Name)).ToArray();
     }
 
-    public static ProgramPlan Copy(ProgramPlan source, DateOnly today) => source with
+    internal static ProgramPlan Copy(ProgramPlan source, DateOnly today) => source with
     {
         StartOn = source.Mode == "fixed" && source.StartOn < today ? today : source.StartOn,
         Blocks = source.Blocks.Select(block => block with

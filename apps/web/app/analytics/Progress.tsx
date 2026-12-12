@@ -9,110 +9,18 @@ import {
   Check,
   RefreshCw,
 } from "lucide-react";
-import {
-  AccountError,
-  getAnalytics,
-  getSession,
-  type Profile,
-} from "@enix/api-client";
+import { AccountError, getAnalytics, type Profile } from "@enix/api-client";
 import { libraryText, reportText } from "@enix/i18n";
 import { Button, Field, Notice, Panel, Sheet } from "@enix/ui";
 import type { AccountState } from "../account/session";
-import { SessionDetails } from "../training/History";
-import { PlanStamp } from "../programs/Targets";
+import {
+  SessionEvidence,
+  type SessionSource,
+} from "../training/SessionEvidence";
 import { todayInZone } from "../programs/schedule";
 import { AnalyticsView } from "./AnalyticsView";
 import { datePair, periods, preset, rangeState, type Ranges } from "./ranges";
 import "./progress.css";
-
-type Source = { sessionId: string; revision: number; setId?: string };
-function Evidence({
-  profile,
-  source,
-  close,
-  refresh,
-  recheck,
-}: {
-  profile: Profile;
-  source: Source;
-  close: () => void;
-  refresh: () => void;
-  recheck: () => void;
-}) {
-  const { id, locale, theme } = profile;
-  const t = reportText[locale];
-  const query = useQuery({
-    queryKey: ["analytics-source", id, source.sessionId, source.revision],
-    queryFn: () => getSession(id, source.sessionId),
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  useEffect(() => {
-    if (
-      query.error instanceof AccountError &&
-      [401, 403, 409].includes(query.error.status)
-    )
-      recheck();
-  }, [query.error, recheck]);
-  const session = query.error ? undefined : query.data;
-  const current =
-    session?.status === "completed" &&
-    session.revision === source.revision &&
-    session.id === source.sessionId;
-  useEffect(() => {
-    if (!current || !source.setId) return;
-    document
-      .querySelector<HTMLElement>("[data-source-set]")
-      ?.scrollIntoView({ block: "center" });
-  }, [current, source]);
-  return (
-    <Sheet
-      title={current ? session.data.title : t.source}
-      theme={theme}
-      locale={locale}
-      label={libraryText[locale].close}
-      onClose={close}
-    >
-      <div className="history-detail" data-analytics-evidence>
-        {query.isLoading ? (
-          <Notice kind="loading">{t.loading}</Notice>
-        ) : query.error ? (
-          <Notice kind="error">
-            {t.failed}
-            <Button onClick={() => void query.refetch()}>{t.retry}</Button>
-          </Notice>
-        ) : !current ? (
-          <Notice kind="error">
-            {t.changed}
-            <Button data-source-refresh onClick={refresh}>
-              {t.retry}
-            </Button>
-          </Notice>
-        ) : (
-          <>
-            <p className="history-meta">
-              <time dateTime={session.startedAt}>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: session.timeZone,
-                }).format(new Date(session.startedAt))}
-              </time>{" "}
-              · {session.timeZone}
-            </p>
-            <PlanStamp session={session} locale={locale} />
-            <SessionDetails
-              session={session}
-              locale={locale}
-              highlight={source.setId}
-            />
-          </>
-        )}
-      </div>
-    </Sheet>
-  );
-}
 
 function Filter({
   initial,
@@ -209,7 +117,7 @@ export function Progress({
   const [length, select] = useState<number>(28);
   const [custom, setCustom] = useState<Ranges | null>(null);
   const [filter, show] = useState(false);
-  const [source, open] = useState<Source | null>(null);
+  const [source, open] = useState<SessionSource | null>(null);
   const [today, setToday] = useState(() => todayInZone(timeZone));
   useEffect(() => {
     const update = () => setToday(todayInZone(timeZone));
@@ -360,7 +268,7 @@ export function Progress({
         />
       )}
       {online && source && (
-        <Evidence
+        <SessionEvidence
           profile={profile!}
           source={source}
           close={() => open(null)}

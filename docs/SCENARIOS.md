@@ -89,3 +89,7 @@
 ### Связанные проверки Stage 09
 
 Для R01–R03, E04 и T06 используются [правила расчёта](../tests/backend/AnalyticsRuleTests.cs), [запросы к серверу](../tests/backend/AnalyticsApiTests.cs), [матрица экранов](../tests/e2e/analytics-layout.spec.ts) и [сквозной цикл MVP](../tests/e2e/analytics.spec.ts). Проверки смены владельца в PWA остаются в [офлайн-наборе](../tests/e2e/offline.spec.ts). Состояние проверок и границы применимости см. в [QA](QA_REPORT.md).
+
+### Связанные проверки Stage 10
+
+Для G01 и G02 предусмотрены [правила подбора](../tests/backend/PlannerRuleTests.cs), [запросы к серверу](../tests/backend/PlannerApiTests.cs), [экраны](../tests/e2e/planner-layout.spec.ts) и [сквозная проверка](../tests/e2e/planner.spec.ts). Для каждого готового примера проверяется [инвентарь основных и запасных движений](../tests/web/programs.test.ts).

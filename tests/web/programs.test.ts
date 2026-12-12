@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Profile, ProgramView, Library, PlanSlot } from "@enix/api-client";
 import {
   template,
+  editablePreview,
+  exampleKeys,
+  examples,
   plannedStart,
   editCommand,
   targetLabel,
 } from "../../apps/web/app/programs/model";
+import { compilePlan, draftOf } from "../../apps/web/app/programs/builderModel";
 import { enqueue, snapshot, Changed } from "../../apps/web/app/offline/queue";
 import catalog from "../../backend/Modules/Exercises/Content/exercises.json";
 import { command } from "../../apps/web/app/training/model";
@@ -60,6 +64,58 @@ const base = (view: ProgramView) =>
     { userId: profile.id, programs: [view] },
   );
 describe("program handoff", () => {
+  it.each(exampleKeys)(
+    "keeps %s within the advertised equipment and passes builder validation",
+    (kind) => {
+      for (const locale of ["ru", "en"] as const) {
+        const plan = template({ ...profile, locale }, library, kind);
+        expect(compilePlan(draftOf(plan, locale), catalog, [])).toEqual({
+          issues: [],
+          value: plan,
+        });
+        const gear = new Set<string>(["none", ...examples[kind].gear]);
+        for (const day of plan.blocks[0]!.days) {
+          expect(day.items.length).toBeGreaterThan(0);
+          for (const item of day.items) {
+            for (const id of [item.exerciseId, item.alternativeId]) {
+              if (!id) continue;
+              const exercise = library.exercises.find((e) => e.id === id)!;
+              expect(exercise.equipment.every((key) => gear.has(key))).toBe(
+                true,
+              );
+            }
+            expect(item.sets.every((goal) => goal.weight === null)).toBe(true);
+          }
+        }
+      }
+    },
+  );
+  it("allocates fresh identifiers only on handoff of newly generated plans", () => {
+    const original = program(),
+      snapshot = structuredClone(original.plan);
+    const ids = (p: typeof snapshot) =>
+      p.blocks.flatMap((b) => [
+        b.id,
+        ...b.days.flatMap((d) => [
+          d.id,
+          ...d.items.flatMap((x) => [x.id, ...x.sets.map((s) => s.id)]),
+        ]),
+      ]);
+    const a = editablePreview(snapshot, null),
+      b = editablePreview(snapshot, null);
+    const all = [...ids(a), ...ids(b), ...ids(snapshot)];
+    expect(new Set(all).size).toBe(all.length);
+    expect(a.blocks[0]!.days[0]!.items[0]!.exerciseId).toBe(
+      snapshot.blocks[0]!.days[0]!.items[0]!.exerciseId,
+    );
+    const next = editablePreview(snapshot, original);
+    expect(next).toEqual(original.plan);
+    next.blocks[0]!.days[0]!.items[0]!.sets[0]!.weight = 123;
+    expect(original.plan).toEqual(snapshot);
+    expect(editCommand(original, "publish", next).baseRevision).toBe(
+      original.revision,
+    );
+  });
   it("copies editable templates with new identifiers and uses only available movements", () => {
     const a = template(profile, library, "body"),
       b = template(profile, library, "body");

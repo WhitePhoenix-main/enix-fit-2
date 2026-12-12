@@ -16,7 +16,40 @@ import { localStart } from "../training/historyModel";
 import { planSnapshot } from "./schedule";
 import { draftValues } from "../engine/adjustments";
 
-export type Template = "blank" | "body" | "cycle";
+export const examples = {
+  cycle: {
+    days: [["bench"], ["goblet"], ["dumbbellBench"], ["dumbbellCurl"]],
+    fixed: false,
+    gear: ["barbell", "bench", "dumbbell"],
+  },
+  body: {
+    days: [
+      ["squat", "kneePushup"],
+      ["pushup", "squat"],
+    ],
+    fixed: true,
+    gear: [],
+  },
+  dumbbells: {
+    days: [
+      ["goblet", "dumbbellCurl"],
+      ["pushup", "goblet"],
+    ],
+    fixed: false,
+    gear: ["dumbbell"],
+  },
+  barbell: {
+    days: [
+      ["bench", "squat"],
+      ["squat", "barbellCurl"],
+    ],
+    fixed: true,
+    gear: ["barbell", "bench"],
+  },
+} as const;
+export type Example = keyof typeof examples;
+export type Template = "blank" | Example;
+export const exampleKeys = Object.keys(examples) as Example[];
 const uuid = () => crypto.randomUUID();
 
 export function template(
@@ -25,6 +58,8 @@ export function template(
   kind: Template,
 ): ProgramPlan {
   const t = programText[profile.locale];
+  const example = kind === "blank" ? null : examples[kind];
+  const equipment = new Set<string>(["none", ...(example?.gear ?? [])]);
   const goal = (): PlanGoal => ({
     id: uuid(),
     kind: "work",
@@ -40,27 +75,22 @@ export function template(
     id: uuid(),
     exerciseId: e.id,
     alternativeId:
-      e.alternatives.find((id) => library.exercises.some((x) => x.id === id)) ??
-      null,
+      e.alternatives.find((id) =>
+        library.exercises.some(
+          (x) => x.id === id && x.equipment.every((key) => equipment.has(key)),
+        ),
+      ) ?? null,
     strategy: "manual",
     group: 0,
     restSeconds: 90,
     sets: [goal(), goal()],
   });
-  const source =
-    kind === "cycle"
-      ? [["bench"], ["goblet"], ["dumbbellBench"], ["dumbbellCurl"]]
-      : kind === "body"
-        ? [
-            ["squat", "kneePushup"],
-            ["pushup", "squat"],
-          ]
-        : [[]];
+  const source: readonly (readonly string[])[] = example?.days ?? [[]];
   const names = kind === "cycle" ? [t.bench, t.lower, t.upper, t.arms] : [];
   const days = source.map((keys, i) => ({
     id: uuid(),
     name: String.fromCharCode(65 + i) + (names[i] ? " · " + names[i] : ""),
-    weekday: kind === "body" ? [1, 4][i]! : null,
+    weekday: example?.fixed ? [1, 4][i]! : null,
     items: keys.flatMap((key) => {
       const movement = byKey(key);
       return movement ? [item(movement)] : [];
@@ -68,7 +98,7 @@ export function template(
   }));
   return {
     name: kind === "blank" ? "" : t[kind],
-    mode: kind === "body" ? "fixed" : "floating",
+    mode: example?.fixed ? "fixed" : "floating",
     startOn: localStart(new Date(), profile.timeZone).date,
     timeZone: profile.timeZone,
     unit: profile.unit,
@@ -77,7 +107,7 @@ export function template(
         id: uuid(),
         name: t.round + " 1",
         priorities: [],
-        weeks: Array.from({ length: kind === "body" ? 4 : 1 }, () => ({
+        weeks: Array.from({ length: example?.fixed ? 4 : 1 }, () => ({
           weightDeltaPct: 0,
           deload: false,
         })),
@@ -86,6 +116,27 @@ export function template(
     ],
   };
 }
+// Repeated preview requests have stable identifiers. New copies need their own
+// identities. Edits keep the existing schedule and item references intact.
+export function editablePreview(
+  preview: ProgramPlan,
+  original: ProgramView | null,
+) {
+  const plan = structuredClone(preview);
+  if (original) return plan;
+  for (const block of plan.blocks) {
+    block.id = uuid();
+    for (const day of block.days) {
+      day.id = uuid();
+      for (const item of day.items) {
+        item.id = uuid();
+        for (const goal of item.sets) goal.id = uuid();
+      }
+    }
+  }
+  return plan;
+}
+
 export function editCommand(
   program: ProgramView | null,
   action: ProgramCommand["action"],

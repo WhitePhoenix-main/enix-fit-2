@@ -18,6 +18,7 @@ import {
   Pencil,
   Play,
   Repeat2,
+  SlidersHorizontal,
   SkipForward,
   Timer,
   TrendingDown,
@@ -33,6 +34,7 @@ import type {
 import {
   libraryText,
   scheduleText,
+  programText,
   adjustmentText,
   type Locale,
 } from "@enix/i18n";
@@ -62,6 +64,7 @@ type Props = {
   active: boolean;
   onBack: () => void;
   onEdit: () => void;
+  onOptimize: () => void;
   onCopy: () => void;
   onMove: (slotId: string, date: string) => void;
   onSkip: (slotId: string) => void;
@@ -487,13 +490,24 @@ export function PlanDetail(props: Props) {
           {t.copy}
         </Button>
       </div>
-      <header className="schedule-title">
-        <h1 tabIndex={-1}>{plan.name}</h1>
-        <p>
-          <Mode size={16} aria-hidden />
-          {fixed ? t.fixed : t.floating} · {t.version} {program.version}
-          {fixed && " · " + plan.timeZone}
-        </p>
+      <header className="schedule-title plan-heading">
+        <div>
+          <h1 tabIndex={-1}>{plan.name}</h1>
+          <p>
+            <Mode size={16} aria-hidden />
+            {fixed ? t.fixed : t.floating} · {t.version} {program.version}
+            {fixed && " · " + plan.timeZone}
+          </p>
+        </div>
+        <Button
+          data-optimize-program
+          variant="outline"
+          disabled={disabled}
+          onClick={props.onOptimize}
+        >
+          <SlidersHorizontal size={17} aria-hidden />
+          {programText[locale].optimize}
+        </Button>
       </header>
       {slot && snapshot && actions ? (
         <div className="schedule-columns">

@@ -11,6 +11,7 @@ public static class ExercisesModule
     {
         services.AddSingleton(EditorialCatalog.Load());
         services.AddScoped<IExerciseLookup, ExerciseLookup>();
+        services.AddScoped<IPlanningCatalog, PlanningCatalog>();
         services.AddScoped<IGymEvidence, GymEvidence>();
         services.AddDbContext<ExerciseStore>((provider, options) =>
         {

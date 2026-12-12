@@ -156,3 +156,34 @@ test("offline while editing keeps the draft and blocks submission", async ({
   await expect(name).toHaveValue("Новое имя");
   expect(writes).toBe(0);
 });
+
+test("A04 · registration on the first guest frame survives the session redirect", async ({
+  page,
+}) => {
+  await page.route(endpoint, (route) => route.fulfill({ status: 401 }));
+  await page.addInitScript(() => {
+    const watcher = new MutationObserver(() => {
+      const login = document.querySelector('[data-account="login"]');
+      if (!login) return;
+      watcher.disconnect();
+      // Navigate as soon as the expired session exposes the registration link.
+      document.documentElement.dataset.firstGuestRoute = location.hash;
+      login.querySelector<HTMLAnchorElement>('a[href="#register"]')?.click();
+    });
+    watcher.observe(document, {
+      subtree: true,
+      attributes: true,
+      childList: true,
+    });
+  });
+  await page.goto("/#workout");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-first-guest-route",
+    "#login",
+  );
+  await expect(page.locator("[data-account]")).toHaveAttribute(
+    "data-account",
+    "register",
+  );
+  await expect(page).toHaveURL(/#register$/);
+});

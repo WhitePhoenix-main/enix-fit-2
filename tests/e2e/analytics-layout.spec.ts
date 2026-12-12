@@ -1,101 +1,19 @@
-import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { auditScreen } from "./auditScreen";
 import { example } from "../fixtures/engine";
 import { exampleReport, emptyReport } from "../fixtures/analytics";
 import { reportText } from "../../packages/i18n/report";
-import type { Profile } from "@enix/api-client";
 test.use({
   serviceWorkers: "block",
   reducedMotion: "reduce",
   actionTimeout: 8000,
 });
 test.describe.configure({ mode: "parallel", timeout: 140000 });
-const sizes = [
-  [360, 800],
-  [390, 844],
-  [430, 932],
-  [768, 1024],
-  [1280, 800],
-  [1440, 900],
-  [1920, 1080],
-] as const;
-async function audit(
-  page: Page,
-  info: TestInfo,
-  profile: Profile,
-  view: string,
-  selector: string,
-) {
-  const { locale, theme } = profile;
-  for (const [width, height] of sizes) {
-    const label = [view, theme, locale, width].join("-");
-    await test.step(label, async () => {
-      await page.setViewportSize({ width, height });
-      await page.mouse.move(0, 0);
-      const problems = await page
-        .locator(selector)
-        .first()
-        .evaluate(async (el) => {
-          await document.fonts.ready;
-          const top = el.getBoundingClientRect().top + scrollY - 24;
-          if (!el.closest("dialog"))
-            window.scrollTo({ top, behavior: "instant" });
-          await new Promise<void>((ok) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => ok())),
-          );
-          const issues: string[] = [];
-          const doc = document.documentElement;
-          if (doc.scrollWidth > doc.clientWidth) issues.push("document");
-          for (const item of document.querySelectorAll(
-            ".progress-screen, .progress-screen :is(button,h1,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong,table,th,td,summary),[data-date-form], [data-date-form] :is(button,input,label,legend,fieldset),[data-analytics-evidence]",
-          )) {
-            if (!item.getClientRects().length) continue;
-            const box = item.getBoundingClientRect();
-            if (
-              box.left < -1 ||
-              box.right > doc.clientWidth + 1 ||
-              (item.scrollWidth > item.clientWidth + 2 &&
-                getComputedStyle(item).display !== "inline")
-            )
-              issues.push(
-                [
-                  item.nodeName,
-                  item.className,
-                  item.textContent?.slice(0, 60),
-                ].join(" "),
-              );
-          }
-          return issues;
-        });
-      expect.soft(problems, label).toEqual([]);
-      if (process.env.ENIX_SHOTS === "1" && (width === 390 || width === 1440))
-        await page.screenshot({
-          path: "test-results/analytics/" + label + ".png",
-          animations: "disabled",
-        });
-      if (
-        (width === 390 && locale === "ru" && theme === "dark") ||
-        (width === 1440 && locale === "en" && theme === "light")
-      ) {
-        const { violations, incomplete } = await new AxeBuilder({ page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-          .analyze();
-        await info.attach(label + "-axe.json", {
-          body: JSON.stringify({ violations, incomplete }, null, 2),
-          contentType: "application/json",
-        });
-        expect
-          .soft(
-            violations.flatMap((v) =>
-              v.nodes.map((n) => [v.id, n.target, n.failureSummary]),
-            ),
-            label,
-          )
-          .toEqual([]);
-      }
-    });
-  }
-}
+const audit = auditScreen.bind(
+  null,
+  "analytics",
+  ".progress-screen, .progress-screen :is(button,h1,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong,table,th,td,summary),[data-date-form], [data-date-form] :is(button,input,label,legend,fieldset),[data-analytics-evidence]",
+);
 for (const locale of ["ru", "en"] as const)
   for (const theme of ["dark", "light"] as const) {
     test(

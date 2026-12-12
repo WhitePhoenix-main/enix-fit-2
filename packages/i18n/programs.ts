@@ -2,6 +2,14 @@ const ru = {
   protectedSlot:
     "В расписании есть начатые, перенесённые или завершённые занятия. Сохраните соответствующие дни или создайте независимую копию программы.",
   title: "Мои программы",
+  generate: "Подобрать программу",
+  optimize: "Оптимизировать",
+  customize: "Выбрать упражнения с учётом цели, инвентаря и времени",
+  dumbbells: "Пара гантелей",
+  dumbbellsLead: "Два занятия по очереди. Нужны гантели, скамья не требуется.",
+  barbell: "Штанга и скамья",
+  barbellLead:
+    "Два дня в неделю. Жим штанги, приседания без веса и сгибания рук.",
   new: "Создать программу",
   ready: "Шаблоны программ",
   hint: "Выберите пример и настройте его под себя. Вес вы задаёте сами.",
@@ -66,6 +74,15 @@ const en: typeof ru = {
   protectedSlot:
     "This schedule includes started, rescheduled or completed workouts. Keep their original days or make a separate copy of the program.",
   title: "My programs",
+  generate: "Build a tailored plan",
+  optimize: "Optimize",
+  customize: "Choose exercises for your goal, equipment and available time",
+  dumbbells: "Dumbbell pair",
+  dumbbellsLead:
+    "Two workouts in sequence. All you need is a pair of dumbbells.",
+  barbell: "Barbell and bench",
+  barbellLead:
+    "Two days a week. Bench press, bodyweight squats and barbell curls.",
   new: "Create program",
   ready: "Program templates",
   hint: "Choose an example and make it your own. You set the weights.",
