@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Locator } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import type { TrainingLog } from "@enix/api-client";
+import type { TrainingLog, WorkoutSession } from "@enix/api-client";
 test.use({
   trace: "off",
   screenshot: "off",
@@ -10,13 +10,15 @@ test.use({
   serviceWorkers: "block",
 });
 const operation = "**/api/v1/training/operations";
-async function saved(page: Page, control: Locator) {
+async function saved(page: Page, control: Locator): Promise<WorkoutSession> {
   const reply = page.waitForResponse(operation);
   await control.click();
-  expect((await reply).status()).toBe(200);
+  const response = await reply;
+  expect(response.status()).toBe(200);
   await expect(
     page.locator(".record-status").filter({ hasText: "Сохраняем" }),
   ).toHaveCount(0);
+  return response.json();
 }
 async function account(page: Page) {
   await page.goto("/#register");
@@ -77,10 +79,15 @@ test("T01–T05 · save, restore, pause, complete once, revise and repeat", asyn
   await expect(dialog.locator("[aria-invalid=true]").first()).toBeVisible();
   await dialog.locator("[name=reps]").fill("8");
   await dialog.locator("[name=rir]").fill("0");
-  await saved(page, dialog.locator("[type=submit]"));
+  const logged = await saved(page, dialog.locator("[type=submit]"));
   await expect(rows.first()).toHaveAttribute("data-done", "true");
   await expect(page.locator("[data-rest]")).toBeVisible();
-  await saved(page, button("+15 с · Добавить 15 секунд"));
+  const extended = await saved(page, button("+15 с · Добавить 15 секунд"));
+  const addedSeconds =
+    (Date.parse(extended.data.restUntil ?? "") -
+      Date.parse(logged.data.restUntil ?? "")) /
+    1000;
+  expect(addedSeconds).toBeCloseTo(15, 0);
   await saved(page, page.locator("[data-pause]"));
   await expect(page.locator("[data-session]")).toHaveAttribute(
     "data-session",
@@ -99,7 +106,15 @@ test("T01–T05 · save, restore, pause, complete once, revise and repeat", asyn
   await saved(page, page.locator("[data-pause]"));
   await saved(page, button("Пропустить"));
   await expect(page.locator("[data-rest]")).toHaveCount(0);
+  // A reload selects the first exercise with pending sets. Return to the
+  // completed bench press before adding another set at the same weight.
+  await expect(page.locator(".exercise-name h2")).toHaveText(
+    "Отжимания от пола",
+  );
+  await button("Предыдущее упражнение").tap();
+  await expect(page.locator(".exercise-name h2")).toHaveText(name);
   await saved(page, page.locator("[data-add-set]"));
+  await expect(rows.nth(1).locator("strong")).toHaveText("72,5 кг × 8");
   const commands: number[] = [];
   page.on("request", (r) => {
     if (r.url().endsWith("/training/operations")) commands.push(1);
@@ -117,12 +132,65 @@ test("T01–T05 · save, restore, pause, complete once, revise and repeat", asyn
   await quick.click();
   await saved(page, dialog.locator("[data-confirm]"));
   await expect(rows.nth(1)).toHaveAttribute("data-done", "false");
+
+  const second = rows.nth(1);
+  const edit = second.locator(".edit-line");
+  const more = dialog.locator("[data-editor-more]");
+  await edit.press("Enter");
+  await dialog.locator("[name=weight]").fill("52,5");
+  await dialog.locator("[name=reps]").fill("6");
+  await more.click();
+  await dialog.locator("[name=notes]").fill("Сохранить для следующего подхода");
+  await more.click();
+  await expect(dialog.locator("[name=notes]")).toBeHidden();
+  await saved(page, dialog.locator("[data-skip-set]"));
+  await expect(second).toHaveAttribute("data-state", "skipped");
+  await expect(edit).toBeFocused();
+  await expect(page.locator("[data-rest]")).toHaveCount(0);
+  const skipped = (await read(page)).active?.data.entries[0]?.sets[1];
+  expect(skipped).toMatchObject({
+    done: false,
+    skipped: true,
+    weight: 52.5,
+    reps: 6,
+    notes: "Сохранить для следующего подхода",
+  });
+  await page.reload();
+  await expect(page.locator(".exercise-name h2")).toHaveText(
+    "Отжимания от пола",
+  );
+  await page.locator(".exercise-order button").first().click();
+  await expect(second).toHaveAttribute("data-state", "skipped");
+  await saved(page, quick);
+  await expect(second).toHaveAttribute("data-state", "current");
+  await expect(page.locator("[data-rest]")).toHaveCount(0);
+  await edit.press("Enter");
+  await expect(dialog.locator("[name=weight]")).toHaveValue("52,5");
+  await dialog.locator("[name=weight]").fill("52.5");
+  await dialog.locator("[name=reps]").fill("7");
+  await saved(page, button("Черновик"));
+  await expect(edit).toBeFocused();
+  const draft = (await read(page)).active?.data.entries[0]?.sets[1];
+  expect(draft).toMatchObject({
+    done: false,
+    weight: 52.5,
+    reps: 7,
+    notes: "Сохранить для следующего подхода",
+  });
+  expect(draft?.skipped ?? null).toBeNull();
+
   await page.locator(".exercise-order button").nth(1).click();
   await rows.first().locator(".edit-line").click();
   await expect(dialog.locator("[name=weight]")).toHaveCount(0);
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(dialog.locator("[name=durationSeconds]")).toBeHidden();
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
   await dialog.locator("[name=durationSeconds]").fill("32");
   await dialog.locator("[name=distanceMeters]").fill("12,5");
   await dialog.locator("[name=notes]").fill("Проверка точности");
+  await more.click();
+  await expect(dialog.locator("[name=notes]")).toBeHidden();
   await saved(page, dialog.locator("[type=submit]"));
   const measured = (await read(page)).active?.data.entries[1]?.sets[0];
   expect(measured).toMatchObject({
@@ -131,6 +199,12 @@ test("T01–T05 · save, restore, pause, complete once, revise and repeat", asyn
     notes: "Проверка точности",
     done: true,
   });
+  await rows.first().locator(".edit-line").press("Enter");
+  await expect(dialog.locator("[name=durationSeconds]")).toHaveValue("32");
+  await expect(dialog.locator("[name=distanceMeters]")).toHaveValue("12,5");
+  await expect(dialog.locator("[data-skip-set]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(rows.first().locator(".edit-line")).toBeFocused();
   await button("Настроить упражнение").click();
   await button("Заменить").click();
   await choice("Приседания без отягощения").click();

@@ -35,6 +35,11 @@ public sealed class WorkoutTests
         Assert.Contains("X-CSRF-TOKEN", headers);
         Assert.Contains("X-Expected-Actor", headers);
         Assert.True(post.GetProperty("security")[0].TryGetProperty("Session", out _));
+        var set = schema.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("WorkoutSet");
+        var types = set.GetProperty("properties").GetProperty("skipped").GetProperty("type");
+        Assert.Contains(types.EnumerateArray(), type => type.GetString() == "boolean");
+        Assert.Contains(types.EnumerateArray(), type => type.GetString() == "null");
+        Assert.DoesNotContain(set.GetProperty("required").EnumerateArray(), key => key.GetString() == "skipped");
         using var denied = await client.GetAsync("/api/v1/training", ct);
         Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
         using var large = new StringContent(new string(' ', 512 * 1024 + 1), Encoding.UTF8, "application/json");
@@ -81,6 +86,8 @@ public sealed class WorkoutTests
         });
         Assert.True(Valid(set));
         Assert.False(Valid(set with { Done = true }));
+        Assert.False(Valid(set with { Skipped = true }));
+        Assert.True(Valid(set with { Skipped = false }));
         Assert.False(Valid(set with { Rir = 0.1m }));
         Assert.False(Valid(set with { Rpe = 0m }));
         Assert.False(Valid(set with { Rpe = 10.5m }));
@@ -132,7 +139,8 @@ public sealed class WorkoutTests
     {
         var start = Start();
         var set = ExampleSet() with { Done = true, Reps = 8 };
-        var entry = new WorkoutEntry(Guid.NewGuid(), Guid.NewGuid(), 1, "", [set]);
+        var skipped = ExampleSet() with { Reps = 10, Skipped = true };
+        var entry = new WorkoutEntry(Guid.NewGuid(), Guid.NewGuid(), 1, "", [set, skipped]);
         var data = start.Data with { Entries = [entry], RestLeftMs = 30_000 };
         var snapshot = new ExerciseSnapshot(entry.Id, entry.ExerciseId, 1, "Тест", "Test",
             "bodyweight", ["chest"], [], ["none"]);
@@ -148,6 +156,8 @@ public sealed class WorkoutTests
         SessionChanges.Apply(row, start with { Action = "resume", Data = data }, resolved, previous, now.AddMinutes(2));
         var resumed = row.ReadContent();
         Assert.Equal(now, resumed.CompletedSets[set.Id]);
+        Assert.DoesNotContain(skipped.Id, resumed.CompletedSets.Keys);
+        Assert.True(resumed.Data.Entries[0].Sets[1].Skipped);
         Assert.Equal(120_000L, row.PausedMs);
         Assert.Equal(now.AddSeconds(150), resumed.Data.RestUntil);
     }

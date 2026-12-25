@@ -1,9 +1,51 @@
-.set-editor,
+.enix-shade[data-concept]:has(.set-editor) {
+  top: var(--se-top, 0px);
+  bottom: auto;
+  height: var(--se-height, 100dvh);
+}
+.enix-sheet:has(.set-editor) {
+  max-height: min(94dvh, var(--se-height, 100dvh));
+}
+.enix-sheet:has(.set-editor),
+.sheet-body:has(> .set-editor),
+.set-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.enix-sheet:has(.set-editor) > .sheet-head {
+  flex: none;
+  padding-block: 8px;
+}
+.sheet-body:has(> .set-editor) {
+  padding: 0;
+}
+.set-editor .se-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+  padding: var(--space) var(--space) 6px;
+}
+.set-editor .se-scroll,
 .set-editor .se-options,
 .set-editor .se-parts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: 12px;
+}
+.set-editor .se-scroll > .segment > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.set-editor .segment button,
+.set-editor .btn {
+  min-height: 44px;
+  min-width: 44px;
 }
 .set-editor header {
   display: flex;
@@ -26,14 +68,31 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
+  align-items: start;
 }
-.set-editor .se-pair > div {
+.set-editor .se-pair > div,
+.set-editor .field {
   min-width: 0;
 }
+.set-editor .field {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.set-editor .se-key[data-weighted="true"] {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.05fr) minmax(0, 0.85fr);
+}
+.set-editor .se-advanced {
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+}
 .set-editor .se-key input {
-  font-size: 22px;
+  font-size: clamp(20px, 5vw, 24px);
   font-weight: 800;
+  min-height: 54px;
+  padding-inline: 8px;
+}
+.set-editor .se-key input[data-long] {
+  font-size: 16px;
 }
 .set-editor input::placeholder {
   color: var(--muted);
@@ -42,7 +101,7 @@
 .set-editor textarea,
 .set-editor select {
   min-width: 0;
-  scroll-margin-block: 96px;
+  scroll-margin-block: 18px;
 }
 .set-editor .field select,
 .set-editor textarea {
@@ -75,12 +134,22 @@
 .set-editor .btn {
   padding-inline: 12px;
 }
-.set-editor .btn.se-more {
-  padding-inline: 0;
-  color: var(--accent);
+.set-editor .se-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  border-block: 1px solid var(--line);
-  border-radius: 0;
+  gap: 4px 10px;
+  border-top: 1px solid var(--line);
+}
+.set-editor .se-tools .btn {
+  padding-inline: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.set-editor .se-tools .btn.se-more {
+  color: var(--accent);
+  gap: 4px;
 }
 .set-editor .btn.se-more[aria-expanded="true"] svg {
   transform: rotate(180deg);
@@ -110,7 +179,7 @@
 .set-editor .se-parts fieldset {
   position: relative;
   min-width: 0;
-  padding-top: 12px;
+  padding-top: 18px;
 }
 .set-editor .se-parts legend {
   font-size: 14px;
@@ -132,12 +201,9 @@
   font-size: 12px;
 }
 .set-editor footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+  flex: none;
   background: var(--surface);
-  padding-block: 10px calc(10px + env(safe-area-inset-bottom));
-  margin-bottom: calc(-1 * var(--space) - env(safe-area-inset-bottom));
+  padding: 10px var(--space) calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
@@ -159,7 +225,20 @@
   .set-editor .btn {
     padding-inline: 8px;
   }
-  .set-editor .segment button {
+  .set-editor .segment button,
+  .set-editor .se-tools .btn {
     font-size: 13px;
+  }
+}
+@media (max-height: 460px) {
+  .enix-sheet:has(.set-editor) > .sheet-head {
+    padding-block: 4px;
+  }
+  .set-editor .se-scroll {
+    padding-top: 8px;
+    gap: 8px;
+  }
+  .set-editor footer {
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
   }
 }

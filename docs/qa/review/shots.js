@@ -151,5 +151,80 @@ window.enixReview = {
       ],
       after: "r01/offline-dark-ru-390.webp",
     },
+    {
+      id: "active",
+      stage: "R02",
+      title: ["Текущий подход", "Current set"],
+      note: [
+        "Строки сравнивают одинаковые рабочие подходы. Слева прошлый вес, справа значение для записи и кнопка подтверждения.",
+        "Each row compares the same working set. Previous load on the left, current value and confirmation on the right.",
+      ],
+      before: "r02/active-dark-ru-390-before.webp",
+      after: "r02/active-dark-ru-390.webp",
+    },
+    {
+      id: "plan-fold",
+      stage: "R02",
+      title: ["Цель и принятая прибавка", "Target and accepted increase"],
+      note: [
+        "На экране 390 × 844 кнопка второго подхода полностью над меню. Цель на раз и исходные 50 кг видны вместе.",
+        "The second set action is fully above navigation at 390 × 844. The one-time increase and the original 50 kg are visible together.",
+      ],
+      before: "r02/planned-dark-ru-390-before.webp",
+      after: "r02/planned-dark-ru-390.webp",
+    },
+    {
+      id: "plan-wide",
+      stage: "R02",
+      title: ["Порядок и рабочая область", "Order and working area"],
+      note: [
+        "На ПК версия программы и порядок упражнений остаются слева. План, предыдущий результат и текущая нагрузка даны в фунтах.",
+        "Program version and exercise order stay on the left on desktop. Plan, previous result and load are shown in pounds.",
+      ],
+      before: "r02/planned-light-en-1440-before.webp",
+      after: "r02/planned-light-en-1440.webp",
+    },
+    {
+      id: "editor",
+      stage: "R02",
+      title: ["Редактор жима", "Bench press editor"],
+      note: [
+        "Назначение, вес, повторы и одна шкала усилия видны сразу. Скрытые значения сохраняются.",
+        "Set type, weight, reps and one effort scale are shown first. Hidden values are preserved.",
+      ],
+      before: "r02/set-dark-ru-390-before.webp",
+      after: "r02/set-dark-ru-390.webp",
+    },
+    {
+      id: "editor-en",
+      stage: "R02",
+      title: ["Светлая тема редактора", "Editor in light mode"],
+      note: [
+        "Подсказка к шкале и отдельное действие пропуска. Кнопки остаются у нижнего края панели.",
+        "Effort scale hint and a separate skip action. Actions stay at the bottom of the sheet.",
+      ],
+      before: "r02/set-light-en-390-before.webp",
+      after: "r02/set-light-en-390.webp",
+    },
+    {
+      id: "states",
+      stage: "R02",
+      title: ["Четыре состояния строки", "Four set states"],
+      note: [
+        "Выполнено, пропущено, сейчас и впереди. Пропущенная строка сохраняет место и введённые значения.",
+        "Completed, skipped, current and upcoming. A skipped row keeps its slot and values.",
+      ],
+      after: "r02/states-dark-ru-390.webp",
+    },
+    {
+      id: "skip-offline",
+      stage: "R02",
+      title: ["Пропуск после перезапуска", "Skipped set after a restart"],
+      note: [
+        "Без сети восстановлены черновик 52,5 кг × 8 и четыре команды. После подключения сервер подтвердил одну тренировку.",
+        "The 52.5 kg × 8 draft and four queued operations survived an offline reload. The server confirmed a single workout on reconnect.",
+      ],
+      after: "r02/skipped-dark-ru-390.webp",
+    },
   ],
 };

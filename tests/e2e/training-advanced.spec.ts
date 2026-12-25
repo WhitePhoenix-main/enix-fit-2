@@ -82,7 +82,9 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
     await sheet.getByRole("searchbox").fill(name);
     await sheet.locator(".exercise-row").filter({ hasText: name }).click();
     await expect(page.locator(".exercise-name h2")).toHaveText(name);
-    await page.locator(".exercise-name button").click();
+    await page
+      .getByRole("button", { name: "Настроить упражнение", exact: true })
+      .click();
     await field("group").selectOption("1");
     await button("Сохранить").click();
     await saved();
@@ -95,13 +97,19 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
       ).toEqual([1, 1]);
   }
 
+  async function showOptions() {
+    const more = sheet.locator("[data-editor-more]");
+    await expect(more).toHaveAccessibleName("Дополнительно");
+    if ((await more.getAttribute("aria-expanded")) === "false")
+      await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(field("structure")).toBeVisible();
+  }
   async function edit(i: number) {
     if (i === 1) await page.locator("[data-add-set]").click();
     await rows.nth(i).locator(".edit-line").click();
     await expect(sheet).toHaveAccessibleName("Подход " + (i + 1));
-    const more = button("Дополнительно");
-    if ((await more.getAttribute("aria-expanded")) === "false")
-      await more.click();
+    await showOptions();
   }
   async function submit(draft = false) {
     await button(draft ? "Черновик" : "Выполнено").click();
@@ -125,6 +133,8 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
   expect(invalid?.data.entries[0]?.sets[0]?.done).toBe(false);
   await field("rir").fill("1,5");
   await field("rpe").fill("8.5");
+  await button("Дополнительно").click();
+  await expect(field("rpe")).toBeHidden();
   await submit();
   await edit(1);
   await field("weight").fill("10");
@@ -243,9 +253,11 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
     } else {
       await expect(rows.nth(0)).toContainText("Мио-повторы");
       await rows.nth(0).locator(".edit-line").click();
+      await showOptions();
       await expect(field("segments.2.pauseSeconds")).toHaveValue("18");
       await button("Закрыть").click();
       await rows.nth(1).locator(".edit-line").click();
+      await showOptions();
       await expect(field("notes")).toHaveValue("Следующий подход");
       await button("Закрыть").click();
     }

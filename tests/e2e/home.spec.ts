@@ -161,12 +161,38 @@ test("@baseline A03 · pin, lost receipt, restart offline, launch the pinned day
   await section(page, "home");
   await el(page, "home-resume").tap();
   await expect(el(page, "sync")).toHaveAttribute("data-pending", "3");
+  const lead = page.locator(".working-set").first();
+  await lead.locator(".edit-line").tap();
+  await page.getByRole("dialog").locator("[name=weight]").fill("52,5");
+  await el(page, "skip-set").tap();
+  await expect(lead).toHaveAttribute("data-state", "skipped");
+  await expect(el(page, "rest")).toHaveCount(0);
+  await expect(el(page, "sync")).toHaveAttribute("data-pending", "4");
+  await page.reload();
+  await field(page, "passphrase").fill(phrase);
+  await el(page, "unlock").click();
+  await expect(lead).toHaveAttribute("data-state", "skipped");
+  await expect(lead).toContainText("52,5 кг × 8");
+  await expect(page.locator(".working-set").nth(1)).toHaveAttribute(
+    "data-state",
+    "current",
+  );
+  await capture(page, "test-results/today/skipped-dark-ru-390", {
+    width: 390,
+    height: 844,
+  });
   await context.setOffline(false);
   await expect(el(page, "sync")).toHaveAttribute("data-pending", "0", {
     timeout: 20000,
   });
   const result = await read<TrainingLog>(page, "training");
-  expect(result.active?.revision).toBe(3);
+  expect(result.active?.revision).toBe(4);
+  expect(result.active?.data.entries[0]!.sets[0]).toMatchObject({
+    done: false,
+    skipped: true,
+    weight: 52.5,
+    reps: 8,
+  });
   expect(result.active?.plan?.reference).toEqual({
     programId: pinned.id,
     version: pinned.version,

@@ -45,6 +45,7 @@ internal static class WorkoutRules
             foreach (var set in entry.Sets)
             {
                 if (set == null || set.Id == Guid.Empty || !sets.Add(set.Id) || sets.Count > 300 ||
+                    (set.Skipped == true && (set.Done || command.Action == "start")) ||
                     !Text(set.Notes, 400) || set.Kind is not ("warmup" or "work") ||
                     set.Role is not ("normal" or "top" or "backoff") || set.Side is not ("both" or "left" or "right") ||
                     set.Structure is not ("regular" or "drop" or "restPause" or "myo") ||
@@ -83,7 +84,7 @@ internal static class WorkoutRules
                     reps = adjustment.Reps[work++];
                 }
                 if (set.Id != goal.Id || set.Kind != goal.Kind || set.Weight != weight ||
-                    set.Reps != reps || set.Rir != null || set.Rpe != null || set.Done ||
+                    set.Reps != reps || set.Rir != null || set.Rpe != null || set.Done || set.Skipped == true ||
                     set.Structure != "regular" || set.Role != "normal" || set.Side != "both" ||
                     set.DurationSeconds != null || set.DistanceMeters != null || set.Amrap || set.Notes != "")
                     return false;

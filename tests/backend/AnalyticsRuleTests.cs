@@ -171,7 +171,8 @@ public sealed class AnalyticsRuleTests
             Rpe = 8
         };
         var session = Session(0, Set(1, 10, 20) with { Kind = "warmup", Rir = 0 }, Set(2), compound,
-            Set(4, 99, 99) with { Done = false, Rpe = 10 });
+            Set(4, 99, 99) with { Done = false, Rpe = 10 },
+            Set(5, 8, 120) with { Done = false, Skipped = true, Rir = 0 });
         var report = Report(session);
         var row = Assert.Single(report.Current.Volumes);
         Assert.Equal(850m, row.Work);

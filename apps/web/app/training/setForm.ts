@@ -1,4 +1,4 @@
-import type { WorkoutSegment, WorkoutSet } from "@enix/api-client";
+import type { PlanGoal, WorkoutSegment, WorkoutSet } from "@enix/api-client";
 type Measure =
   "weight" | "reps" | "durationSeconds" | "distanceMeters" | "rir" | "rpe";
 export type Part = Record<keyof WorkoutSegment, string>;
@@ -15,6 +15,39 @@ type Issue =
 export type Errors = Record<string, Issue>;
 type Result = { ok: true; value: WorkoutSet } | { ok: false; errors: Errors };
 export const MAX_PARTS = 12;
+
+export type EffortGoal = Pick<PlanGoal, "rir" | "rpe">;
+
+// Use the original row, not live input. Entering a value must never move its field.
+export function editorContext(set: WorkoutSet, goal?: EffortGoal) {
+  const primary =
+    goal?.rir == null &&
+    (goal?.rpe != null || (set.rir === null && set.rpe !== null))
+      ? "rpe"
+      : "rir";
+  const secondary = primary === "rir" ? "rpe" : "rir";
+  const timed = set.durationSeconds !== null || set.distanceMeters !== null;
+  const expanded =
+    set.structure !== "regular" ||
+    set.role !== "normal" ||
+    set.side !== "both" ||
+    set.amrap ||
+    set[secondary] !== null ||
+    !!set.notes.trim();
+  return { primary, secondary, timed, expanded } as const;
+}
+
+export function hasHiddenError(
+  errors: Errors,
+  context: ReturnType<typeof editorContext>,
+) {
+  return !!(
+    errors.options ||
+    errors.notes ||
+    errors[context.secondary] ||
+    (!context.timed && (errors.durationSeconds || errors.distanceMeters))
+  );
+}
 
 export function editSet(set: WorkoutSet, locale: "ru" | "en"): SetForm {
   function format(x: number | null) {

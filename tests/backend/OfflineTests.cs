@@ -48,6 +48,23 @@ public sealed class OfflineContractTests
     }
 
     [Fact]
+    public void R02_LegacySetWithoutSkipKeepsItsOriginalReceiptAndAcceptsNull()
+    {
+        var entry = new WorkoutEntry(Guid.NewGuid(), Guid.NewGuid(), 0, "", [ExampleSet()]);
+        var command = Start() with { Action = "save", BaseRevision = 1, Data = new("A", "", [entry], null, 0) };
+        var legacy = JsonSerializer.SerializeToNode(command, JsonSerializerOptions.Web)!;
+        var row = legacy["data"]!["entries"]![0]!["sets"]![0]!.AsObject();
+        Assert.False(row.ContainsKey("skipped"));
+        var fingerprint = SHA256.HashData(Encoding.UTF8.GetBytes(legacy.ToJsonString()));
+        row["skipped"] = null;
+        var explicitNull = legacy.Deserialize<WorkoutCommand>(JsonSerializerOptions.Web)!;
+        Assert.Equal(fingerprint, CommandFingerprint.Compute(explicitNull));
+        row["skipped"] = true;
+        var skipped = legacy.Deserialize<WorkoutCommand>(JsonSerializerOptions.Web)!;
+        Assert.NotEqual(fingerprint, CommandFingerprint.Compute(skipped));
+    }
+
+    [Fact]
     public void NullOccurrencePreservesTheExactStageFiveReceiptHash()
     {
         var command = Start() with

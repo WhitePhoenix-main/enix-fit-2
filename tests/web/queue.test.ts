@@ -112,6 +112,28 @@ function conflict({ next, session }: Step, code = "stale_revision"): Collision {
 }
 
 describe("offline workout projection", () => {
+  it("keeps a skipped draft across offline pause, rejects a contradictory fact", () => {
+    const current = begin();
+    const data = structuredClone(current.session.data);
+    const set = data.entries[0]!.sets[0]!;
+    set.skipped = true;
+    set.reps = 8;
+    expect(() =>
+      enqueue(empty(), command(profile, "start", data), at(0)),
+    ).toThrow(Changed);
+    const saved = advance(current, "save", 3, data);
+    const paused = advance(saved, "pause", 8);
+    const resumed = advance(paused, "resume", 18);
+    expect(resumed.session.data.entries[0]!.sets[0]).toMatchObject({
+      skipped: true,
+      done: false,
+      reps: 8,
+    });
+    const invalid = structuredClone(data);
+    invalid.entries[0]!.sets[0]!.done = true;
+    expect(() => advance(resumed, "save", 19, invalid)).toThrow(Changed);
+    expect(resumed.next.queue.at(-1)?.data).toEqual(data);
+  });
   it("only accepts optional integral recovery on finish and revision", () => {
     const s = record(begin());
     for (const recovery of [0, 6, 2.5, NaN])

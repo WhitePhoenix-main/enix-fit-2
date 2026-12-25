@@ -5,6 +5,7 @@ import type { WorkoutSession, WorkoutEntry, Profile } from "@enix/api-client";
 import { example } from "../fixtures/engine";
 import { Active } from "../../apps/web/app/training/Active";
 import {
+  additionalSet,
   asClock,
   command,
   earlierWorkouts,
@@ -167,6 +168,60 @@ describe("workout clock", () => {
   });
 });
 describe("training log", () => {
+  it("keeps a skip in its slot, only counting facts and discarding skip flags on a new set or repeat", () => {
+    const skipped = { ...freshSet(), skipped: true, weight: 52.5, reps: 6 };
+    const source = { ...entry, sets: [entry.sets[0]!, skipped] };
+    const current = {
+      ...session,
+      data: { ...session.data, entries: [source] },
+    };
+    expect(stats(current.data)).toEqual({ done: 1, count: 2, left: 1 });
+    const newRow = additionalSet([], current, source);
+    expect(newRow.skipped).toBeFalsy();
+    expect(newRow).toMatchObject({ done: false, weight: 52.5, reps: 6 });
+    const copied = startData("Again", current).entries[0]!.sets[1]!;
+    expect(copied.skipped).toBeFalsy();
+    expect(copied.done).toBe(false);
+    expect(skipped.skipped).toBe(true);
+  });
+
+  it("distinguishes all four row states and only shows skipped rows for unfinished sets in history", () => {
+    const sets = [
+      entry.sets[0]!,
+      { ...freshSet(), skipped: true },
+      freshSet(),
+      freshSet(),
+    ];
+    function states(status: WorkoutSession["status"]) {
+      const current = {
+        ...session,
+        status,
+        data: { ...session.data, entries: [{ ...entry, sets }] },
+      };
+      const html = renderToStaticMarkup(
+        createElement(Active, {
+          profile,
+          session: current,
+          history: [],
+          busy: false,
+          queued: false,
+          blocked: false,
+          send: async () => undefined,
+          onClose: () => {},
+        }),
+      );
+      return [
+        ...html.matchAll(/class="working-set"[^>]+data-state="(\w+)"/g),
+      ].map((match) => match[1]);
+    }
+    expect(states("active")).toEqual(["done", "skipped", "current", "future"]);
+    expect(states("completed")).toEqual([
+      "done",
+      "skipped",
+      "skipped",
+      "skipped",
+    ]);
+  });
   it("preserves order on moves and never edits the original array", () => {
     const entries = [entry, { ...entry, id: "2" }];
     expect(moveEntry(entries, "2", -1).map((e) => e.id)).toEqual([

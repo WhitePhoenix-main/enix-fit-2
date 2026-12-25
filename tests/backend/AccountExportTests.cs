@@ -81,7 +81,8 @@ public sealed partial class PostgresTests
             var photo = Assert.Single((await SavePhotoAsync(a, upload, ct)).Photos);
             var peerImage = Assert.Single((await SavePhotoAsync(b, PhotoTests.Squares(), ct)).Photos);
             var set = ExampleSet() with { Reps = 3, Done = true, Notes = "=SUM(1,2)" };
-            var entry = new WorkoutEntry(Guid.NewGuid(), movement.Id, 0, "Training note", [set, ExampleSet()]);
+            var skipped = ExampleSet() with { Skipped = true, Notes = "Explicitly skipped" };
+            var entry = new WorkoutEntry(Guid.NewGuid(), movement.Id, 0, "Training note", [set, skipped]);
             for (var i = 0; i < 50; i++)
             {
                 var current = await ApplyWorkoutAsync(a, Start(), ct);
@@ -117,7 +118,10 @@ public sealed partial class PostgresTests
             Assert.Contains(done.Id.ToString(), journal);
             Assert.Contains(active.Id.ToString(), journal);
             Assert.Contains("=SUM(1,2)", journal);
+            Assert.Contains("\"skipped\":true", journal);
+            Assert.Contains(skipped.Notes, journal);
             var csv = await EntryTextAsync(zip, "workouts.csv", ct);
+            Assert.DoesNotContain(skipped.Notes, csv);
             Assert.Contains("\"txt:=SUM(1,2)\"", csv);
             Assert.DoesNotContain("\"=SUM(1,2)\"", csv);
             var body = await EntryTextAsync(zip, "body.json", ct);

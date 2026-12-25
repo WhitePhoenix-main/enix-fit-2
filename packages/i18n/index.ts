@@ -23,6 +23,7 @@ export { accountText } from "./account";
 export { homeText } from "./home";
 export { libraryText, type LibraryText } from "./library";
 export { workoutText, type WorkoutText } from "./training";
+export { editorText } from "./editor";
 export { offlineText } from "./offline";
 export { programText } from "./programs";
 export { builderText } from "./builder";

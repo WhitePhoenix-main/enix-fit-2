@@ -8103,6 +8103,12 @@
             "items": {
               "$ref": "#/components/schemas/WorkoutSegment"
             }
+          },
+          "skipped": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false

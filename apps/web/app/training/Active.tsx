@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
   Check,
-  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   Ellipsis,
   Pause,
@@ -48,7 +49,7 @@ import {
   updateEntry,
   type Action,
 } from "./model";
-import { canMarkDone } from "./setForm";
+import { SetRows } from "./SetRows";
 import { SetEditor } from "./SetEditor";
 import { Picker } from "./Picker";
 
@@ -80,57 +81,6 @@ type Dialog = {
   set?: WorkoutSet;
   replacement?: Exercise;
 };
-
-function measure(
-  set: WorkoutSet,
-  unit: string,
-  t: WorkoutText,
-  locale: string,
-) {
-  const number = (n: number) =>
-    n.toLocaleString(locale, { maximumFractionDigits: 3, useGrouping: false });
-  const weight = unit === "kg" ? t.kg : t.lb;
-  if (set.segments.length)
-    return (
-      set.segments
-        .map((s) => (s.weight !== null ? number(s.weight) + "×" : "") + s.reps)
-        .join(" + ") + (set.segments[0]?.weight != null ? " " + weight : "")
-    );
-  return (
-    [
-      set.weight !== null ? number(set.weight) + " " + weight : "",
-      set.reps !== null
-        ? set.weight === null
-          ? set.reps + " " + t.reps
-          : "× " + set.reps
-        : "",
-      set.durationSeconds !== null ? asClock(set.durationSeconds * 1000) : "",
-      set.distanceMeters !== null
-        ? number(set.distanceMeters) + " " + t.meters
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" ") || "—"
-  );
-}
-
-function tags(s: WorkoutSet, t: WorkoutText, locale: string) {
-  return [
-    s.kind === "warmup" && t.warmup,
-    s.role === "top" && t.top,
-    s.role === "backoff" && t.backoff,
-    s.amrap && "AMRAP",
-    s.side === "right" && t.right,
-    s.side === "left" && t.leftSide,
-    s.structure === "drop" && t.drop,
-    s.structure === "restPause" && t.restPause,
-    s.structure === "myo" && t.myo,
-    s.rir !== null && "RIR " + s.rir.toLocaleString(locale),
-    s.rpe !== null && "RPE " + s.rpe.toLocaleString(locale),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 function TimerBar({
   session,
@@ -219,10 +169,29 @@ export function Active({
   } | null>(null);
   const stale = sheetState !== null && sheetState.revision !== session.revision;
   const dialog = stale ? null : sheetState?.dialog;
+  const restoreFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (busy || dialog || !restoreFocus.current) return;
+    const target = restoreFocus.current;
+    restoreFocus.current = null;
+    // The trigger can be temporarily disabled when the editor closes.
+    if (target.isConnected && document.activeElement === document.body)
+      target.focus({ preventScroll: true });
+  }, [busy, dialog]);
+
   function open(next: Dialog | null) {
+    if (next && !dialog && document.activeElement instanceof HTMLElement)
+      restoreFocus.current = document.activeElement;
     show(next ? { revision: session.revision, dialog: next } : null);
   }
-  const [selected, select] = useState(data.entries[0]?.id);
+  const [selected, select] = useState(
+    () =>
+      data.entries.find(
+        (entry) =>
+          session.status !== "completed" &&
+          entry.sets.some((set) => !set.done && !set.skipped),
+      )?.id ?? data.entries[0]?.id,
+  );
   const [warning, warn] = useState("");
   const paused = session.status === "paused";
   const revision = session.status === "completed";
@@ -286,7 +255,10 @@ export function Active({
         ?.restSeconds ?? 90;
     void save(startRest && !revision ? rest(next, seconds * 1000) : next);
   }
-  function log(entry: WorkoutEntry, set: WorkoutSet) {
+  function log(entry: WorkoutEntry, value: WorkoutSet, skip = false) {
+    const set = { ...value };
+    if (skip) set.skipped = true;
+    else delete set.skipped;
     const changed = entry.sets.map((row) => (row.id === set.id ? set : row));
     updateSets(
       entry,
@@ -379,10 +351,10 @@ export function Active({
               : dialog?.view === "undo"
                 ? [t.undoTitle, t.undoHint, t.undo]
                 : null;
-  const nextDraft = chosen?.sets.findIndex((s) => !s.done);
+  const before = entries[activeIndex - 1];
+  const after = entries[activeIndex + 1];
   return (
     <div className="active-session" data-session={session.status}>
-      <PlanStamp session={session} locale={locale} />
       <div className="work-controls">
         {!revision ? (
           <TimerBar
@@ -476,19 +448,49 @@ export function Active({
             <Plus size={18} />
             {t.add}
           </Button>
+          <PlanStamp session={session} locale={locale} />
         </Panel>
         {chosen && info ? (
           <Panel className="set-board">
-            <div className="exercise-name">
-              <h2>{name}</h2>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-label={t.options}
-                onClick={() => open({ view: "options" })}
-              >
-                <Ellipsis size={22} />
-              </button>
+            <div className="exercise-bar">
+              <div className="exercise-name">
+                <div>
+                  {entries.length > 1 && (
+                    <span className="kicker">
+                      {t.order} {activeIndex + 1} / {entries.length}
+                    </span>
+                  )}
+                  <h2>{name}</h2>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-label={t.options}
+                  onClick={() => open({ view: "options" })}
+                >
+                  <Ellipsis size={22} />
+                </button>
+              </div>
+              {entries.length > 1 && (
+                <div className="exercise-jump">
+                  <button
+                    type="button"
+                    aria-label={t.previousExercise}
+                    disabled={!before || busy}
+                    onClick={() => before && focusEntry(before.id)}
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.nextExercise}
+                    disabled={!after || busy}
+                    onClick={() => after && focusEntry(after.id)}
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </div>
+              )}
             </div>
             <p className="weight-rule">
               {lib.loads[info.load as keyof typeof lib.loads]}
@@ -516,58 +518,18 @@ export function Active({
                 }
               />
             )}
-            <div className="set-labels">
-              <span>№</span>
-              <span>{t.previous}</span>
-              <span>{t.load}</span>
-              <Check size={15} />
-            </div>
-            {chosen.sets.map((set, index) => {
-              const last = prior[index];
-              const attributes = tags(set, t, locale);
-              const value = measure(set, unit, t, locale);
-              return (
-                <div
-                  className="working-set"
-                  data-done={set.done}
-                  data-next={nextDraft === index && !revision}
-                  key={set.id}
-                >
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    className="edit-line"
-                    onClick={() => open({ view: "set", set })}
-                  >
-                    <span className="sr-only">
-                      {t.edit} · {t.set} {index + 1} ·{" "}
-                    </span>
-                    <b>{index + 1}</b>
-                    <span data-previous>
-                      {last ? measure(last, unit, t, locale) : "—"}
-                    </span>
-                    <strong>{value === "—" ? t.edit : value}</strong>
-                    {attributes && <small>{attributes}</small>}
-                  </button>
-                  <button
-                    type="button"
-                    className="check-line"
-                    disabled={disabled}
-                    aria-label={
-                      (set.done ? t.undo : t.complete) + " " + (index + 1)
-                    }
-                    onClick={() => {
-                      if (set.done) open({ view: "undo", set });
-                      else if (canMarkDone(set, info.load))
-                        log(chosen, { ...set, done: true });
-                      else open({ view: "set", set });
-                    }}
-                  >
-                    {set.done ? <CheckCheck size={21} /> : <Check size={21} />}
-                  </button>
-                </div>
-              );
-            })}
+            <SetRows
+              sets={chosen.sets}
+              prior={prior}
+              locale={locale}
+              load={info.load}
+              unit={unit}
+              disabled={disabled}
+              revision={revision}
+              edit={(set) => open({ view: "set", set })}
+              undo={(set) => open({ view: "undo", set })}
+              log={(set) => log(chosen, set)}
+            />
             <Button
               className="new-set"
               variant="outline"
@@ -613,7 +575,13 @@ export function Active({
           unit={unit === "lb" ? "lb" : "kg"}
           theme={theme}
           locale={locale}
+          goal={target?.sets.find((goal) => goal.id === currentSet.id)}
           onSave={(value) => log(chosen, value)}
+          onSkip={
+            !currentSet.done && !currentSet.skipped && !revision
+              ? (value) => log(chosen, value, true)
+              : undefined
+          }
           onRemove={() =>
             updateSets(
               chosen,
@@ -769,7 +737,7 @@ export function Active({
               <h3>
                 {t.done} · {done} / {count}
                 <br />
-                {t.left} · {left}
+                {t.afterFinish} · {left}
               </h3>
             )}
             <p>

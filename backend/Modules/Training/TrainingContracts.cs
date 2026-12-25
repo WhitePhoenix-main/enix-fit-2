@@ -88,7 +88,8 @@ public sealed record WorkoutSet(
     [property: JsonRequired] bool Amrap,
     [property: JsonRequired] string Structure,
     [property: JsonRequired] string Notes,
-    [property: JsonRequired] WorkoutSegment[] Segments);
+    [property: JsonRequired] WorkoutSegment[] Segments,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Skipped = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 [JsonNumberHandling(JsonNumberHandling.Strict)]

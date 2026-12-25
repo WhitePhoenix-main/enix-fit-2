@@ -91,6 +91,12 @@ function project(
       data.recovery > 5)
   )
     throw new Changed();
+  if (
+    data.entries.some((entry) =>
+      entry.sets.some((set) => set.skipped && (set.done || action === "start")),
+    )
+  )
+    throw new Changed();
   if (cmd.adjustmentIds && (!cmd.plan || !cmd.adjustmentIds.length))
     throw new Changed();
   if (cmd.plan) {

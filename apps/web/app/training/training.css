@@ -184,7 +184,7 @@
 }
 .rest-clock button {
   min-height: 44px;
-  min-width: 42px;
+  min-width: 44px;
   padding-inline: 5px;
   font-weight: 800;
 }
@@ -274,12 +274,65 @@
   color: var(--muted);
   margin-top: 3px;
 }
+.exercise-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.exercise-name {
+  flex: 1;
+  min-width: 0;
+}
+.exercise-name .kicker {
+  display: block;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+  margin-bottom: 3px;
+  color: var(--accent);
+}
 .exercise-name h2 {
+  overflow-wrap: anywhere;
   font-size: clamp(20px, 2vw, 28px);
   line-height: 1.35;
 }
 .exercise-name button {
   flex: none;
+}
+.exercise-jump {
+  display: none;
+}
+.exercise-stack .plan-stamp {
+  margin-bottom: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  row-gap: 4px;
+}
+.plan-stamp summary {
+  min-height: 44px;
+}
+.set-board .plan-targets {
+  margin: 3px 0;
+  background: transparent;
+  padding: 6px 0 6px 12px;
+  border-radius: 0;
+  border-left: 2px solid var(--accent);
+  line-height: 1.45;
+}
+.set-board .plan-targets p {
+  text-wrap: pretty;
+}
+.set-board .plan-targets p:last-of-type {
+  color: var(--muted);
+  font-size: 12px;
+}
+.set-board .plan-targets p + p {
+  margin-top: 2px;
+}
+.set-board .plan-targets button {
+  padding-bottom: 2px;
 }
 .waiting-sets,
 .set-board {
@@ -341,8 +394,43 @@
   font-size: 12px;
   color: var(--muted);
 }
+.edit-line .line-value {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  gap: 1px;
+}
+.line-value em {
+  color: var(--accent);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.working-set[data-state="skipped"] .line-value em {
+  color: var(--ink);
+}
+.working-set[data-state="skipped"] strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.working-set[data-state="future"] .check-line {
+  background: transparent;
+  border-color: var(--muted);
+}
+.working-set[data-state="skipped"] {
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+  background: none;
+}
+.working-set :is(.edit-line, .check-line) {
+  scroll-margin-block: 156px 95px;
+}
 .edit-line strong {
-  font-size: 15px;
+  font-size: 16px;
+  color: var(--ink);
   letter-spacing: -0.02em;
 }
 .edit-line small {
@@ -450,9 +538,6 @@
   .rest-clock > svg {
     display: none;
   }
-  .work-controls > button:not(.btn) {
-    min-width: 38px;
-  }
   .work-clock > .rest-clock {
     gap: 5px;
     padding-inline: 8px;
@@ -467,11 +552,11 @@
 }
 @media (min-width: 740px) {
   .work-columns {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(238px, 0.7fr) minmax(0, 1.5fr);
     align-items: start;
   }
   .exercise-order {
-    max-height: 440px;
+    max-height: min(440px, 42vh);
   }
   .exercise-stack {
     gap: 16px;
@@ -511,8 +596,11 @@
   .set-labels {
     font-size: 14px;
   }
+  .line-value em {
+    font-size: 12px;
+  }
   .edit-line strong {
-    font-size: 17px;
+    font-size: 18px;
   }
   .edit-line small {
     font-size: 13px;
@@ -530,7 +618,10 @@
   }
   .exercise-stack {
     position: sticky;
-    top: 110px;
+    top: 100px;
+    max-height: calc(100dvh - 122px);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
   .set-board .weight-rule {
     font-size: 15px;
@@ -541,6 +632,22 @@
 }
 
 @media (max-width: 739px) {
+  .exercise-jump {
+    display: flex;
+    gap: 2px;
+  }
+  .exercise-jump button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: var(--chip);
+  }
+  .exercise-jump button:disabled {
+    color: var(--muted);
+    background: none;
+  }
   .work-columns .set-board {
     order: -1;
     scroll-margin-top: 155px;
@@ -553,6 +660,7 @@
   }
   .work-columns .set-board {
     gap: 6px;
+    padding: 14px;
   }
   .work-columns .working-set {
     padding-block: 4px;

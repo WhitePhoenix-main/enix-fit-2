@@ -1766,6 +1766,7 @@ export interface components {
             structure: string;
             notes: string;
             segments: components["schemas"]["WorkoutSegment"][];
+            skipped?: null | boolean;
         };
     };
     responses: never;

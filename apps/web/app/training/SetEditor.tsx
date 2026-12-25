@@ -1,16 +1,19 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { Button, Field, Segment, Sheet } from "@enix/ui";
-import { libraryText } from "@enix/i18n";
+import { editorText, libraryText } from "@enix/i18n";
 import type { WorkoutSet } from "@enix/api-client";
 import {
   chooseStructure,
+  editorContext,
   editSet,
   emptyPart,
+  hasHiddenError,
   MAX_PARTS,
   readSet,
+  type EffortGoal,
   type Errors,
   type Part,
   type SetForm,
@@ -19,6 +22,7 @@ import "./set-editor.css";
 
 type Props = {
   set: WorkoutSet;
+  goal?: EffortGoal;
   index: number;
   exercise: string;
   load: string;
@@ -28,112 +32,8 @@ type Props = {
   busy?: boolean;
   onClose: () => void;
   onSave: (value: WorkoutSet) => void;
+  onSkip?: (value: WorkoutSet) => void;
   onRemove: () => void;
-};
-
-const ru = {
-  title: "Подход",
-  kind: "Назначение",
-  work: "Рабочий",
-  warmup: "Разминка",
-  weight: "Вес",
-  reps: "Повторения",
-  duration: "Время, с",
-  distance: "Дистанция, м",
-  more: "Дополнительно",
-  role: "Роль подхода",
-  normal: "Обычный",
-  side: "Сторона",
-  both: "Обе",
-  left: "Левая",
-  right: "Правая",
-  maximum: "AMRAP · максимум повторений",
-  structure: "Структура",
-  regular: "Обычный подход",
-  drop: "Дроп-сет",
-  restPause: "Rest-pause",
-  myo: "Myo-reps",
-  part: "Часть",
-  pause: "Пауза, с",
-  add: "Добавить часть",
-  removePart: "Убрать часть",
-  partsHint:
-    "Укажите паузу перед каждой частью. Вместо общих значений сохранятся отдельные части.",
-  singleHint: "Сохранится один подход без отдельных частей.",
-  notes: "Заметка к подходу",
-  draft: "Черновик",
-  done: "Выполнено",
-  save: "Сохранить",
-  remove: "Удалить подход",
-  confirm: "Удалить выполненный подход?",
-  removeNow: "Удалить",
-  cancel: "Оставить",
-  errors: {
-    weight: "От 0 до 99 999,999. До трёх знаков после запятой.",
-    reps: "Целое число от 1 до 9 999.",
-    durationSeconds: "От 1 до 86 400 целых секунд.",
-    distanceMeters: "От 0,001 до 999 999,999 м. До трёх знаков после запятой.",
-    rir: "От 0 до 10 с шагом 0,5.",
-    rpe: "От 1 до 10 с шагом 0,5.",
-    pauseSeconds: "От 0 до 3 600 целых секунд.",
-    requiredWeight: "Укажите вес.",
-    result: "Укажите повторения, время или дистанцию.",
-    notes: "До 400 символов без служебных знаков.",
-    segments: "Для записи нужны от 2 до 12 частей.",
-    invalid: "Проверьте параметры подхода.",
-  },
-};
-const en: typeof ru = {
-  title: "Set",
-  kind: "Set type",
-  work: "Working",
-  warmup: "Warm-up",
-  weight: "Weight",
-  reps: "Reps",
-  duration: "Time, s",
-  distance: "Distance, m",
-  more: "More options",
-  role: "Set role",
-  normal: "Normal",
-  side: "Side",
-  both: "Both",
-  left: "Left",
-  right: "Right",
-  maximum: "AMRAP · as many reps as possible",
-  structure: "Structure",
-  regular: "Regular set",
-  drop: "Drop set",
-  restPause: "Rest-pause",
-  myo: "Myo-reps",
-  part: "Part",
-  pause: "Pause, s",
-  add: "Add part",
-  removePart: "Remove part",
-  partsHint:
-    "Enter the pause before each part. Only the individual parts will be saved.",
-  singleHint: "Only one set will be saved, without the individual parts.",
-  notes: "Set note",
-  draft: "Draft",
-  done: "Done",
-  save: "Save",
-  remove: "Delete set",
-  confirm: "Delete this completed set?",
-  removeNow: "Delete",
-  cancel: "Keep",
-  errors: {
-    weight: "Use 0 to 99,999.999 with up to three decimals.",
-    reps: "Enter a whole number from 1 to 9,999.",
-    durationSeconds: "Enter 1 to 86,400 whole seconds.",
-    distanceMeters: "Use 0.001 to 999,999.999 m with up to three decimals.",
-    rir: "Use 0 to 10 in steps of 0.5.",
-    rpe: "Use 1 to 10 in steps of 0.5.",
-    pauseSeconds: "Enter 0 to 3,600 whole seconds.",
-    requiredWeight: "Enter a weight.",
-    result: "Enter reps, time or distance.",
-    notes: "Use up to 400 characters without control codes.",
-    segments: "Enter 2 to 12 parts to complete the set.",
-    invalid: "Check the set options.",
-  },
 };
 
 type InputProps = {
@@ -143,6 +43,7 @@ type InputProps = {
   error?: string;
   decimal?: boolean;
   placeholder?: string;
+  hint?: string;
   onChange: (value: string) => void;
 };
 function Measure({
@@ -152,6 +53,7 @@ function Measure({
   error,
   decimal,
   placeholder,
+  hint,
   onChange,
 }: InputProps) {
   const id = useId();
@@ -164,10 +66,11 @@ function Measure({
         inputMode={decimal ? "decimal" : "numeric"}
         autoComplete="off"
         placeholder={placeholder}
+        data-long={value.length > 6 || undefined}
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
-        aria-describedby={error ? id : undefined}
+        aria-describedby={error ? id : hint}
       />
       {error && (
         <p id={id} role="alert">
@@ -180,6 +83,7 @@ function Measure({
 
 export function SetEditor({
   set,
+  goal,
   index,
   exercise,
   load,
@@ -189,27 +93,24 @@ export function SetEditor({
   onClose,
   onRemove,
   onSave,
+  onSkip,
   busy = false,
 }: Props) {
-  const t = locale === "ru" ? ru : en;
+  const t = editorText[locale];
   const library = libraryText[locale];
   const weightLabel = t.weight + ", " + library[unit];
   const withWeight = load !== "bodyweight";
+  const context = editorContext(set, goal);
   const [form, setForm] = useState(() => editSet(set, locale));
-  const [more, setMore] = useState(
-    () =>
-      set.structure !== "regular" ||
-      set.role !== "normal" ||
-      set.side !== "both" ||
-      set.amrap,
-  );
-  const [attempt, setAttempt] = useState<"draft" | "done" | null>(null);
+  const [more, setMore] = useState(context.expanded);
+  const [attempt, setAttempt] = useState<{ done: boolean } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const editor = useRef<HTMLFormElement>(null);
   const moreId = useId();
+  const effortHint = useId();
   const noteError = useId();
   const regular = form.structure === "regular";
-  const validation = attempt && readSet(form, load, attempt === "done");
+  const validation = attempt && readSet(form, load, attempt.done);
   const errors: Errors = validation && !validation.ok ? validation.errors : {};
   function error(name: string) {
     const code = errors[name];
@@ -240,13 +141,57 @@ export function SetEditor({
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
   });
-  function save(done: boolean) {
+  // Mobile keyboards can shrink just the visual viewport, leaving dvh unchanged.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    function fit() {
+      const shade = editor.current?.closest<HTMLElement>(".enix-shade");
+      if (!shade || !viewport) return;
+      const resized =
+        viewport.scale === 1 &&
+        viewport.height < document.documentElement.clientHeight - 1;
+      shade.style.setProperty(
+        "--se-height",
+        resized ? viewport.height + "px" : "",
+      );
+      shade.style.setProperty(
+        "--se-top",
+        resized ? viewport.offsetTop + "px" : "",
+      );
+      const active = document.activeElement;
+      const scroller = editor.current?.querySelector(".se-scroll");
+      if (
+        !scroller ||
+        !active ||
+        !scroller.contains(active) ||
+        viewport.scale !== 1
+      )
+        return;
+      const field = active.getBoundingClientRect();
+      const box = scroller.getBoundingClientRect();
+      if (field.top < box.top || field.bottom > box.bottom)
+        scroller.scrollTop +=
+          (field.top + field.bottom - box.top - box.bottom) / 2;
+    }
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+    };
+  }, []);
+  function save(action: "done" | "draft" | "skip") {
     if (busy || confirm) return;
+    const done = action === "done";
     const result = readSet(form, load, done);
-    if (result.ok) onSave(result.value);
-    else {
-      setAttempt(done ? "done" : "draft");
-      if (result.errors.options) setMore(true);
+    if (result.ok) {
+      if (action === "skip") onSkip?.(result.value);
+      else onSave(result.value);
+    } else {
+      setAttempt({ done });
+      if (hasHiddenError(result.errors, context)) setMore(true);
       focus('[aria-invalid="true"], [data-invalid]');
     }
   }
@@ -263,6 +208,39 @@ export function SetEditor({
       />
     );
   }
+  function effort(name: "rir" | "rpe") {
+    return (
+      <Measure
+        label={name.toUpperCase()}
+        name={name}
+        value={form[name]}
+        decimal
+        hint={name === context.primary ? effortHint : undefined}
+        placeholder={name === "rir" ? "0–10" : "1–10"}
+        error={error(name)}
+        onChange={(value) => change({ [name]: value })}
+      />
+    );
+  }
+  const timing = (
+    <div className="se-pair">
+      <Measure
+        label={t.duration}
+        name="durationSeconds"
+        value={form.durationSeconds}
+        error={error("durationSeconds")}
+        onChange={(durationSeconds) => change({ durationSeconds })}
+      />
+      <Measure
+        label={t.distance}
+        name="distanceMeters"
+        value={form.distanceMeters}
+        decimal
+        error={error("distanceMeters")}
+        onChange={(distanceMeters) => change({ distanceMeters })}
+      />
+    </div>
+  );
   return (
     <Sheet
       title={t.title + " " + index}
@@ -280,211 +258,213 @@ export function SetEditor({
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          save(true);
+          save("done");
         }}
       >
-        <header>
-          <strong>{exercise}</strong>
-          <span>{library.loads[load as keyof typeof library.loads]}</span>
-        </header>
-        <Segment
-          label={t.kind}
-          value={form.kind}
-          options={[
-            ["work", t.work],
-            ["warmup", t.warmup],
-          ]}
-          choose={(kind) => change({ kind })}
-        />
-        {regular ? (
-          <>
-            <div className="se-pair se-key">
-              {withWeight && (
+        <div className="se-scroll">
+          <header>
+            <strong>{exercise}</strong>
+            <span>{library.loads[load as keyof typeof library.loads]}</span>
+          </header>
+          <Segment
+            label={t.kind}
+            value={form.kind}
+            options={[
+              ["work", t.work],
+              ["warmup", t.warmup],
+            ]}
+            choose={(kind) => change({ kind })}
+          />
+          {regular ? (
+            <>
+              <div className="se-pair se-key" data-weighted={withWeight}>
+                {withWeight && (
+                  <Measure
+                    label={weightLabel}
+                    name="weight"
+                    value={form.weight}
+                    decimal
+                    error={error("weight")}
+                    onChange={(weight) => change({ weight })}
+                  />
+                )}
                 <Measure
-                  label={weightLabel}
-                  name="weight"
-                  value={form.weight}
-                  decimal
-                  error={error("weight")}
-                  onChange={(weight) => change({ weight })}
+                  label={t.reps}
+                  name="reps"
+                  value={form.reps}
+                  error={error("reps")}
+                  onChange={(reps) => change({ reps })}
                 />
+                {effort(context.primary)}
+              </div>
+              {context.timed && timing}
+              {form.segments.length > 0 && (
+                <p className="se-help">{t.singleHint}</p>
               )}
-              <Measure
-                label={t.reps}
-                name="reps"
-                value={form.reps}
-                error={error("reps")}
-                onChange={(reps) => change({ reps })}
-              />
-            </div>
-            <div className="se-pair">
-              <Measure
-                label={t.duration}
-                name="durationSeconds"
-                value={form.durationSeconds}
-                error={error("durationSeconds")}
-                onChange={(durationSeconds) => change({ durationSeconds })}
-              />
-              <Measure
-                label={t.distance}
-                name="distanceMeters"
-                value={form.distanceMeters}
-                decimal
-                error={error("distanceMeters")}
-                onChange={(distanceMeters) => change({ distanceMeters })}
-              />
-            </div>
-            {form.segments.length > 0 && (
-              <p className="se-help">{t.singleHint}</p>
-            )}
-          </>
-        ) : (
-          <div className="se-parts">
-            <strong>{t[form.structure as "drop" | "restPause" | "myo"]}</strong>
-            <p className="se-help">{t.partsHint}</p>
-            {form.segments.map((part, i) => (
-              <fieldset key={i}>
-                <legend>
-                  {t.part} {i + 1}
-                </legend>
-                <div className="se-pair">
-                  {withWeight && partInput(part, i, "weight", weightLabel)}
-                  {partInput(part, i, "reps", t.reps)}
-                  {partInput(part, i, "pauseSeconds", t.pause)}
-                </div>
+            </>
+          ) : (
+            <div className="se-parts">
+              <strong>
+                {t[form.structure as "drop" | "restPause" | "myo"]}
+              </strong>
+              <p className="se-help">{t.partsHint}</p>
+              {form.segments.map((part, i) => (
+                <fieldset key={i}>
+                  <legend>
+                    {t.part} {i + 1}
+                  </legend>
+                  <div className="se-pair">
+                    {withWeight && partInput(part, i, "weight", weightLabel)}
+                    {partInput(part, i, "reps", t.reps)}
+                    {partInput(part, i, "pauseSeconds", t.pause)}
+                  </div>
+                  <Button
+                    variant="quiet"
+                    className="se-icon"
+                    aria-label={t.removePart + " " + (i + 1)}
+                    onClick={() => {
+                      change({
+                        segments: form.segments.filter((_, idx) => idx !== i),
+                      });
+                      const next = Math.min(i, form.segments.length - 2);
+                      focus(
+                        next < 0
+                          ? "[data-add-part]"
+                          : `[name^="segments.${next}."]`,
+                      );
+                    }}
+                  >
+                    <X size={17} aria-hidden />
+                  </Button>
+                </fieldset>
+              ))}
+              {errors.segments && <p role="alert">{error("segments")}</p>}
+              {form.segments.length < MAX_PARTS && (
                 <Button
-                  variant="quiet"
-                  className="se-icon"
-                  aria-label={t.removePart + " " + (i + 1)}
-                  onClick={() =>
-                    change({
-                      segments: form.segments.filter((_, idx) => idx !== i),
-                    })
-                  }
+                  variant="outline"
+                  data-add-part
+                  data-invalid={errors.segments}
+                  onClick={() => {
+                    change({ segments: [...form.segments, emptyPart()] });
+                    focus(`[name^="segments.${form.segments.length}."]`);
+                  }}
                 >
-                  <X size={17} aria-hidden />
+                  <Plus size={18} aria-hidden />
+                  {t.add}
                 </Button>
-              </fieldset>
-            ))}
-            {errors.segments && <p role="alert">{error("segments")}</p>}
-            {form.segments.length < MAX_PARTS && (
+              )}
+              {effort(context.primary)}
+            </div>
+          )}
+          <p id={effortHint} className="se-help">
+            {context.primary === "rir" ? t.rirHint : t.rpeHint}
+          </p>
+          <div className="se-tools">
+            <Button
+              variant="quiet"
+              className="se-more"
+              data-editor-more
+              aria-expanded={more}
+              aria-controls={moreId}
+              onClick={() => setMore(!more)}
+            >
+              {t.more}
+              <ChevronDown size={18} aria-hidden />
+            </Button>
+            {!set.done && onSkip && (
               <Button
-                variant="outline"
-                data-invalid={errors.segments}
-                onClick={() => {
-                  change({ segments: [...form.segments, emptyPart()] });
-                  focus(`[name^="segments.${form.segments.length}."]`);
-                }}
+                variant="quiet"
+                data-skip-set
+                onClick={() => save("skip")}
               >
-                <Plus size={18} aria-hidden />
-                {t.add}
+                {t.skip}
               </Button>
             )}
           </div>
-        )}
-        <div className="se-pair">
-          <Measure
-            label="RIR"
-            name="rir"
-            value={form.rir}
-            decimal
-            placeholder="0–10"
-            error={error("rir")}
-            onChange={(rir) => change({ rir })}
-          />
-          <Measure
-            label="RPE"
-            name="rpe"
-            value={form.rpe}
-            decimal
-            placeholder="1–10"
-            error={error("rpe")}
-            onChange={(rpe) => change({ rpe })}
-          />
-        </div>
-        <Button
-          variant="quiet"
-          className="se-more"
-          aria-expanded={more}
-          aria-controls={moreId}
-          onClick={() => setMore(!more)}
-        >
-          {t.more}
-          <ChevronDown size={18} aria-hidden />
-        </Button>
-        <div id={moreId} hidden={!more}>
-          <div className="se-options">
-            <label className="field">
-              {t.structure}
-              <select
-                name="structure"
-                value={form.structure}
-                onChange={(e) => {
-                  const structure = e.target.value;
-                  change(chooseStructure(form, structure));
-                  if (structure !== "regular") focus('[name^="segments.0."]');
-                }}
-              >
-                {(["regular", "drop", "restPause", "myo"] as const).map((s) => (
-                  <option key={s} value={s}>
-                    {t[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Segment
-              label={t.role}
-              value={form.role}
-              options={[
-                ["normal", t.normal],
-                ["top", "Top set"],
-                ["backoff", "Back-off"],
-              ]}
-              choose={(role) => change({ role })}
-            />
-            <Segment
-              label={t.side}
-              value={form.side}
-              options={[
-                ["both", t.both],
-                ["left", t.left],
-                ["right", t.right],
-              ]}
-              choose={(side) => change({ side })}
-            />
-            <label className="se-check">
-              <input
-                name="amrap"
-                type="checkbox"
-                checked={form.amrap}
-                onChange={(e) => change({ amrap: e.target.checked })}
+          <div id={moreId} hidden={!more}>
+            <div className="se-options">
+              {regular && !context.timed && timing}
+              <div className="se-pair se-advanced">
+                {effort(context.secondary)}
+                <label className="field">
+                  {t.structure}
+                  <select
+                    name="structure"
+                    value={form.structure}
+                    onChange={(e) => {
+                      const structure = e.target.value;
+                      change(chooseStructure(form, structure));
+                      focus(
+                        structure === "regular"
+                          ? '[name="weight"], [name="reps"]'
+                          : '[name^="segments.0."]',
+                      );
+                    }}
+                  >
+                    {(["regular", "drop", "restPause", "myo"] as const).map(
+                      (s) => (
+                        <option key={s} value={s}>
+                          {t[s]}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              </div>
+              <Segment
+                label={t.role}
+                value={form.role}
+                options={[
+                  ["normal", t.normal],
+                  ["top", t.top],
+                  ["backoff", t.backoff],
+                ]}
+                choose={(role) => change({ role })}
               />
-              {t.maximum}
-            </label>
-            {errors.options && (
-              <p role="alert" data-invalid tabIndex={-1}>
-                {error("options")}
-              </p>
-            )}
+              <Segment
+                label={t.side}
+                value={form.side}
+                options={[
+                  ["both", t.both],
+                  ["left", t.left],
+                  ["right", t.right],
+                ]}
+                choose={(side) => change({ side })}
+              />
+              <label className="se-check">
+                <input
+                  name="amrap"
+                  type="checkbox"
+                  checked={form.amrap}
+                  onChange={(e) => change({ amrap: e.target.checked })}
+                />
+                {t.maximum}
+              </label>
+              {errors.options && (
+                <p role="alert" data-invalid tabIndex={-1}>
+                  {error("options")}
+                </p>
+              )}
+              <label className="field">
+                {t.notes}
+                <textarea
+                  name="notes"
+                  rows={2}
+                  maxLength={400}
+                  value={form.notes}
+                  aria-invalid={!!errors.notes}
+                  aria-describedby={errors.notes ? noteError : undefined}
+                  onChange={(e) => change({ notes: e.target.value })}
+                />
+              </label>
+              {errors.notes && (
+                <p role="alert" id={noteError}>
+                  {error("notes")}
+                </p>
+              )}
+            </div>
           </div>
         </div>
-        <label className="field">
-          {t.notes}
-          <textarea
-            name="notes"
-            rows={2}
-            maxLength={400}
-            value={form.notes}
-            aria-invalid={!!errors.notes}
-            aria-describedby={errors.notes ? noteError : undefined}
-            onChange={(e) => change({ notes: e.target.value })}
-          />
-        </label>
-        {errors.notes && (
-          <p role="alert" id={noteError}>
-            {error("notes")}
-          </p>
-        )}
         <footer>
           {confirm ? (
             <>
@@ -519,7 +499,7 @@ export function SetEditor({
                 <Trash2 size={18} aria-hidden />
               </Button>
               {!set.done && (
-                <Button variant="outline" onClick={() => save(false)}>
+                <Button variant="outline" onClick={() => save("draft")}>
                   {t.draft}
                 </Button>
               )}

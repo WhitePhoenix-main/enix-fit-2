@@ -33,8 +33,10 @@ export function freshSet(id: string = uuid()): WorkoutSet {
 }
 
 export function asDraft(set: WorkoutSet): WorkoutSet {
+  const draft = { ...set };
+  delete draft.skipped;
   return {
-    ...set,
+    ...draft,
     id: uuid(),
     segments: set.segments.map((s) => ({ ...s })),
     done: false,

@@ -428,12 +428,14 @@ public sealed class EngineRuleTests
         }
     }
 
-    [Fact]
-    public void IncompleteWorkNeverCountsDraftMeasurementsOrOlderHistory()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    public void IncompleteWorkNeverCountsDraftMeasurementsOrOlderHistory(bool? skipped)
     {
         var input = Sample(8, 8, 2, 8);
         var sets = Sets(input);
-        sets[2] = sets[2] with { Done = false };
+        sets[2] = sets[2] with { Done = false, Skipped = skipped };
         var older = input.History[1] with { Id = Id(3), FinishedAt = DateTimeOffset.UnixEpoch };
         var result = Check(input with { History = [.. input.History, older] }, "insufficient", "incomplete");
         var source = result.Sources[1];
