@@ -527,5 +527,126 @@ window.enixReview = {
       ],
       after: "r04/after-c-dark-ru-390.webp",
     },
+    {
+      id: "period",
+      stage: "R05",
+      title: ["3 тренировки за 7 дней", "3 workouts in 7 days"],
+      note: [
+        "Те же три тренировки. Раньше в центре был дневной максимум 1, теперь видны итог, время и рабочие подходы.",
+        "The same three workouts. The period total, time and working sets take priority over the daily peak of one.",
+      ],
+      before: "r05/overview-dark-ru-390-before.webp",
+      after: "r05/overview-dark-ru-390.webp",
+    },
+    {
+      id: "period-en",
+      stage: "R05",
+      title: ["График и таблица периода", "Period chart and table"],
+      note: [
+        "Светлая тема. Рядом с упражнением видны оба интервала без смешения единиц.",
+        "Light theme. Both periods stay visible next to the selected exercise. Units remain separate.",
+      ],
+      before: "r05/overview-light-en-1440-before.webp",
+      after: "r05/overview-light-en-1440.webp",
+    },
+    {
+      id: "partial-time",
+      stage: "R05",
+      title: [
+        "Известно время двух тренировок",
+        "Timing available for two workouts",
+      ],
+      note: [
+        "Free, ширина 360 px. Учитываются три занятия и известная длительность двух из них.",
+        "Free at 360 px. All three sessions count. Time is available for two of them.",
+      ],
+      after: "r05/week-dark-ru-360.webp",
+    },
+    {
+      id: "exercise-days",
+      stage: "R05",
+      title: ["Значения по дням", "Daily values"],
+      note: [
+        "Длинное название. Вес одной гантели от 10 до 12,5 кг, таблица под графиком.",
+        "Long exercise name. Per-dumbbell weight changes from 10 to 12.5 kg. The table opens below the chart.",
+      ],
+      after: "r05/days-dark-ru-390.webp",
+    },
+    {
+      id: "strength",
+      stage: "R05",
+      title: ["Динамика расчётного 1ПМ", "Estimated 1RM trend"],
+      note: [
+        "64,3 кг и 60 кг в разные даты. Показана разница, доступна методика расчёта.",
+        "64.3 kg and 60 kg on different dates. The change and estimation method are available.",
+      ],
+      before: "r05/strength-dark-ru-390-before.webp",
+      after: "r05/strength-dark-ru-390.webp",
+    },
+    {
+      id: "strength-lb",
+      stage: "R05",
+      title: ["Динамика за гантель", "Per-dumbbell performance"],
+      note: [
+        "Free. Тот же выбор упражнения при переходе из обзора. Фунты не пересчитываются в килограммы.",
+        "Free. The exercise selected on Overview remains selected. Recorded pounds are preserved.",
+      ],
+      after: "r05/selected-light-en-390.webp",
+    },
+    {
+      id: "record-source",
+      stage: "R05",
+      title: ["Исходный подход", "Source set"],
+      note: [
+        "Локальный API. После исправления тренировки рекорд открывает вторую рабочую строку в актуальной ревизии.",
+        "Local API. After a correction, the record opens the second working set in the latest revision.",
+      ],
+      after: "r05/mvp-source-dark-ru-390.webp",
+    },
+    {
+      id: "measurements",
+      stage: "R05",
+      title: ["Сводка замеров", "Measurement summary"],
+      note: [
+        "Одна запись 158,125 lb. В сводке 71,7 кг. Разрыв линии обозначает пропуск дат.",
+        "The same 158.125 lb entry now shows 71.7 kg on the summary. A gap represents missing dates.",
+      ],
+      before: "r05/trend-dark-ru-390-before.webp",
+      after: "r05/trend-dark-ru-390.webp",
+    },
+    {
+      id: "measurement-reading",
+      stage: "R05",
+      title: [
+        "Исходное значение и полный пересчёт",
+        "Source value and full conversion",
+      ],
+      note: [
+        "158,125 lb дают 71,72429350625 кг. Изменение с первой записи вычислено до округления.",
+        "158.125 lb is 71.72429350625 kg. The difference from the first reading is calculated before rounding.",
+      ],
+      after: "r05/reading-dark-ru-390.webp",
+    },
+    {
+      id: "measurement-goal",
+      stage: "R05",
+      title: ["Цель в других единицах", "Goal in different units"],
+      note: [
+        "Единицы цели и записи сохранены. Знаком ≈ отмечено приближённое отображение пересчёта.",
+        "The original units of the goal and entry are preserved. ≈ marks an approximate conversion.",
+      ],
+      after: "r05/goal-reading-light-en-1440.webp",
+    },
+    {
+      id: "measurement-history",
+      stage: "R05",
+      title: ["Даты, единицы и изменения", "Dates, units and edits"],
+      note: [
+        "Исходные показания и пересчёт в единицы профиля. У каждого действия своя область нажатия.",
+        "Original values and conversions to the profile units. Each action has its own touch target.",
+      ],
+      before: "r05/history-light-en-390-before.webp",
+      after: "r05/history-light-en-390.webp",
+    },
   ],
 };

@@ -32,6 +32,7 @@ export { scheduleText } from "./schedule";
 export { engineText } from "./engine";
 export { adjustmentText } from "./adjustment";
 export { analyticsText } from "./analytics";
+export { strengthText } from "./strength";
 export { reportText } from "./report";
 export { plannerText } from "./planner";
 export { bodyText } from "./body";

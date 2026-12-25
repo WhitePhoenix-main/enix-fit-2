@@ -25,7 +25,7 @@ export function emptyReport(userId: string, url: string): AnalyticsReport {
   });
   return {
     userId,
-    ruleVersion: "ENIX-STATS-01",
+    ruleVersion: "ENIX-STATS-02",
     current: period("from", "to"),
     previous: period("compareFrom", "compareTo"),
     series: [],

@@ -87,9 +87,14 @@ internal sealed class StrengthHistory(bool compare)
             var plan = session.Plan;
             var item = plan?.Day.Items.FirstOrDefault(i => i.Id == entry.Id && i.ExerciseId == entry.ExerciseId);
             var target = plan?.Adjustments?.FirstOrDefault(t => t.ItemId == entry.Id);
-            var comparable = uniform && (plan == null || (!plan.Deload && item != null));
+            // A revision can remove a planned set and insert a different one
+            // without changing the count, load or immutable plan snapshot.
+            var work = entry.Sets.Where(s => s.Kind == "work");
+            var comparable = uniform && (plan == null || (!plan.Deload && item != null &&
+                item.Sets.Where(g => g.Kind == "work").Select(g => g.Id).SequenceEqual(work.Select(s => s.Id))));
+            Guid[] positions = plan == null ? [] : work.Where(s => s.Side == key.Side).Select(s => s.Id).ToArray();
             recent.Add(new Trial(session.Id, comparable, weight, reps, count, entry.Group, plan?.Reference,
-                plan?.Day.Id, item, target, session.Data.Recovery));
+                plan?.Day.Id, item, positions, target, session.Data.Recovery));
         }
 
         private string Observation()
@@ -129,7 +134,7 @@ internal sealed class StrengthHistory(bool compare)
 
     // Occurrence IDs and weeks can change across repeated days. Compare the actual goals and any one-off target.
     private sealed record Trial(Guid SessionId, bool Comparable, decimal? Weight, int Reps, int Count, int Group,
-        PlanReference? Plan, Guid? Day, PlanItem? Item, AppliedTarget? Target, int? Recovery)
+        PlanReference? Plan, Guid? Day, PlanItem? Item, Guid[] Positions, AppliedTarget? Target, int? Recovery)
     {
         public bool Matches(Trial other)
         {
@@ -137,7 +142,7 @@ internal sealed class StrengthHistory(bool compare)
                 Group != other.Group) return false;
             if (Plan == null || other.Plan == null) return Plan == null && other.Plan == null;
             if (Plan.ProgramId != other.Plan.ProgramId || Plan.Version != other.Plan.Version || Day != other.Day ||
-                Item == null || other.Item == null || Item.Id != other.Item.Id ||
+                Item == null || other.Item == null || Item.Id != other.Item.Id || !Positions.SequenceEqual(other.Positions) ||
                 !Item.Sets.Where(g => g.Kind == "work").SequenceEqual(other.Item.Sets.Where(g => g.Kind == "work")))
                 return false;
             if (Target == null || other.Target == null) return Target == null && other.Target == null;

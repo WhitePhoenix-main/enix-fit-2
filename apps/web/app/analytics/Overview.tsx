@@ -2,8 +2,10 @@ import type { ProgressPeriod, VolumeRow } from "@enix/api-client";
 import { ChartColumn, Layers3, Timer, Gauge } from "lucide-react";
 import { analyticsText, libraryText } from "@enix/i18n";
 import { Panel } from "@enix/ui";
+import { ExercisePreview, type ExerciseChoice } from "./ExercisePreview";
 import {
   amount,
+  chartScale,
   unitName,
   compare,
   day,
@@ -38,9 +40,7 @@ function Activity({ ctx }: View) {
         <ChartColumn size={21} />
       </h2>
       <div>
-        <p className="stats-sub">
-          {t.dailyWork} · {t.peak.toLocaleLowerCase(lang)}
-        </p>
+        <p className="stats-sub">{t.dailyWork}</p>
         <Chart
           comparison={!!report.previous}
           {...{ lang, values }}
@@ -55,6 +55,9 @@ function Activity({ ctx }: View) {
                   <summary>
                     {t.activeDays} · {report[period]?.days}
                   </summary>
+                  <p className="stats-sub" data-daily-maximum>
+                    {t.dayMaximum} · {number(chartScale(values)[period], lang)}
+                  </p>
                   <table
                     className="stats-table"
                     aria-label={t[period] + " · " + t.dailyWork}
@@ -283,13 +286,21 @@ function Effort({ ctx }: View) {
     </Panel>
   );
 }
-export function Overview({ ctx }: View) {
+export function Overview({ ctx, ...choice }: View & ExerciseChoice) {
+  const preview = !!choice.series && ctx.report.current.sessions > 0;
   return (
-    <div className="stats-grid">
-      <Activity ctx={ctx} />
+    <div className="stats-grid stats-overview" data-has-exercise={preview}>
+      {preview ? (
+        <ExercisePreview ctx={ctx} {...choice} />
+      ) : (
+        <Activity ctx={ctx} />
+      )}
       <Summary ctx={ctx} />
       <Volume ctx={ctx} />
-      <Effort ctx={ctx} />
+      <div className="overview-extra">
+        {preview && <Activity ctx={ctx} />}
+        <Effort ctx={ctx} />
+      </div>
     </div>
   );
 }

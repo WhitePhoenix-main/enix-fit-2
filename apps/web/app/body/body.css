@@ -55,7 +55,7 @@
   color: var(--accent);
   font-weight: 740;
   font-size: 14px;
-  min-height: 42px;
+  min-height: 44px;
 }
 .bm-top a:hover {
   text-decoration: underline;
@@ -208,6 +208,64 @@
 .bm-kpis > div + div strong {
   color: var(--ink);
 }
+.bm-details {
+  min-width: 0;
+  background: var(--chip);
+  border-radius: var(--button-radius);
+}
+.bm-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+  font-size: 14px;
+  font-weight: 720;
+}
+.bm-details summary::-webkit-details-marker {
+  display: none;
+}
+.bm-details summary svg {
+  color: var(--accent);
+}
+.bm-details[open] summary svg {
+  transform: rotate(180deg);
+}
+.bm-details dl {
+  margin: 0 12px;
+}
+.bm-details dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.bm-details dt,
+.bm-details .bm-source {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 570;
+}
+.bm-details dd {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 0 auto;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 720;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.bm-details p {
+  padding: 4px 12px 12px;
+}
 .bm-remaining {
   flex-wrap: wrap;
   gap: 4px 14px;
@@ -351,10 +409,10 @@
   background: #a33615;
   color: white;
 }
-.bm-stack :where(button, select, a, .recharts-surface) {
+.bm-stack :where(button, select, a, summary, .recharts-surface) {
   scroll-margin-block: 18px 98px;
 }
-.bm-stack :where(button, select, .recharts-surface):focus-visible,
+.bm-stack :where(button, select, a, summary, .recharts-surface):focus-visible,
 .bm-form :where(input, button, select):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
@@ -391,17 +449,15 @@
   .bm-table thead th {
     font-size: 12px;
   }
+  .bm-table:has([data-body-converted]) thead th:first-child {
+    width: 20%;
+  }
+  .bm-table:has([data-body-converted]) thead th:nth-child(2) {
+    width: 23%;
+  }
   .bm-table td,
   .bm-table th {
     padding-right: 5px;
-  }
-  .bm-table td:last-child,
-  .bm-table th:last-child {
-    width: 82px;
-  }
-  .bm-tools button {
-    width: 38px;
-    height: 42px;
   }
   .bm-kpis strong {
     font-size: clamp(22px, 6.45vw, 32px);
@@ -412,7 +468,7 @@
     flex-direction: column;
   }
   .bm-table:has([data-body-converted]) :where(td, th):last-child {
-    width: 40px;
+    width: 44px;
   }
   .bm-top span {
     font-size: 12px;

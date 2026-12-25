@@ -156,6 +156,121 @@ const book: BodyBook = {
 };
 const base = beginForm("addEntry", book, profile, "weight", today);
 
+test("the summary rounds once, keeping the recorded pounds, exact calculation, chart and editor independent", () => {
+  const first: BodyEntry = { ...entry, unit: "kg", value: 72 };
+  const last: BodyEntry = { ...second, unit: "lb", value: 158.125 };
+  const source: BodyBook = {
+    ...book,
+    entries: [last, first],
+    goals: [{ metric: "weight", unit: "kg", value: 70 }],
+  };
+  const html = renderToStaticMarkup(
+    createElement(Measurements, {
+      book: source,
+      profile,
+      metric: "weight",
+      saved: false,
+      open: () => {},
+      change: () => {},
+    }),
+  );
+  expect(html).toMatch(/data-body-current[^>]*>71,7 кг</);
+  expect(html).toMatch(/data-body-delta[^>]*>−0,3 кг</);
+  expect(html).toMatch(/data-body-remaining[^>]*>−1,7 кг</);
+  expect(html).toContain("data-body-details-toggle");
+  expect(html).toContain("data-body-goal-toggle");
+  expect(html).toContain("71,72429350625 кг");
+  expect(html).toContain("−0,27570649375 кг");
+  expect(html).toContain("−1,72429350625 кг");
+  expect(html).toMatch(/data-body-original[^>]*>158,125 lb</);
+  expect(html).toMatch(/data-body-converted[^>]*>71,7243 кг</);
+  expect(chartData([last], "kg")[0]?.amount).toBe(71.72429350625);
+  const edit = beginForm("editEntry", source, profile, "weight", today, last);
+  expect(edit).toMatchObject({ value: "158,125", unit: "lb" });
+  expect(validate(edit, source).values).toMatchObject({
+    value: 158.125,
+    unit: "lb",
+  });
+});
+test("summary changes use the unrounded endpoints and decimal half steps", () => {
+  const a = { ...second, value: 71.55 };
+  const b = { ...second, value: 71.4 };
+  expect(difference(a, b, "kg", "en", "summary")).toBe("+0.2 kg");
+  expect(difference(b, a, "kg", "ru", "summary")).toBe("−0,2 кг");
+  const start = { ...second, value: 71.449 };
+  const end = { ...second, value: 71.451 };
+  expect(measureText(start, "en", "kg", "summary")).toBe("71.4 kg");
+  expect(measureText(end, "en", "kg", "summary")).toBe("71.5 kg");
+  expect(difference(end, start, "kg", "en", "summary")).toBe("↑ < 0.1 kg");
+  expect(difference(start, end, "kg", "ru", "summary")).toBe("↓ < 0,1 кг");
+  expect(difference(end, start, "kg", "en", "detail")).toBe("+0.002 kg");
+  expect(difference(start, start, "kg", "ru", "summary")).toBe("0 кг");
+});
+test("details show exact conversions and mark repeating divisions in the profile unit", () => {
+  expect(measureText({ ...second, value: 72 }, "en", "lb", "detail")).toBe(
+    "≈ 158.73282877311 lb",
+  );
+  expect(measureText({ ...length, value: 11.625 }, "ru", "cm", "detail")).toBe(
+    "29,5275 см",
+  );
+  expect(measureText({ unit: "cm", value: 30.246 }, "en", "in", "detail")).toBe(
+    "≈ 11.90787401575 in",
+  );
+  expect(measureText({ unit: "cm", value: 2.54 }, "en", "in", "detail")).toBe(
+    "1 in",
+  );
+  const cm = { unit: "cm" as const, value: 25.433 };
+  const inches = { ...length, value: 10.013 };
+  expect(difference(inches, cm, "cm", "ru", "detail")).toBe("+0,00002 см");
+  expect(difference(inches, cm, "in", "en", "detail")).toBe(
+    "≈ +0.00000787402 in",
+  );
+  expect(
+    difference(
+      { ...length, value: 10.2 },
+      { ...cm, value: 25.908 },
+      "in",
+      "en",
+      "detail",
+    ),
+  ).toBe("0 in");
+});
+test("a tiny reading is distinct from a recorded zero or a gap", () => {
+  const zero: BodyEntry = {
+    ...entry,
+    metric: "fat",
+    unit: "percent",
+    value: 0,
+  };
+  const small = { ...zero, id: id(), date: today, value: 0.001 };
+  expect(measureText(zero, "en", "percent", "summary")).toBe("0 %");
+  expect(measureText(small, "ru", "percent", "summary")).toBe("< 0,1 %");
+  expect(difference(small, zero, "percent", "ru", "detail")).toBe(
+    "+0,001 п. п.",
+  );
+  expect(difference(zero, small, "percent", "en", "summary")).toBe(
+    "↓ < 0.1 pp",
+  );
+  expect(
+    chartData([zero, small], "percent").map((point) => point.amount),
+  ).toEqual([0, null, 0.001]);
+});
+test("exact arithmetic also covers the smallest and largest accepted source amounts", () => {
+  const tiny = { ...entry, value: 0.001 };
+  const large = { ...entry, value: 9999.999 };
+  expect(measureText(tiny, "en", "kg", "detail")).toBe("0.00045359237 kg");
+  expect(measureText(large, "en", "kg", "detail")).toBe("4,535.92324640763 kg");
+  expect(difference(large, tiny, "kg", "en", "detail")).toBe(
+    "+4,535.92279281526 kg",
+  );
+  expect(measureText({ ...entry, value: 5000 }, "en", "kg")).toBe(
+    "2,267.9619 kg",
+  );
+  expect(() => difference(tiny, length, "kg", "en", "detail")).toThrow(
+    RangeError,
+  );
+});
+
 test("source amounts use the international pound and inch without intermediate rounding", () => {
   expect(comparable(entry, "kg")).toBeCloseTo(74.84274105, 10);
   expect(measureText(entry, "ru", "kg")).toBe("74,8427 кг");
@@ -425,7 +540,10 @@ for (const locale of ["ru", "en"] as const) {
       expect(text).toContain("data-body-history");
       expect(text).toContain("165 lb");
       expect(text).toContain(measureText(entry, locale, "kg"));
-      expect(text).toContain(measureText(book.goals[0]!, locale, "kg"));
+      expect(text).toContain(measureText(book.goals[0]!, locale));
+      expect(text).toContain(
+        locale === "ru" ? "73,87885726375 кг" : "73.87885726375 kg",
+      );
       expect(text).not.toContain(length.id);
     },
   );
@@ -442,6 +560,38 @@ for (const locale of ["ru", "en"] as const) {
       });
       expect(recorded).toContain("0 %");
       expect(recorded).toContain("data-body-chart");
+    },
+  );
+  test(
+    locale + " a zero goal is visible without inventing a comparison",
+    () => {
+      const source: BodyBook = {
+        ...book,
+        goals: [{ metric: "fat", value: 0, unit: "percent" }],
+        entries: [],
+      };
+      const goalOnly = render("fat", source);
+      expect(goalOnly).toMatch(/data-body-goal[^>]*>0 %</);
+      expect(goalOnly).not.toContain("data-body-current");
+      expect(goalOnly).not.toContain("data-body-remaining");
+      expect(goalOnly).not.toContain("data-body-details-toggle");
+      const fat: BodyEntry = {
+        ...entry,
+        metric: "fat",
+        unit: "percent",
+        value: 0,
+      };
+      const recorded = render("fat", { ...source, entries: [fat] });
+      expect(recorded).toMatch(/data-body-current[^>]*>0 %</);
+      expect(recorded).toContain("0 " + bodyText[locale].points);
+      expect(recorded).not.toContain("data-body-delta");
+      const repeat = render("fat", {
+        ...source,
+        entries: [fat, { ...fat, id: id(), date: today }],
+      });
+      expect(repeat).toContain("data-body-delta");
+      expect(repeat).toContain("data-body-detail-delta");
+      expect(repeat).toContain("data-body-detail-remaining");
     },
   );
   test(

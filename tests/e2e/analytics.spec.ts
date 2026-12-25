@@ -147,6 +147,23 @@ test("E04 · compare three sessions, open the source, revise the rating and retu
   }
   const check = async (finding: string) => {
     const data = await report(page, 1200);
+    expect(data.ruleVersion).toBe("ENIX-STATS-02");
+    const weekly = page.waitForResponse((r) =>
+      r.url().includes("/api/v1/analytics?"),
+    );
+    await click(page, 'period="7"');
+    const week: AnalyticsReport = await (await weekly).json();
+    expect(week.current).toMatchObject({ sessions: 3, days: 1, workSets: 3 });
+    await expect(page.locator("[data-report-result] h2")).toHaveText(
+      "3 тренировки за 7 дней",
+    );
+    await expect(page.locator("[data-report-work]")).toHaveText("3");
+    await expect(page.locator('[data-overview-metric="reps"]')).toContainText(
+      "9 повт.",
+    );
+    await expect(page.locator("[data-overview-endpoints]")).not.toContainText(
+      "→",
+    );
     expect(data.series[0]!.observation).toBe("decline");
     expect(data.series[0]!.recoveryObservation).toBe(finding);
     await click(page, 'analytics-tab="strength"');
@@ -300,8 +317,18 @@ test("MVP · A offline, restart, lost reply, revision, B–D, A again, source an
     first.data.entries[0]!.sets[1]!.id,
   );
   await expect(p.locator("[data-history-recovery]")).toContainText("3/5");
+  const record = p.locator('[data-analytics-record="estimate"]');
+  await expect(record).toHaveAttribute(
+    "data-revision",
+    String(
+      corrected.series[0]!.records.find((r) => r.metric === "estimate")!.source
+        .revision,
+    ),
+  );
+  await expect(p.locator("[data-source-set]")).toBeInViewport();
   await shot(p, "source", "[data-source-set]");
   await p.keyboard.press("Escape");
+  await expect(record).toBeFocused();
   for (const n of [2, 3, 4]) {
     await go(p, "plans");
     await program(p, plan.id);

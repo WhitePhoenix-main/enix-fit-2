@@ -27,7 +27,11 @@ const ru = {
   more: "Показать ещё",
   actions: "Действия",
   last: "Последнее значение",
-  original: "В записи",
+  first: "Первая запись",
+  details: "Подробности замеров",
+  goalDetails: "Подробности цели",
+  rounding:
+    "В сводке числа округлены до десятых. Для расчётов берём исходные значения.",
   since: "С первой записи",
   goal: "Цель",
   remaining: "Цель минус последний замер",
@@ -38,7 +42,7 @@ const ru = {
   chartHint:
     "На графике только даты замеров. Линия соединяет соседние календарные дни.",
   conversion:
-    "Значения в единицах профиля округлены до четырёх знаков. Исходные записи сохранены.",
+    "В таблице пересчёт округлён до четырёх знаков. Исходные записи сохранены.",
   empty: "Пока нет замеров",
   emptyHint: "Добавьте первое значение, чтобы начать историю этого показателя.",
   newEntry: "Добавить замер",
@@ -116,7 +120,11 @@ const en: typeof ru = {
   more: "Show more",
   actions: "Actions",
   last: "Latest value",
-  original: "Recorded",
+  first: "First entry",
+  details: "Measurement details",
+  goalDetails: "Goal details",
+  rounding:
+    "The summary rounds to one decimal place. Calculations use the original values.",
   since: "Since first entry",
   goal: "Goal",
   remaining: "Goal minus latest value",
@@ -127,7 +135,7 @@ const en: typeof ru = {
   chartHint:
     "Only measurement dates appear. A line connects consecutive calendar days.",
   conversion:
-    "Values in profile units are rounded to four decimal places. Original entries are preserved.",
+    "Conversions in this table are rounded to four decimal places. Original entries are preserved.",
   empty: "No measurements yet",
   emptyHint: "Add a first value to start tracking this metric.",
   newEntry: "Add measurement",

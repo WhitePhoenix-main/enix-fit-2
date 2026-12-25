@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,8 +12,37 @@ public static class BodyEndpoints
     private static readonly JsonSerializerOptions Input = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        AllowDuplicateProperties = false
+        AllowDuplicateProperties = false,
+        Converters = { new ExactMeasurement() }
     };
+
+    // Decimal parsing can silently round a very precise JSON number or underflow
+    // to zero. Compare numeric values, allowing equivalent exponent spellings.
+    private sealed class ExactMeasurement : JsonConverter<decimal>
+    {
+        public override decimal Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.Number || !reader.TryGetDecimal(out var value))
+                throw new JsonException();
+            try
+            {
+                if (!JsonElement.DeepEquals(JsonElement.ParseValue(ref reader), JsonSerializer.SerializeToElement(value)))
+                    throw new JsonException();
+                return value;
+            }
+            catch (ArgumentOutOfRangeException invalidExponent)
+            {
+                // DeepEquals rejects exponents outside its integer range.
+                throw new JsonException("Invalid measurement exponent.", invalidExponent);
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, decimal value, JsonSerializerOptions options) =>
+            writer.WriteNumberValue(value);
+    }
+
+    internal static ValueTask<BodyCommand?> ReadCommandAsync(Stream body, CancellationToken token) =>
+        JsonSerializer.DeserializeAsync<BodyCommand>(body, Input, token);
 
     public static void MapBodyEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -41,7 +71,7 @@ public static class BodyEndpoints
         BodyCommand? command;
         try
         {
-            command = await JsonSerializer.DeserializeAsync<BodyCommand>(http.Request.Body, Input, token);
+            command = await ReadCommandAsync(http.Request.Body, token);
         }
         catch (JsonException)
         {

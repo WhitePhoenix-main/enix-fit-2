@@ -53,37 +53,85 @@ export function metricName(book: BodyBook, metric: string, lang: Locale) {
   );
 }
 
-// International avoirdupois pound and inch. Derive displays from the recorded
-// decimal each time. Form values and commands always use the source amount.
+// One international pound = 0.45359237 kg, one inch = 2.54 cm.
+const sizes = { kg: 100_000_000, lb: 45_359_237, cm: 100, in: 254, percent: 1 };
+function sizeIn(unit: Unit, target: Unit) {
+  if (
+    unit !== target &&
+    !(
+      (unit === "kg" || unit === "lb") &&
+      (target === "kg" || target === "lb")
+    ) &&
+    !((unit === "cm" || unit === "in") && (target === "cm" || target === "in"))
+  )
+    throw new RangeError("Incompatible measurement units");
+  return sizes[unit];
+}
 export function comparable({ unit, value }: Measure, target: Unit) {
-  if (unit === target) return value;
-  if (unit === "kg" && target === "lb") return value / 0.45359237;
-  if (unit === "lb" && target === "kg") return value * 0.45359237;
-  if (unit === "in" && target === "cm") return value * 2.54;
-  if (unit === "cm" && target === "in") return value / 2.54;
-  throw new RangeError("Incompatible measurement units");
+  return unit === target
+    ? value
+    : (value * sizeIn(unit, target)) / sizes[target];
 }
 export function number(value: number, lang: Locale) {
   return value.toLocaleString(lang, { maximumFractionDigits: 4 });
 }
-export function measureText(m: Measure, lang: Locale, target = m.unit) {
-  return (
-    number(comparable(m, target), lang) + " " + bodyText[lang].units[target]
-  );
+
+type Precision = "summary" | "history" | "detail";
+
+// Body entries and goals are numeric(7,3). Recover their integer thousandths
+// before changing units. The chart, editor and commands never read this text.
+function sourceSteps({ value, unit }: Measure, target: Unit) {
+  const thousandths = Math.round(value * 1000);
+  return BigInt(thousandths) * BigInt(sizeIn(unit, target));
 }
-export function difference(a: Measure, b: Measure, target: Unit, lang: Locale) {
-  const left = comparable(a, target),
-    right = comparable(b, target);
-  // Converting an exact match such as 10.2 in and 25.908 cm can move the
-  // result by a final binary digit. Keep real changes below display precision.
-  const tolerance = 2 * Number.EPSILON * Math.max(left, right);
-  const d = Math.abs(left - right) <= tolerance ? 0 : left - right;
-  const abs = Math.abs(d);
-  const text =
-    abs > 0 && abs < 0.00005 ? "< " + number(0.0001, lang) : number(abs, lang);
+
+function displayReading(
+  amount: bigint,
+  target: Unit,
+  lang: Locale,
+  precision: Precision,
+  delta: boolean,
+) {
+  // Subtract before dividing. Conversion to kg can need all eleven decimals.
+  const places = { summary: 1, history: 4, detail: 11 }[precision];
+  const scale = 10n ** BigInt(places);
+  const divisor = BigInt(sizes[target]) * 1000n;
+  const scaled = (amount < 0n ? -amount : amount) * scale;
+  const rounded = (scaled + divisor / 2n) / divisor;
+  const tiny = amount !== 0n && rounded === 0n;
+  const shown = tiny ? 1n : rounded;
+  const whole = (shown / scale).toLocaleString(lang);
+  const fraction = (shown % scale)
+    .toString()
+    .padStart(places, "0")
+    .replace(/0+$/, "");
+  const value =
+    whole + (fraction ? (lang === "ru" ? "," : ".") + fraction : "");
+  const sign = !delta || amount === 0n ? "" : amount > 0n ? "+" : "−";
+  const direction = !delta ? "" : amount > 0n ? "↑ " : "↓ ";
+  const approximate = precision === "detail" && scaled % divisor !== 0n;
+  const prefix = tiny ? direction + "< " : (approximate ? "≈ " : "") + sign;
   const t = bodyText[lang];
-  const unit = target === "percent" ? t.points : t.units[target];
-  return (d === 0 ? "" : d > 0 ? "+" : "−") + text + " " + unit;
+  const unit = delta && target === "percent" ? t.points : t.units[target];
+  return prefix + value + " " + unit;
+}
+export function measureText(
+  m: Measure,
+  lang: Locale,
+  target = m.unit,
+  precision: Precision = "history",
+) {
+  return displayReading(sourceSteps(m, target), target, lang, precision, false);
+}
+export function difference(
+  a: Measure,
+  b: Measure,
+  target: Unit,
+  lang: Locale,
+  precision: Precision = "history",
+) {
+  const delta = sourceSteps(a, target) - sourceSteps(b, target);
+  return displayReading(delta, target, lang, precision, true);
 }
 export function dateText(date: string, lang: Locale, short = false) {
   return new Date(date + "T00:00:00Z").toLocaleDateString(lang, {
@@ -112,7 +160,7 @@ export function chartData(rows: BodyEntry[], target: Unit) {
   return result;
 }
 
-// Pick regular divisions in ten-thousandths, the finest precision displayed.
+// Match the four decimal places used by the chart labels.
 // Axis limits can be rounded outwards without rounding the measurements.
 export function readingAxis(
   data: ReturnType<typeof chartData>,

@@ -7,7 +7,7 @@ namespace EnixFit.Analytics;
 public sealed class AnalyticsCalculator(Guid owner, DateOnly from, DateOnly to, DateOnly? compareFrom,
     DateOnly? compareTo)
 {
-    public const string RuleVersion = "ENIX-STATS-01";
+    public const string RuleVersion = "ENIX-STATS-02";
 
     private readonly PeriodTotals current = new(from, to);
     private readonly PeriodTotals? previous = compareFrom is { } start && compareTo is { } end ? new(start, end) : null;

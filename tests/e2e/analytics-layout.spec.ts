@@ -90,10 +90,24 @@ for (const locale of ["ru", "en"] as const)
         ).toHaveText("3 / 5");
         await expect(v('analytics-volume="total"')).toHaveCount(2);
         await expect(v("analytics-effort")).toHaveCount(2);
+        const result = page.locator("[data-report-result]");
+        await expect(result.locator("h2")).toHaveText(
+          locale === "ru" ? "3 тренировки за 7 дней" : "3 workouts in 7 days",
+          { timeout: 900 },
+        );
+        await expect(result.locator("[data-report-time]")).toHaveText(
+          locale === "ru" ? "1 ч 57 мин" : "1 h 57 min",
+        );
+        await expect(result.locator("[data-report-work]")).toHaveText("3");
+        await expect(page.locator(".stats-periods b,.stats-peak")).toHaveCount(
+          0,
+        );
+        await expect(page.locator("[data-overview-chart]")).toBeVisible();
         await check("overview");
         await v('analytics-period="previous"').click();
         await v("analytics-days").locator("summary").click();
         await expect(v("analytics-days").locator("tbody tr")).toHaveCount(2);
+        await expect(page.locator("[data-daily-maximum]")).toContainText("1");
         await check("activity", "[data-analytics-chart]");
         await check("volume", "[data-analytics-volume]");
         await v('analytics-tab="strength"').focus();
@@ -108,6 +122,11 @@ for (const locale of ["ru", "en"] as const)
         await check("recovery", "[data-analytics-trend]");
         await v('analytics-metric="estimate"').click();
         await expect(v("analytics-chart")).toBeVisible();
+        const trend = v('strength-trend="current"');
+        await expect(trend).toContainText(
+          locale === "ru" ? "64,3 кг" : "64.3 kg",
+        );
+        await expect(trend).toContainText(locale === "ru" ? "60 кг" : "60 kg");
         await check("strength", "[data-analytics-view]");
         await v("analytics-method").locator("summary").click();
         await check("records", ".stats-best");

@@ -25,6 +25,7 @@ import {
 } from "../training/SessionEvidence";
 import { todayInZone } from "../programs/schedule";
 import { AnalyticsView } from "./AnalyticsView";
+import { PeriodResult } from "./PeriodResult";
 import { datePair, periods, preset, rangeState, type Ranges } from "./ranges";
 import "./progress.css";
 
@@ -157,7 +158,7 @@ export function Progress({
     refetchOnWindowFocus: true,
     networkMode: "always",
   });
-  const report = query.data;
+  const report = query.data?.userId === id ? query.data : undefined;
   useEffect(() => {
     if (isFeatureRequired(query.error)) {
       void refreshProfile();
@@ -196,6 +197,12 @@ export function Progress({
           </Button>
         </div>
       </header>
+      {online &&
+        !query.error &&
+        report &&
+        !!(report.current.sessions || report.previous?.sessions) && (
+          <PeriodResult period={report.current} lang={locale} />
+        )}
       <div className="report-periods">
         <div className="report-presets" role="group" aria-label={t.period}>
           {periods.map((days, i) => (

@@ -27,7 +27,7 @@ public sealed partial class PostgresTests
         Assert.DoesNotContain("private-note", json);
         var report = JsonSerializer.Deserialize<AnalyticsReport>(json, JsonSerializerOptions.Web)!;
         Assert.Equal(actor.Id, report.UserId);
-        Assert.Equal("ENIX-STATS-01", report.RuleVersion);
+        Assert.Equal("ENIX-STATS-02", report.RuleVersion);
         return report;
     }
 

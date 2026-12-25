@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ChartNoAxesCombined,
   Check,
+  ChevronDown,
   History,
   Pencil,
   Plus,
@@ -33,6 +34,7 @@ import {
   readingAxis,
   timeline,
   type Action,
+  type Measure,
   type Unit,
 } from "./bodyModel";
 
@@ -45,6 +47,27 @@ type Props = {
   open: Open;
   saved: boolean;
 };
+
+function Reading({
+  value,
+  lang,
+  unit,
+}: {
+  value: Measure;
+  lang: Locale;
+  unit: Unit;
+}) {
+  return (
+    <>
+      {value.unit !== unit && (
+        <span className="bm-source">
+          {bodyText[lang].recorded} · {measureText(value, lang)}
+        </span>
+      )}
+      <span>{measureText(value, lang, unit, "detail")}</span>
+    </>
+  );
+}
 
 function Trend({
   rows,
@@ -83,24 +106,19 @@ function Trend({
             <div>
               <p className="bm-meta">{t.last}</p>
               <strong data-body-current>
-                {measureText(latest, lang, unit)}
+                {measureText(latest, lang, unit, "summary")}
               </strong>
               <p className="bm-meta">
                 <time dateTime={latest.date}>
                   {dateText(latest.date, lang)}
                 </time>
               </p>
-              {latest.unit !== unit && (
-                <p className="bm-meta">
-                  {t.original} · {measureText(latest, lang)}
-                </p>
-              )}
             </div>
             {rows.length > 1 && (
               <div>
                 <p className="bm-meta">{t.since}</p>
                 <strong data-body-delta>
-                  {difference(latest, first, unit, lang)}
+                  {difference(latest, first, unit, lang, "summary")}
                 </strong>
                 <p className="bm-meta">
                   <time dateTime={first.date}>
@@ -110,6 +128,37 @@ function Trend({
               </div>
             )}
           </div>
+          <details data-body-details className="bm-details">
+            <summary data-body-details-toggle>
+              {t.details}
+              <ChevronDown size={18} />
+            </summary>
+            <dl>
+              <div>
+                <dt>{t.last}</dt>
+                <dd data-body-detail-current>
+                  <Reading value={latest} {...{ lang, unit }} />
+                </dd>
+              </div>
+              {rows.length > 1 && (
+                <>
+                  <div>
+                    <dt>{t.first}</dt>
+                    <dd data-body-detail-first>
+                      <Reading value={first} {...{ lang, unit }} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t.since}</dt>
+                    <dd data-body-detail-delta>
+                      {difference(latest, first, unit, lang, "detail")}
+                    </dd>
+                  </div>
+                </>
+              )}
+            </dl>
+            <p className="bm-meta">{t.rounding}</p>
+          </details>
           <div
             className="bm-plot"
             data-body-chart
@@ -218,20 +267,48 @@ function Goal({
       </h2>
       {goal ? (
         <div className="bm-stack">
-          <div>
-            <strong data-body-goal>{measureText(goal, lang, unit)}</strong>
-            {goal.unit !== unit && (
-              <p className="bm-meta">
-                {t.original} · {measureText(goal, lang)}
-              </p>
-            )}
-          </div>
+          <strong data-body-goal>
+            {measureText(goal, lang, unit, "summary")}
+          </strong>
           {latest && (
             <div className="bm-remaining">
               <span>{t.remaining}</span>
-              <b>{difference(goal, latest, unit, lang)}</b>
+              <b data-body-remaining>
+                {difference(goal, latest, unit, lang, "summary")}
+              </b>
             </div>
           )}
+          <details className="bm-details" data-body-goal-details>
+            <summary data-body-goal-toggle>
+              {t.goalDetails}
+              <ChevronDown size={18} />
+            </summary>
+            <dl>
+              <div>
+                <dt>{t.goal}</dt>
+                <dd data-body-detail-goal>
+                  <Reading value={goal} {...{ lang, unit }} />
+                </dd>
+              </div>
+              {latest && (
+                <>
+                  <div>
+                    <dt>{t.last}</dt>
+                    <dd>
+                      <Reading value={latest} {...{ lang, unit }} />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t.remaining}</dt>
+                    <dd data-body-detail-remaining>
+                      {difference(goal, latest, unit, lang, "detail")}
+                    </dd>
+                  </div>
+                </>
+              )}
+            </dl>
+            <p className="bm-meta">{t.rounding}</p>
+          </details>
         </div>
       ) : (
         <div>
@@ -408,7 +485,11 @@ export function Measurements({
       )}
       <div className="bm-grid">
         <Trend {...{ rows, unit, lang, label }} key={metric} />
-        <Goal latest={rows.at(-1)} {...{ unit, goal, lang, open }} />
+        <Goal
+          key={"goal-" + metric}
+          latest={rows.at(-1)}
+          {...{ unit, goal, lang, open }}
+        />
       </div>
       {rows.length > 0 && <Log key={metric} {...{ rows, lang, unit, open }} />}
     </div>

@@ -1,6 +1,6 @@
 # ADR 0007 · Пересчёт прогресса по завершённым тренировкам
 
-Stage 09 · **Implemented**. Правила `ENIX-STATS-01` опираются на [историю занятий](0004-history.md), [снимки программ](0005-programs.md) и общую с [Progression](0006-progression.md) функцию оценки 1ПМ.
+Stage 09 · **Implemented**. Правила `ENIX-STATS-01` и [уточнение сопоставимости в ENIX-STATS-02](../ENIX_ENGINE.md) опираются на [историю занятий](0004-history.md), [снимки программ](0005-programs.md) и общую с [Progression](0006-progression.md) функцию оценки 1ПМ.
 
 ## Задача
 

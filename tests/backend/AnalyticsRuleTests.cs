@@ -36,16 +36,100 @@ public sealed class AnalyticsRuleTests
         Window(Day, Day.AddDays(6), Day.AddDays(-7), Day.AddDays(-1), sessions);
 
     [Fact]
+    public void R05_ThreeSessionsInSevenDaysIncludeBothEndsAndCountDistinctDaysSeparately()
+    {
+        var first = Session(0, Set(1) with { Kind = "warmup" }, Set(2, 8), Set(3, 7)) with { PausedMs = 60_000 };
+        var later = Session(0, Set(1, 8, 0), Set(2, 10, 100) with { Done = false, Skipped = true }) with
+        {
+            Id = Id(1010), StartedAt = first.StartedAt.AddHours(6), FinishedAt = first.FinishedAt!.Value.AddHours(6),
+            PausedMs = 0
+        };
+        var last = Session(6, Set(1, 8), Set(2, 8, 52.125m) with { Rir = 0 }) with { Revision = 8, PausedMs = 60_000 };
+        var calculator = new AnalyticsCalculator(Id(500), Day, Day.AddDays(6), null, null);
+        foreach (var workout in new[] { Session(-1), first, later, Session(2) with { Status = "paused" },
+            last, Session(7, Set(1, 8, 100)) }) calculator.Add(workout);
+        var report = calculator.Finish();
+        var period = report.Current;
+        Assert.Equal(7, period.To.DayNumber - period.From.DayNumber + 1);
+        Assert.Equal((3, 2, 58 * 60_000L, 5, 1),
+            (period.Sessions, period.Days, period.DurationMs, period.WorkSets, period.WarmupSets));
+        Assert.Equal(new[] { 2, 1 }, period.Activity.Select(day => day.Sessions));
+        Assert.Equal(1567m, Assert.Single(period.Volumes).Work);
+        Assert.Null(period.Recovery);
+        var series = Assert.Single(report.Series);
+        Assert.Equal("disabled", series.Observation);
+        Assert.Null(series.RecoveryObservation);
+        Assert.Equal(new[] { 50m, 50m, 0m, 50m, 52.125m }, series.Points.Select(p => p.Weight!.Value));
+        var best = Assert.Single(series.Records, record => record.Metric == "weight").Source;
+        Assert.Equal((last.Id, last.Revision, last.Data.Entries[0].Id, last.Data.Entries[0].Sets[1].Id),
+            (best.SessionId, best.Revision, best.EntryId, best.SetId));
+        Assert.Equal(series.Points[^1], best);
+        Assert.Equal(later.Id, Assert.Single(series.Records, r => r.Metric == "reps" && r.Source.Weight == 0).Source.SessionId);
+    }
+
+    [Fact]
+    public void R05_PlannedSetReplacedDuringRevisionCannotSupportAnApparentJointDecline()
+    {
+        WorkoutSession Planned(int day, int reps, int rating)
+        {
+            var item = new PlanItem(Id(10), Bench, null, "double", 0, 90,
+                [new(Id(1), "work", 50, 6, 10, 2, null), new(Id(2), "work", 50, 6, 10, 2, null)]);
+            var plan = new PlanSnapshot(new(Id(90), 1, Id(120 + day)), "Plan", "Block", day,
+                new(Id(95), "Day", 1, [item]), false, 0);
+            return Rated(day, reps, rating) with { Plan = plan };
+        }
+        var first = Planned(1, 9, 4);
+        var second = Planned(2, 8, 3);
+        var third = Planned(3, 7, 2);
+        Assert.Equal("bothDeclined", Assert.Single(Report(first, second, third).Series).RecoveryObservation);
+        var entry = third.Data.Entries[0];
+        var replacement = entry.Sets[1] with { Id = Id(33) };
+        var revised = third with
+        {
+            Revision = third.Revision + 1,
+            Data = third.Data with { Entries = [entry with { Sets = [entry.Sets[0], replacement] }] }
+        };
+        var result = Report(first, second, revised);
+        var series = Assert.Single(result.Series);
+        Assert.Equal(6, result.Current.WorkSets);
+        Assert.Equal(replacement.Id, series.Points[^1].SetId);
+        Assert.Equal(revised.Revision, series.Points[^1].Revision);
+        Assert.Equal("changed", series.Observation);
+        Assert.Null(series.RecoveryObservation);
+
+        foreach (var workout in new[] { first, second, third })
+        {
+            var sets = workout.Data.Entries[0].Sets;
+            sets[0] = sets[0] with { Side = "left" };
+            sets[1] = sets[1] with { Side = "right" };
+        }
+        Assert.Equal("bothDeclined",
+            Assert.Single(Report(first, second, third).Series, row => row.Side == "left").RecoveryObservation);
+        var swapped = third.Data.Entries[0].Sets;
+        swapped[0] = swapped[0] with { Side = "right" };
+        swapped[1] = swapped[1] with { Side = "left" };
+        Assert.All(Report(first, second, third).Series, row =>
+        {
+            Assert.Equal("changed", row.Observation);
+            Assert.Null(row.RecoveryObservation);
+        });
+    }
+
+    [Fact]
     public void ImportedActivityWithoutAnEndTimeDoesNotInventTrainingTime()
     {
-        var report = Report(Session(1), Session(2) with { ImportSource = "fitnotes" },
+        var measuredZero = Session(0);
+        var report = Report(measuredZero with { FinishedAt = measuredZero.StartedAt, PausedMs = 0 },
+            Session(1), Session(2) with { ImportSource = "fitnotes" },
             Session(3) with { ImportSource = "liftosaur" });
         var current = report.Current;
-        Assert.Equal(3, current.Sessions);
-        Assert.Equal(3, current.WorkSets);
+        Assert.Equal(4, current.Sessions);
+        Assert.Equal(4, current.WorkSets);
         Assert.Equal(1170000, current.DurationMs);
+        Assert.Equal(0, current.Workouts[0].DurationMs);
         Assert.False(current.Workouts[0].DurationUnknown);
-        Assert.All(current.Workouts.Skip(1), workout =>
+        Assert.False(current.Workouts[1].DurationUnknown);
+        Assert.All(current.Workouts.Skip(2), workout =>
         {
             Assert.True(workout.DurationUnknown);
             Assert.Equal(0, workout.DurationMs);
@@ -57,7 +141,7 @@ public sealed class AnalyticsRuleTests
     {
         var report = Report(Session(-8), Session(7), Session(1) with { Status = "active", FinishedAt = null },
             Session(2) with { Status = "discarded" });
-        Assert.Equal("ENIX-STATS-01", report.RuleVersion);
+        Assert.Equal("ENIX-STATS-02", report.RuleVersion);
         Assert.Equal(Id(500), report.UserId);
         Assert.Empty(report.Series);
         foreach (var period in new[] { report.Current, report.Previous! })

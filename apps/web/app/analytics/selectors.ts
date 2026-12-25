@@ -131,13 +131,12 @@ export function seriesKey(s: StrengthSeries) {
     s.unit,
   ]);
 }
-export function seriesLabel(s: StrengthSeries, lang: Locale) {
+export function seriesDetails(s: StrengthSeries, lang: Locale) {
   const t = analyticsText[lang],
     lib = libraryText[lang];
   const side =
     s.side === "left" ? t.left : s.side === "right" ? t.right : t.both;
   return [
-    s[lang],
     lookup(lib.loads, s.load),
     s.load === "bodyweight"
       ? t.loggedUnit + " " + unitName(s.unit, lang)
@@ -145,9 +144,38 @@ export function seriesLabel(s: StrengthSeries, lang: Locale) {
     side,
     s.equipment.map((name) => lookup(lib.equipmentNames, name)).join(" + "),
     "v" + s.version,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ];
+}
+
+export function seriesLabel(s: StrengthSeries, lang: Locale) {
+  return [s[lang], ...seriesDetails(s, lang)].filter(Boolean).join(" · ");
+}
+
+export function seriesOptions(items: StrengthSeries[], lang: Locale) {
+  const count = new Map<string, number>();
+  const short = items.map((s) => {
+    const unit = s.load === "bodyweight" ? "" : unitName(s.unit, lang);
+    const label = [s[lang], unit].filter(Boolean).join(" · ");
+    count.set(label, (count.get(label) ?? 0) + 1);
+    return label;
+  });
+  return short.map((label, i) =>
+    count.get(label) === 1 ? label : seriesLabel(items[i]!, lang),
+  );
+}
+
+// Default to reps when that is what changed at one recorded weight.
+// Neither this choice nor the chart makes a judgment about performance.
+export function preferredMetric(series: StrengthSeries): Metric {
+  const values = series.points.length ? series.points : series.previous;
+  if (series.load === "bodyweight" || !values.some((p) => p.weight !== null))
+    return "reps";
+  if (
+    values.every((p) => p.weight === values[0]!.weight) &&
+    values.some((p) => p.reps !== values[0]!.reps)
+  )
+    return "reps";
+  return "weight";
 }
 
 export function dailyPeaks(points: StrengthPoint[], metric: Metric): Sample[] {

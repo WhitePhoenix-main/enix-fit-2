@@ -21,6 +21,50 @@ public sealed partial class PostgresTests
     private static BodyCommand AddMeasurementType(int revision, string name = "Талия") =>
         new(Guid.NewGuid(), revision, "addMetric", null, name, null, null, null, null);
 
+    [Fact]
+    public async Task R05_MeasurementsAndGoalsKeepThousandthsAndDistinguishZeroFatFromMissingValues()
+    {
+        var metric = Guid.NewGuid().ToString("D");
+        foreach (var sample in new[] { RecordValue(0, "weight", 75.123m), RecordValue(0, "weight", 0.001m, "lb"),
+            RecordValue(0, "fat", 0, "percent"), RecordValue(0, "fat", 20.999m, "percent"),
+            RecordValue(0, metric, 38.104m, "cm"), RecordValue(0, metric, 15.003m, "in") })
+        {
+            foreach (var command in new[] { sample, sample with { Id = Guid.NewGuid(), Action = "editEntry" },
+                sample with { Action = "setGoal", Date = null } })
+            {
+                var json = JsonSerializer.Serialize(command, JsonSerializerOptions.Web);
+                var restored = await ReadBodyCommandAsync(json);
+                Assert.True(BodyRules.ValidCommand(restored));
+                Assert.Equal(command, restored);
+                Assert.False(BodyRules.ValidCommand(restored with { Value = null }));
+                Assert.False(BodyRules.ValidCommand(restored with { Value = command.Value + 0.0001m }));
+            }
+        }
+    }
+
+    private static async Task<BodyCommand> ReadBodyCommandAsync(string json)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        return (await BodyEndpoints.ReadCommandAsync(stream, TestContext.Current.CancellationToken))!;
+    }
+
+    [Fact]
+    public async Task R05_NumberOutsideMeasurementPrecisionCannotSilentlyRoundToAnAllowedValue()
+    {
+        var json = JsonSerializer.Serialize(RecordValue(0, "fat", 75.123m, "percent"), JsonSerializerOptions.Web);
+        foreach (var raw in new[] { "75.123000000000000000000000000001", "1e-40", "-1e-40",
+            "1e-2147483648", "0.1e-2147483647", "1e+2147483647", "1e-" + new string('9', 6000),
+            "1e+" + new string('9', 6000), "\"75.123\"" })
+            await Assert.ThrowsAsync<JsonException>(() => ReadBodyCommandAsync(json.Replace("75.123", raw)));
+        foreach (var (raw, expected) in new (string, decimal)[] { ("1e-3", 0.001m), ("0", 0m), ("0.00", 0m),
+            ("8.01E+1", 80.1m), ("80.100", 80.1m), ("75.123000000000000000000000000000", 75.123m) })
+        {
+            var command = await ReadBodyCommandAsync(json.Replace("75.123", raw));
+            Assert.True(BodyRules.ValidCommand(command));
+            Assert.Equal(expected, command.Value);
+        }
+    }
+
     private static async Task<HttpResponseMessage> BodyRequestAsync(LibraryOwner actor, object? body,
         CancellationToken ct, Guid? expected = null, bool csrf = true)
     {
@@ -224,6 +268,11 @@ public sealed partial class PostgresTests
             {
                 "null", "{", valid.Replace("\"id\":null,", ""), valid.Replace("\"name\":null,", ""),
                 valid.Replace("\"value\":75.123", "\"value\":\"75.123\""),
+                valid.Replace("75.123", "75.123000000000000000000000000001"),
+                valid.Replace("75.123", "1e-" + new string('9', 6000)),
+                valid.Replace("75.123", "1e+" + new string('9', 6000)),
+                JsonSerializer.Serialize(RecordValue(0, "fat", 75.123m, "percent"), JsonSerializerOptions.Web)
+                    .Replace("75.123", "1e-40"),
                 "{\"userId\":null," + valid[1..], "{\"action\":\"addEntry\"," + valid[1..],
                 input with { OperationId = Guid.Empty }, input with { Id = Guid.NewGuid() },
                 input with { Name = "x" }, input with { Action = "editEntry" }, input with { Date = null },

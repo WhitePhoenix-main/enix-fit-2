@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { StrengthSeries, StrengthPoint } from "@enix/api-client";
 import {
   ArrowUpRight,
@@ -6,27 +5,34 @@ import {
   ChartNoAxesCombined,
   Trophy,
 } from "lucide-react";
-import { analyticsText, type Locale } from "@enix/i18n";
+import { analyticsText, strengthText, type Locale } from "@enix/i18n";
 import { Panel } from "@enix/ui";
 import {
   amount,
   dailyPeaks,
   day,
-  number,
   recentFacts,
+  seriesDetails,
   seriesKey,
-  seriesLabel,
+  seriesOptions,
   unitName,
   type Metric,
+  type Period,
+  type Sample,
 } from "./selectors";
 import { Chart, Sources, type View } from "./Panels";
+import { strengthTrend, strengthValue } from "./strengthTrend";
+import "./strength.css";
 
 type Selection = View & { series: StrengthSeries };
+type MetricControl = { metric: Metric; choose: (value: Metric) => void };
+type StrengthProps = View &
+  MetricControl & { selectedKey?: string; pick: (key: string) => void };
 
 function measured(point: StrengthPoint, series: StrengthSeries, lang: Locale) {
   const t = analyticsText[lang];
   if (point.weight === null)
-    return number(point.reps, lang) + " " + t.reps.toLocaleLowerCase(lang);
+    return strengthValue(point.reps, "reps", series.unit, lang);
   return (
     (series.load === "assisted" ? t.assisted + " " : "") +
     amount(point.weight, series.unit, lang) +
@@ -37,14 +43,15 @@ function measured(point: StrengthPoint, series: StrengthSeries, lang: Locale) {
 
 function Records({ ctx, series }: Selection) {
   const { lang, onSource, report } = ctx,
-    t = analyticsText[lang];
+    t = analyticsText[lang],
+    s = strengthText[lang];
   const reps = series.records.filter((r) => r.metric === "reps");
   const rows = [...series.records.filter((r) => r.metric !== "reps"), ...reps];
   return (
-    <Panel className="stats-stack">
+    <Panel className="stats-stack strength-records">
       <h2>
         {t.records}
-        <Trophy size={21} />
+        <Trophy size={21} aria-hidden />
       </h2>
       <p className="stats-sub">
         {t.recordsAsOf} {day(report.current.to, lang)}
@@ -54,14 +61,29 @@ function Records({ ctx, series }: Selection) {
       ) : (
         <div className="stats-log stats-best">
           {rows.map(({ metric, source: p }) => {
+            const weight = amount(p.weight, series.unit, lang);
+            const reps = strengthValue(p.reps, "reps", series.unit, lang);
             const estimated = metric === "estimate";
+            const heaviest = metric === "weight";
+            const byWeight =
+              series.load === "assisted" ? s.assistedAt : s.repsAt;
             const label = estimated
               ? t.estimate
-              : metric === "weight"
+              : heaviest
                 ? t.recordWeight
                 : p.weight === null
                   ? t.recordBody
-                  : t.recordReps;
+                  : byWeight(weight);
+            const value = estimated
+              ? amount(p.estimate, series.unit, lang)
+              : heaviest
+                ? weight
+                : reps;
+            const detail = estimated
+              ? measured(p, series, lang)
+              : heaviest
+                ? reps
+                : null;
             return (
               <button
                 type="button"
@@ -69,31 +91,29 @@ function Records({ ctx, series }: Selection) {
                 data-analytics-source={p.sessionId}
                 data-analytics-record={metric}
                 data-set={p.setId}
+                data-revision={p.revision}
+                title={s.openSet}
                 onClick={() => onSource(p.sessionId, p.revision, p.setId)}
               >
                 <span>
-                  <small>{label}</small>
-                  <strong>
-                    {estimated
-                      ? amount(p.estimate, series.unit, lang)
-                      : measured(p, series, lang)}
-                  </strong>
+                  <b>{label}</b>
                   <small>
-                    {estimated && measured(p, series, lang) + " · "}
-                    {day(p.date, lang)}
+                    <time dateTime={p.date}>{day(p.date, lang)}</time>
+                    {detail && " · " + detail}
                   </small>
                 </span>
-                <ArrowUpRight size={19} aria-label={t.details} />
+                <strong>{value}</strong>
+                <ArrowUpRight size={18} aria-label={s.openSet} />
               </button>
             );
           })}
         </div>
       )}
-      {!rows.some((r) => r.metric === "estimate") && (
-        <p className="stats-sub">{t.noEstimate}</p>
-      )}
       <details className="stats-sources" data-analytics-method>
         <summary>{t.method}</summary>
+        {!rows.some((r) => r.metric === "estimate") && (
+          <p className="stats-sub">{t.noEstimate}</p>
+        )}
         <p>{t.formula}</p>
         <p className="stats-sub">
           {t.methodNote} {t.limits}
@@ -103,11 +123,84 @@ function Records({ ctx, series }: Selection) {
   );
 }
 
-function Dynamics({ ctx, series }: Selection) {
+function Trend({
+  peaks,
+  metric,
+  unit,
+  lang,
+  period,
+  label,
+}: {
+  peaks: Sample[];
+  metric: Metric;
+  unit: string;
+  lang: Locale;
+  period: Period;
+  label: string;
+}) {
+  const trend = strengthTrend(peaks);
+  if (!trend) return null;
+  const { first, last, change } = trend;
+  const sameYear = !!last && first.date.slice(0, 4) === last.date.slice(0, 4);
+  const s = strengthText[lang];
+  const format = (value: number, signed = false) =>
+    strengthValue(value, metric, unit, lang, signed);
+  const firstValue = format(first.value);
+  const lastValue = last && format(last.value);
+  const difference = change === null ? null : format(change, true);
+  const wide =
+    !sameYear ||
+    [firstValue, lastValue, difference].some(
+      (value) => value && value.length > 9,
+    );
+  return (
+    <div
+      className="strength-summary"
+      data-strength-trend={period}
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <dl aria-label={label} data-wide={wide}>
+        <div data-strength-point={last ? "first" : "single"}>
+          <dt>
+            {last && <span className="sr-only">{s.firstDay} </span>}
+            <time dateTime={first.date}>{day(first.date, lang, sameYear)}</time>
+          </dt>
+          <dd>{firstValue}</dd>
+        </div>
+        {last && (
+          <>
+            <div data-strength-point="last">
+              <dt>
+                <span className="sr-only">{s.lastDay} </span>
+                <time dateTime={last.date}>
+                  {day(last.date, lang, sameYear)}
+                </time>
+              </dt>
+              <dd>{lastValue}</dd>
+            </div>
+            <div data-strength-change>
+              <dt>{s.difference}</dt>
+              <dd>{difference}</dd>
+            </div>
+          </>
+        )}
+      </dl>
+      {!last && <p className="stats-sub">{s.singleDay}</p>}
+    </div>
+  );
+}
+
+function Dynamics({
+  ctx,
+  series,
+  metric: selectedMetric,
+  choose,
+}: Selection & MetricControl) {
   const { lang, onSource } = ctx,
     t = analyticsText[lang],
     body = series.load === "bodyweight";
-  const [metric, choose] = useState<Metric>(body ? "reps" : "weight");
+  const metric = body ? "reps" : selectedMetric;
   const options: Metric[] = body ? ["reps"] : ["weight", "reps", "estimate"];
   const label = (key: Metric) =>
     series.load === "assisted" && key === "weight" ? t.assisted : t[key];
@@ -115,12 +208,13 @@ function Dynamics({ ctx, series }: Selection) {
     current: dailyPeaks(series.points, metric),
     previous: dailyPeaks(series.previous, metric),
   };
-  const unit = metric === "reps" ? "" : unitName(series.unit, lang);
+  const unit =
+    metric === "reps" ? strengthText[lang].reps : unitName(series.unit, lang);
   return (
-    <Panel className="stats-stack">
+    <Panel className="stats-stack strength-performance">
       <h2>
         {t.dynamic}
-        <ChartNoAxesCombined size={21} />
+        <ChartNoAxesCombined size={21} aria-hidden />
       </h2>
       {options.length > 1 && (
         <div className="stats-metrics" role="group" aria-label={t.metric}>
@@ -138,14 +232,19 @@ function Dynamics({ ctx, series }: Selection) {
         </div>
       )}
       <div>
-        <p className="stats-sub">
-          {label(metric)} · {t.peak.toLocaleLowerCase(lang)}
-        </p>
         <Chart
           comparison={!!ctx.report.previous}
           {...{ lang, values, unit }}
           label={label(metric)}
-          title={t.peak}
+          title={t.period}
+          trend={(period) => (
+            <Trend
+              {...{ lang, metric, period }}
+              label={label(metric)}
+              peaks={values[period]}
+              unit={series.unit}
+            />
+          )}
           missing={metric === "estimate" ? t.noEstimate : t.noValues}
         >
           {(period) => {
@@ -155,7 +254,7 @@ function Dynamics({ ctx, series }: Selection) {
               <>
                 {values[period].length > 0 && (
                   <p className="stats-sub">
-                    {t.dailyPeak}. {metric === "reps" && t.repsNote}
+                    {t.dailyPeak}. {metric === "reps" && !body && t.repsNote}
                   </p>
                 )}
                 {points.length > 0 && (
@@ -243,7 +342,7 @@ function Observation({ ctx, series }: Selection) {
     <Panel className="stats-stack" data-analytics-trend={series.observation}>
       <h2>
         {t.recent}
-        <Activity size={21} />
+        <Activity size={21} aria-hidden />
       </h2>
       {joint !== "bothDeclined" && <p>{t.observation[series.observation]}</p>}
       {joint && (
@@ -290,12 +389,17 @@ function Observation({ ctx, series }: Selection) {
     </Panel>
   );
 }
-export function Strength({ ctx }: View) {
+export function Strength({
+  ctx,
+  selectedKey,
+  pick,
+  metric,
+  choose,
+}: StrengthProps) {
   const { report, lang } = ctx,
     t = analyticsText[lang];
-  const [key, pick] = useState<string>();
   const series =
-    report.series.find((s) => seriesKey(s) === key) ?? report.series[0];
+    report.series.find((s) => seriesKey(s) === selectedKey) ?? report.series[0];
   if (!series)
     return (
       <Panel className="stats-stack">
@@ -303,6 +407,8 @@ export function Strength({ ctx }: View) {
         <p className="stats-sub">{t.seriesNote}</p>
       </Panel>
     );
+  const options = seriesOptions(report.series, lang);
+  const [load, unit, ...details] = seriesDetails(series, lang);
   return (
     <>
       <div className="stats-selector">
@@ -318,15 +424,24 @@ export function Strength({ ctx }: View) {
           >
             {report.series.map((s, i) => (
               <option key={seriesKey(s)} value={i}>
-                {i + 1}. {seriesLabel(s, lang)}
+                {options[i]}
               </option>
             ))}
           </select>
         </label>
-        <p className="stats-sub">{seriesLabel(series, lang)}</p>
+        <p className="stats-sub">
+          {[
+            series[lang].length > 24 && series[lang],
+            load,
+            series.load === "bodyweight" && unit,
+            ...details,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
       </div>
       <div className="stats-grid stats-strength" key={seriesKey(series)}>
-        <Dynamics {...{ ctx, series }} />
+        <Dynamics {...{ ctx, series, metric, choose }} />
         <Records {...{ ctx, series }} />
         <Observation {...{ ctx, series }} />
       </div>

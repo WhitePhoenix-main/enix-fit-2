@@ -148,7 +148,7 @@ const report: AnalyticsReport = {
   current: filled,
   previous: empty,
   userId,
-  ruleVersion: "ENIX-STATS-01",
+  ruleVersion: "ENIX-STATS-02",
   series: [series],
 };
 const onSource = () => {};
@@ -159,6 +159,9 @@ function overview(data = report) {
 }
 function context(lang: "en" | "ru", data = report) {
   return {
+    metric: "weight" as const,
+    choose: () => {},
+    pick: () => {},
     ctx: {
       lang,
       onSource,
@@ -282,6 +285,17 @@ test("recent facts use the last three sessions in server order without merging s
   expect(rows[1]?.first.recovery).toBe(3);
   expect(rows[2]?.first.deload).toBe(true);
 });
+test("the full name of a long exercise remains readable outside the native picker", () => {
+  const long = {
+    ...series,
+    ru: "Тяга гантелей в наклоне с нейтральным хватом · индивидуальный вариант",
+  };
+  const html = renderToStaticMarkup(
+    createElement(Strength, context("ru", { ...report, series: [long] })),
+  );
+  expect(html.replace(/<select[^]*?<\/select>/g, "")).toContain(long.ru);
+});
+
 test("mismatched report is never rendered", () => {
   expect(overview({ ...report, userId: crypto.randomUUID() })).toBe("");
 });
@@ -314,51 +328,73 @@ test("RIR 0 and RPE 8.5 are separate source groups and missing recovery is unkno
 });
 for (const lang of ["ru", "en"] as const) {
   const t = analyticsText[lang];
-  test(lang + " E04-1 uses the server finding and links the same three workouts", () => {
-    const points = [0, 1, 2].map((i) =>
-      point({ reps: 9 - i, recovery: 4 - i, sessionId: crypto.randomUUID() }),
-    );
-    for (const code of ["bothDeclined", "notBothDeclined", "incomplete"] as const) {
-      const last = code === "bothDeclined" ? 2 : code === "incomplete" ? null : 3;
+  test(
+    lang + " E04-1 uses the server finding and links the same three workouts",
+    () => {
+      const points = [0, 1, 2].map((i) =>
+        point({ reps: 9 - i, recovery: 4 - i, sessionId: crypto.randomUUID() }),
+      );
+      for (const code of [
+        "bothDeclined",
+        "notBothDeclined",
+        "incomplete",
+      ] as const) {
+        const last =
+          code === "bothDeclined" ? 2 : code === "incomplete" ? null : 3;
+        const row: StrengthSeries = {
+          ...series,
+          observation: "decline",
+          recoveryObservation: code,
+          points: [points[0]!, points[1]!, { ...points[2]!, recovery: last }],
+        };
+        const html = renderToStaticMarkup(
+          createElement(Strength, context(lang, { ...report, series: [row] })),
+        );
+        expect(html).toContain('data-analytics-recovery="' + code + '"');
+        expect(html).toContain(t.recoveryObservation[code]);
+        expect(html).toContain("E04-1");
+        expect(html).toContain(t.trendNote);
+        for (const p of points)
+          expect(html).toContain('data-analytics-source="' + p.sessionId + '"');
+      }
+    },
+  );
+  test(
+    lang +
+      " E04-1 requires a comparison, a comparable triple and a server code",
+    () => {
       const row: StrengthSeries = {
         ...series,
         observation: "decline",
-        recoveryObservation: code,
-        points: [points[0]!, points[1]!, { ...points[2]!, recovery: last }],
+        recoveryObservation: "bothDeclined",
+        points: [0, 1, 2].map((i) =>
+          point({
+            reps: 9 - i,
+            recovery: 4 - i,
+            sessionId: crypto.randomUUID(),
+          }),
+        ),
       };
-      const html = renderToStaticMarkup(
-        createElement(Strength, context(lang, { ...report, series: [row] })),
+      const show = (entry: StrengthSeries, data = report) =>
+        renderToStaticMarkup(
+          createElement(Strength, context(lang, { ...data, series: [entry] })),
+        );
+      const legacy = { ...row };
+      delete legacy.recoveryObservation;
+      expect(show(legacy)).toContain(t.observation.decline);
+      expect(show(legacy)).not.toContain("E04-1");
+      for (const observation of [
+        "disabled",
+        "changed",
+        "insufficient",
+      ] as const)
+        expect(show({ ...row, observation })).not.toContain("E04-1");
+      expect(show({ ...row, points: row.points.slice(1) })).not.toContain(
+        "E04-1",
       );
-      expect(html).toContain('data-analytics-recovery="' + code + '"');
-      expect(html).toContain(t.recoveryObservation[code]);
-      expect(html).toContain("E04-1");
-      expect(html).toContain(t.trendNote);
-      for (const p of points)
-        expect(html).toContain('data-analytics-source="' + p.sessionId + '"');
-    }
-  });
-  test(lang + " E04-1 requires a comparison, a comparable triple and a server code", () => {
-    const row: StrengthSeries = {
-      ...series,
-      observation: "decline",
-      recoveryObservation: "bothDeclined",
-      points: [0, 1, 2].map((i) =>
-        point({ reps: 9 - i, recovery: 4 - i, sessionId: crypto.randomUUID() }),
-      ),
-    };
-    const show = (entry: StrengthSeries, data = report) =>
-      renderToStaticMarkup(
-        createElement(Strength, context(lang, { ...data, series: [entry] })),
-      );
-    const legacy = { ...row };
-    delete legacy.recoveryObservation;
-    expect(show(legacy)).toContain(t.observation.decline);
-    expect(show(legacy)).not.toContain("E04-1");
-    for (const observation of ["disabled", "changed", "insufficient"] as const)
-      expect(show({ ...row, observation })).not.toContain("E04-1");
-    expect(show({ ...row, points: row.points.slice(1) })).not.toContain("E04-1");
-    expect(show(row, { ...report, previous: null })).not.toContain("E04-1");
-  });
+      expect(show(row, { ...report, previous: null })).not.toContain("E04-1");
+    },
+  );
   test(
     lang +
       " strength separates estimated and measured records and shows the calculation source",

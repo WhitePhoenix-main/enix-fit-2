@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import {
   Bar,
-  BarChart,
+  ComposedChart,
+  Line,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -87,6 +88,8 @@ export function Chart({
   title,
   values,
   unit = "",
+  trend,
+  preview = false,
   missing,
   children,
 }: {
@@ -96,6 +99,8 @@ export function Chart({
   comparison: boolean;
   values: Record<Period, Sample[]>;
   unit?: string;
+  trend?: (period: Period) => ReactNode;
+  preview?: boolean;
   missing: string;
   children: (period: Period) => ReactNode;
 }) {
@@ -118,27 +123,24 @@ export function Chart({
               onClick={() => pick(k)}
             >
               {t[k]}
-              <b>{amount(scale[k], unit, lang)}</b>
             </button>
           ))}
         </div>
-      ) : (
-        <strong className="stats-peak">
-          {amount(scale.current, unit, lang)}
-        </strong>
-      )}
+      ) : null}
+      {trend?.(period)}
       {data.length ? (
         <div
           className="stats-plot"
-          data-analytics-chart
+          data-analytics-chart={!preview || undefined}
+          data-overview-chart={preview || undefined}
           role="group"
           aria-label={t[period] + " · " + label}
         >
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <BarChart
+            <ComposedChart
               key={period + label}
               data={data}
-              margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
               accessibilityLayer
               title={t[period] + " · " + label}
               barCategoryGap="18%"
@@ -150,6 +152,7 @@ export function Chart({
               />
               <XAxis
                 dataKey="date"
+                padding={preview ? { left: 15, right: 15 } : undefined}
                 interval="preserveStartEnd"
                 minTickGap={14}
                 tickMargin={8}
@@ -176,7 +179,11 @@ export function Chart({
               />
               <Tooltip
                 isAnimationActive={false}
-                cursor={{ fill: "var(--chip)" }}
+                cursor={
+                  preview
+                    ? { stroke: "var(--muted)", strokeDasharray: "4 4" }
+                    : { fill: "var(--chip)" }
+                }
                 contentStyle={{
                   background: "var(--surface)",
                   border: "1px solid var(--line)",
@@ -187,15 +194,36 @@ export function Chart({
                 labelFormatter={(value) => day(String(value), lang)}
                 formatter={(v) => amount(Number(v), unit, lang)}
               />
-              <Bar
-                dataKey="value"
-                name={label}
-                fill={period === "current" ? "var(--chart)" : "var(--muted)"}
-                radius={[5, 5, 0, 0]}
-                isAnimationActive={false}
-                maxBarSize={62}
-              />
-            </BarChart>
+              {preview ? (
+                <Line
+                  dataKey="value"
+                  name={label}
+                  type="linear"
+                  stroke="var(--chart)"
+                  strokeWidth={2.75}
+                  dot={
+                    data.length > 35
+                      ? false
+                      : { fill: "var(--surface)", strokeWidth: 2.5, r: 4.25 }
+                  }
+                  activeDot={{
+                    fill: "var(--chart)",
+                    stroke: "var(--surface)",
+                    r: 6,
+                  }}
+                  isAnimationActive={false}
+                />
+              ) : (
+                <Bar
+                  dataKey="value"
+                  name={label}
+                  fill={period === "current" ? "var(--chart)" : "var(--muted)"}
+                  radius={[5, 5, 0, 0]}
+                  isAnimationActive={false}
+                  maxBarSize={62}
+                />
+              )}
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       ) : (

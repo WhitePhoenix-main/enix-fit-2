@@ -157,10 +157,48 @@ for (const locale of ["ru", "en"] as const)
         await b('tab="metrics"').click();
         await b("refresh").click();
         await expect(b("chart")).toBeVisible();
+        const ru = locale === "ru";
+        await expect(b("current")).toHaveText(ru ? "71,7 кг" : "158.1 lb");
+        await expect(b("delta")).toHaveText(ru ? "−0,3 кг" : "−0.6 lb");
+        await expect(b("remaining")).toHaveText(ru ? "−1,7 кг" : "−3.8 lb");
+        await expect(b("detail-current")).toBeHidden();
         await audit("trend");
+        await b("details-toggle").press("Enter");
+        await expect(b("detail-current")).toContainText(
+          ru ? "158,125 lb" : "158.125 lb",
+        );
+        await expect(b("detail-current")).toContainText(
+          ru ? "71,72429350625 кг" : "158.125 lb",
+        );
+        if (ru) await expect(b("detail-delta")).toHaveText("−0,27570649375 кг");
+        else
+          await expect(b("detail-first")).toContainText("≈ 158.73282877311 lb");
+        await audit("reading", "[data-body-current]");
+        await b("details-toggle").press("Space");
+        await expect(b("detail-current")).toBeHidden();
+        await b("goal-toggle").press("Enter");
+        if (ru)
+          await expect(b("detail-remaining")).toHaveText("−1,72429350625 кг");
+        else await expect(b("detail-goal")).toContainText("70 kg");
+        await audit("goal-reading", "[data-body-goal]");
+        await b("goal-toggle").press("Enter");
+        for (const key of ["edit", "remove", "details-toggle", "goal-toggle"]) {
+          const box = await b(key).first().boundingBox();
+          expect(box?.width).toBeGreaterThanOrEqual(44);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+        }
         await audit("history", "[data-body-history]");
         await b("metric").selectOption(custom);
         await audit("custom");
+        await b("details-toggle").click();
+        await expect(b("detail-current")).toContainText(
+          ru ? "30,246 см" : "30.246 cm",
+        );
+        if (!ru)
+          await expect(b("detail-current")).toContainText(
+            "≈ 11.90787401575 in",
+          );
+        await b("details-toggle").click();
         await b("add-entry").click();
         await b("date").fill("2026-02-14");
         await b("value").fill("28.456");
