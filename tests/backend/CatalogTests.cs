@@ -26,13 +26,38 @@ public sealed class CatalogTests
         }
     }
 
+    [Theory]
+    [InlineData("barbellRow", "horizontalPull", "barbell", "total", "dumbbellRow")]
+    [InlineData("dumbbellRow", "horizontalPull", "dumbbell", "perDumbbell", "barbellRow")]
+    [InlineData("latPulldown", "verticalPull", "cable", "total", "pullup")]
+    [InlineData("pullup", "verticalPull", "pullupBar", "bodyweight", "latPulldown")]
+    [InlineData("romanianDeadlift", "hinge", "barbell", "total", "dumbbellRdl")]
+    [InlineData("dumbbellRdl", "hinge", "dumbbell", "perDumbbell", "romanianDeadlift")]
+    public void AlternativesHaveTheirOwnEquipmentAndLoadMode(string media, string movement,
+        string equipment, string load, string alternative)
+    {
+        var entries = EditorialCatalog.Load().Exercises;
+        var primary = Assert.Single(entries, row => row.Media == media);
+        var other = Assert.Single(entries, row => row.Media == alternative);
+        Assert.Equal(movement, primary.Movement);
+        Assert.Equal(primary.Movement, other.Movement);
+        Assert.Equal(equipment, Assert.Single(primary.Equipment));
+        Assert.Equal(load, primary.Load);
+        Assert.Equal(other.Id, Assert.Single(primary.Alternatives));
+        Assert.Contains(primary.Id, other.Alternatives);
+        Assert.Equal(primary.Primary, other.Primary);
+        Assert.Contains(movement == "hinge" ? "hamstrings" : "back", primary.Primary);
+        Assert.True(new NewExercise("Private", primary.Primary[0], equipment, movement, load, "").IsValid());
+        Assert.Contains(new Uri(primary.Source).Host, new[] { "www.acefitness.org", "www.strengthlog.com" });
+    }
+
     [Fact]
     public void EditorialErrorsPreventPublication()
     {
         var entries = EditorialCatalog.Load().Exercises.ToArray();
         var original = entries[0];
         foreach (var invalid in new[] {
-            original with { Id = entries[1].Id }, original with { Alternatives = [original.Id] },
+            original with { Id = entries[1].Id }, original with { Media = entries[1].Media }, original with { Alternatives = [original.Id] },
             original with { Alternatives = [Guid.Empty] }, original with { Secondary = original.Primary },
             original with { Custom = true }, original with { Media = "https://example.invalid" },
             original with { Source = "file:///private" }, original with { Version = 0 },

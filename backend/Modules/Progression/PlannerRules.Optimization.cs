@@ -58,12 +58,22 @@ public sealed partial class PlannerRules
         var placed = positions.Where(p => p.Problem == null).DistinctBy(p => p.Before.ExerciseId)
             .ToDictionary(p => p.Before.ExerciseId);
         var cover = Cover(positions.Count, placed.Keys.ToHashSet());
+        var missing = cover.Where(e => !placed.ContainsKey(e.Id)).ToArray();
+        if (missing.Length == 0) return;
         var retained = cover.Where(e => placed.ContainsKey(e.Id)).Select(e => placed[e.Id]).ToHashSet();
+        // For each major pattern, reserve one representative until there is
+        // no room left in broken, accessory or repeated positions.
+        var representatives = positions.Where(p => p.Problem == null)
+            .GroupBy(p => Pattern(byId[p.Before.ExerciseId].Movement)).Where(group => group.Key != null)
+            .Select(group => group.OrderByDescending(retained.Contains)
+                .ThenByDescending(p => preferred.Contains(p.Before.ExerciseId)).First()).ToHashSet();
         var replaceable = positions.Where(p => !retained.Contains(p))
             .OrderByDescending(p => p.Problem != null)
-            .ThenBy(p => preferred.Contains(p.Before.ExerciseId)).ToArray();
+            .ThenBy(p => preferred.Contains(p.Before.ExerciseId))
+            .ThenBy(representatives.Contains)
+            .ThenBy(p => byId.TryGetValue(p.Before.ExerciseId, out var e) && Pattern(e.Movement) != null).ToArray();
         int next = 0;
-        foreach (var exercise in cover.Where(e => !placed.ContainsKey(e.Id)))
+        foreach (var exercise in missing)
         {
             var position = replaceable[next++];
             position.After = Template(position.Before.Id, exercise, position.Before.Group);
@@ -75,7 +85,7 @@ public sealed partial class PlannerRules
     {
         // Existing valid positions are reserved even when they occur after a broken item.
         var used = day.Select(p => p.After.ExerciseId).ToHashSet();
-        var movements = used.Where(byId.ContainsKey).Select(id => byId[id].Movement).ToHashSet();
+        var movements = used.Where(id => Problem(id) == null).Select(id => byId[id].Movement).ToHashSet();
         foreach (var position in day.Where(p => p.Reason == null))
         {
             var item = position.Before;
@@ -87,8 +97,9 @@ public sealed partial class PlannerRules
                     .ThenByDescending(e => e.Movement == previous?.Movement)
                     .ThenByDescending(e => previous != null && e.Primary.Intersect(previous.Primary).Any())
                     .ThenByDescending(e => preferred.Contains(e.Id))
+                    .ThenByDescending(e => CoverageGain(e, movements))
                     .ThenByDescending(e => !movements.Contains(e.Movement))
-                    .ThenByDescending(Familiarity).ThenBy(e => e.Id).FirstOrDefault();
+                    .ThenByDescending(Familiarity).ThenBy(DeferPullUp).ThenBy(e => e.Id).FirstOrDefault();
                 if (replacement == null) continue;
                 position.After = Template(item.Id, replacement, item.Group);
                 position.Reason = position.Problem;

@@ -65,11 +65,175 @@ public sealed class PlannerRuleTests
 
     private static ProgramPlan Valid(PlannerPreview result)
     {
-        Assert.Equal("ENIX-PLAN-01", result.RuleVersion);
+        Assert.Equal("ENIX-PLAN-02", result.RuleVersion);
         Assert.DoesNotContain(result.Issues, i => i.Blocking);
         Assert.NotNull(result.Draft);
         Assert.True(ProgramRules.ValidPlan(result.Draft));
         return result.Draft;
+    }
+
+    [Fact]
+    public void R04_EditorialWeekIncludesBackHingeAndBothPullDirectionsWithinFourteenMinutes()
+    {
+        var catalog = EditorialCatalog.Load().Exercises.ToArray();
+        var request = Request() with
+        {
+            Mode = "fixed", CycleDays = 3, Weekdays = [1, 3, 5], Minutes = 14,
+            Equipment = ["barbell", "dumbbell", "bench", "cable", "pullupBar"]
+        };
+        var preview = Generate(request, catalog);
+        var exercises = preview.Days.SelectMany(d => d.Picks)
+            .Select(p => catalog.Single(e => e.Id == p.ExerciseId)).ToArray();
+        Assert.Contains(exercises, e => e.Movement == "horizontalPull");
+        Assert.Contains(exercises, e => e.Movement == "verticalPull" && e.Equipment.Contains("cable"));
+        Assert.Contains(exercises, e => e.Movement == "hinge");
+        Assert.Contains(exercises, e => e.Movement == "squat");
+        Assert.Contains(exercises, e => e.Movement == "horizontalPush");
+        Assert.DoesNotContain(preview.Issues, i => i.Code is "noPull" or "noHinge");
+        Assert.All(preview.Days, day => Assert.InRange(day.Seconds, 1, 14 * 60));
+        Assert.Equal(JsonSerializer.Serialize(preview),
+            JsonSerializer.Serialize(Generate(request, catalog.Reverse().ToArray())));
+        Valid(preview);
+    }
+
+    private static Exercise[] ExpandedCatalog() =>
+    [
+        Movement(1, "squat", ["quads", "glutes"]),
+        Movement(2, "squat", ["quads", "glutes"], "dumbbell"),
+        Movement(3, "horizontalPush", ["chest"]),
+        Movement(4, "curl", ["biceps"], "dumbbell"),
+        Movement(5, "horizontalPull", ["back"], "dumbbell") with { Load = "perDumbbell" },
+        Movement(6, "verticalPull", ["back"], "pullupBar") with { Load = "bodyweight" },
+        Movement(7, "verticalPull", ["back"], "cable"),
+        Movement(8, "hinge", ["hamstrings", "glutes"], "dumbbell") with { Load = "perDumbbell" }
+    ];
+
+    [Fact]
+    public void R04_ScarcePlacesGoToMissingPatternsUnlessTheUserExplicitlyWantsACurl()
+    {
+        var catalog = ExpandedCatalog();
+        var request = Request() with { CycleDays = 2, Minutes = 14, Equipment = ["dumbbell", "pullupBar", "cable"] };
+        var result = Generate(request, catalog);
+        var picks = result.Days.SelectMany(d => d.Picks).Select(p => p.ExerciseId).ToArray();
+        Assert.DoesNotContain(Id(4), picks);
+        Assert.Contains(Id(8), picks);
+        Assert.Contains(Id(5), picks);
+        Assert.DoesNotContain(result.Issues, i => i.Code is "noPull" or "noHinge");
+        Valid(result);
+        foreach (var requested in new[] { request with { PreferredIds = [Id(4)] }, request with { Priorities = ["biceps"] } })
+        {
+            var explicitCurl = Generate(requested, catalog);
+            Valid(explicitCurl);
+            Assert.Single(explicitCurl.Days.SelectMany(d => d.Picks), pick => pick.ExerciseId == Id(4));
+            Assert.Contains(explicitCurl.Issues, i => !i.Blocking && i.Code is "noPull" or "noHinge");
+        }
+    }
+
+    [Fact]
+    public void R04_ExclusionsDistinguishAllPullsFromOneDirectionAndPreferCableForANewUser()
+    {
+        var catalog = ExpandedCatalog();
+        var request = Request() with
+        {
+            Equipment = ["pullupBar", "cable", "dumbbell"], Priorities = ["back"],
+            ExcludedMovements = ["horizontalPull"]
+        };
+        var selected = Generate(request, catalog);
+        Assert.Contains(selected.Days[0].Picks, p => p.ExerciseId == Id(7));
+        Assert.DoesNotContain(selected.Days[0].Picks, p => p.ExerciseId == Id(5) || p.ExerciseId == Id(6));
+        Assert.DoesNotContain(selected.Issues, issue => issue.Code == "noPull");
+        Valid(selected);
+        var longer = Generate(request with { CycleDays = 5 }, catalog);
+        Assert.DoesNotContain(longer.Days.SelectMany(d => d.Picks), pick => pick.ExerciseId == Id(6));
+        Valid(longer);
+        var noCable = Generate(request with { Equipment = ["pullupBar"] }, catalog);
+        Assert.Contains(noCable.Days[0].Picks, p => p.ExerciseId == Id(6));
+        Valid(noCable);
+        var preferred = Generate(request with { PreferredIds = [Id(6)] }, catalog);
+        Assert.Contains(preferred.Days[0].Picks, p => p.ExerciseId == Id(6));
+        Valid(preferred);
+        var all = Generate(request with { ExcludedMovements = ["pull"], PreferredIds = [Id(5)] }, catalog);
+        Assert.Null(all.Draft);
+        Assert.Contains(all.Issues, i => i.Blocking && i.Code == "preferredExcluded");
+        Assert.Contains(all.Issues, i => i.Blocking && i.Code == "priority" && i.Muscle == "back");
+        Assert.Contains(all.Issues, i => !i.Blocking && i.Code == "noPull");
+        Assert.DoesNotContain(all.Days[0].Picks, pick => pick.ExerciseId == Id(5) ||
+            pick.ExerciseId == Id(6) || pick.ExerciseId == Id(7));
+    }
+
+    [Fact]
+    public void R04_OptimizerKeepsMajorMovementsWhenAddingAnExplicitMissingPriority()
+    {
+        var original = Program(Item(1, 1), Item(2, 2), Item(3, 4));
+        var request = Request() with { Priorities = ["back"], Equipment = ["band", "dumbbell"] };
+        var before = JsonSerializer.Serialize(original);
+        var preview = Optimize(original, request);
+        Assert.Null(preview.Draft);
+        var priority = Assert.Single(preview.Patches, p => p.Reason == "priority");
+        Assert.Equal(Id(4), priority.Before.ExerciseId);
+        Assert.Equal(Id(5), priority.After.ExerciseId);
+        var result = Valid(Optimize(original, request, priority.Id));
+        Assert.Equal(new[] { Id(1), Id(2), Id(5) }, result.Blocks[0].Days[0].Items.Select(i => i.ExerciseId));
+        Assert.Equal(before, JsonSerializer.Serialize(original));
+        var preserve = Optimize(original, request with { PreferredIds = [Id(4)] });
+        Assert.DoesNotContain(preserve.Patches, p => p.Before.ExerciseId == Id(4) && p.Reason == "priority");
+    }
+
+    [Theory]
+    [InlineData("barbellRow", "dumbbellRow")]
+    [InlineData("romanianDeadlift", "dumbbellRdl")]
+    public void R04_EquipmentReplacementPreservesDirectionAndNeverCopiesTotalWeightToADumbbell(
+        string original, string alternative)
+    {
+        var catalog = EditorialCatalog.Load().Exercises.ToArray();
+        var from = catalog.Single(e => e.Media == original);
+        var to = catalog.Single(e => e.Media == alternative);
+        Assert.Equal("total", from.Load);
+        Assert.Equal("perDumbbell", to.Load);
+        var item = Item(1, 1) with { ExerciseId = from.Id };
+        item.Sets[0] = item.Sets[0] with { Weight = 52.5m };
+        var source = Program(item);
+        var request = Request() with { ProgramId = source.Id, BaseRevision = source.Revision, Equipment = ["dumbbell"] };
+        PlannerPreview Preview(PlannerRequest input) => PlannerRules.Build(Id(100), input, catalog, null, [], source);
+        var patch = Assert.Single(Preview(request).Patches);
+        Assert.Equal("equipment", patch.Reason);
+        var day = Valid(Preview(request with { SelectedIds = [patch.Id] })).Blocks[0].Days[0];
+        var replacement = Assert.Single(day.Items);
+        Assert.Equal(to.Id, replacement.ExerciseId);
+        Assert.All(replacement.Sets, goal => Assert.Null(goal.Weight));
+        Assert.Equal(52.5m, item.Sets[0].Weight);
+    }
+
+    [Fact]
+    public void R04_OptimizerRespectsExistingPullsAndRechecksExcludedDirectionsInBothPositions()
+    {
+        var original = Program(Item(1, 6), Item(2, 1) with { AlternativeId = Id(5) });
+        var request = Request() with
+        {
+            ProgramId = original.Id, BaseRevision = original.Revision,
+            Equipment = ["dumbbell", "pullupBar", "cable"]
+        };
+        PlannerPreview Preview(PlannerRequest input) =>
+            PlannerRules.Build(Id(100), input, ExpandedCatalog(), null, [], original);
+        var initial = Preview(request);
+        Assert.Same(original.Plan, Valid(initial));
+        Assert.All(initial.Patches, patch => Assert.Equal(patch.Before.ExerciseId, patch.After.ExerciseId));
+        Assert.DoesNotContain(initial.Issues, issue => issue.Code == "noPull");
+
+        var horizontal = Preview(request with { ExcludedMovements = ["horizontalPull"] });
+        Assert.Null(horizontal.Draft);
+        Assert.Contains(horizontal.Issues, i => i.Code == "alternative" && i.ExerciseId == Id(5));
+        Assert.DoesNotContain(horizontal.Issues, i => i.Code == "excluded");
+        var excluded = request with { ExcludedMovements = ["pull"] };
+        var both = Preview(excluded);
+        var remove = Assert.Single(both.Patches, p => p.Reason == "alternative");
+        var replace = Assert.Single(both.Patches, p => p.Reason == "excluded");
+        Assert.Null(Preview(excluded with { SelectedIds = [remove.Id] }).Draft);
+        var accepted = Preview(excluded with { SelectedIds = [remove.Id, replace.Id] });
+        var result = Valid(accepted).Blocks[0].Days[0].Items;
+        Assert.Null(result[1].AlternativeId);
+        Assert.DoesNotContain(result[0].ExerciseId, new[] { Id(5), Id(6), Id(7) });
+        Assert.Contains(accepted.Issues, issue => !issue.Blocking && issue.Code == "noPull");
     }
 
     [Fact]

@@ -62,7 +62,7 @@ public sealed partial class PostgresTests
         Assert.DoesNotContain("private-note", json);
         var preview = JsonSerializer.Deserialize<PlannerPreview>(json, JsonSerializerOptions.Web)!;
         Assert.Equal(actor.Id, preview.UserId);
-        Assert.Equal("ENIX-PLAN-01", preview.RuleVersion);
+        Assert.Equal("ENIX-PLAN-02", preview.RuleVersion);
         Assert.Equal(preview.Draft == null, preview.Issues.Any(issue => issue.Blocking));
         return preview;
     }
@@ -204,6 +204,15 @@ public sealed partial class PostgresTests
             var conflict = await PreviewAsync(a, input with { ExcludedIds = [custom.Id] }, ct);
             Assert.Null(conflict.Draft);
             Assert.Contains(conflict.Issues, issue => issue.Blocking && issue.Code == "preferredExcluded");
+            var allExcluded = await PreviewAsync(a, input with
+            {
+                PreferredIds = [],
+                Priorities = [],
+                ExcludedMovements = ["squat", "horizontalPush", "curl", "pull", "press", "hinge", "other",
+                    "horizontalPull", "verticalPull"]
+            }, ct);
+            Assert.Null(allExcluded.Draft);
+            Assert.Contains(allExcluded.Issues, issue => issue.Blocking && issue.Code == "noExercise");
             var changed = new NewGym("private-note", [new GymItem("bench", "kg", [])]);
             using var edit = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/gyms/{gym.Id}")
             {

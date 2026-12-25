@@ -19,8 +19,22 @@ import { planSnapshot } from "./schedule";
 import { draftValues } from "../engine/adjustments";
 
 export const examples = {
+  threeDays: {
+    days: [
+      ["bench", "barbellRow", "goblet"],
+      ["romanianDeadlift", "latPulldown", "pushup"],
+      ["goblet", "dumbbellRow", "dumbbellBench"],
+    ],
+    fixed: false,
+    gear: ["barbell", "bench", "dumbbell", "cable"],
+  },
   cycle: {
-    days: [["bench"], ["goblet"], ["dumbbellBench"], ["dumbbellCurl"]],
+    days: [
+      ["bench"],
+      ["goblet", "dumbbellRdl"],
+      ["dumbbellBench", "barbellRow"],
+      ["dumbbellCurl"],
+    ],
     fixed: false,
     gear: ["barbell", "bench", "dumbbell"],
   },
@@ -34,16 +48,16 @@ export const examples = {
   },
   dumbbells: {
     days: [
-      ["goblet", "dumbbellCurl"],
-      ["pushup", "goblet"],
+      ["goblet", "dumbbellRow", "dumbbellCurl"],
+      ["pushup", "goblet", "dumbbellRdl"],
     ],
     fixed: false,
     gear: ["dumbbell"],
   },
   barbell: {
     days: [
-      ["bench", "squat"],
-      ["squat", "barbellCurl"],
+      ["bench", "squat", "barbellRow"],
+      ["romanianDeadlift", "squat", "barbellCurl"],
     ],
     fixed: true,
     gear: ["barbell", "bench"],
@@ -54,6 +68,13 @@ export type Template = "blank" | Example;
 export const exampleKeys = Object.keys(examples) as Example[];
 const uuid = () => crypto.randomUUID();
 
+export function hasTemplate(library: Library, kind: Example) {
+  const keys = new Set(
+    library.exercises.filter((x) => !x.custom).map((x) => x.media),
+  );
+  return examples[kind].days.every((day) => day.every((key) => keys.has(key)));
+}
+
 export function template(
   profile: Profile,
   library: Library,
@@ -62,12 +83,12 @@ export function template(
   const t = programText[profile.locale];
   const example = kind === "blank" ? null : examples[kind];
   const equipment = new Set<string>(["none", ...(example?.gear ?? [])]);
-  const goal = (): PlanGoal => ({
+  const goal = (bench: boolean): PlanGoal => ({
     id: uuid(),
     kind: "work",
     weight: null,
-    repsMin: 8,
-    repsMax: 12,
+    repsMin: bench ? 6 : 8,
+    repsMax: bench ? 8 : 12,
     rir: null,
     rpe: null,
   });
@@ -79,16 +100,26 @@ export function template(
     alternativeId:
       e.alternatives.find((id) =>
         library.exercises.some(
-          (x) => x.id === id && x.equipment.every((key) => equipment.has(key)),
+          (x) =>
+            !x.custom &&
+            x.id === id &&
+            x.equipment.every((key) => equipment.has(key)),
         ),
       ) ?? null,
     strategy: "manual",
     group: 0,
     restSeconds: 90,
-    sets: [goal(), goal()],
+    sets: Array.from({ length: 2 }, () =>
+      goal(kind === "threeDays" && e.media === "bench"),
+    ),
   });
   const source: readonly (readonly string[])[] = example?.days ?? [[]];
-  const names = kind === "cycle" ? [t.bench, t.lower, t.upper, t.arms] : [];
+  const names =
+    kind === "cycle"
+      ? [t.bench, t.lower, t.upper, t.arms]
+      : kind === "threeDays"
+        ? [t.pushRow, t.hingePull, t.weights]
+        : [];
   const days = source.map((keys, i) => ({
     id: uuid(),
     name: String.fromCharCode(65 + i) + (names[i] ? " · " + names[i] : ""),

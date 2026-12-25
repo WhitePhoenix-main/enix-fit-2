@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
   EngineBook,
+  AnalyticsReport,
   ProgramView,
   TrainingLog,
   Gym,
@@ -75,7 +76,7 @@ async function register(page: Page, pro: boolean) {
   await expect(page.locator('[data-account="home"]')).toBeVisible();
   if (pro) await testTier(page, "pro");
 }
-async function setupGym(page: Page, pro: boolean) {
+async function setupGym(page: Page, pro: boolean, full = false) {
   await register(page, pro);
   const csrf = await page.request.get("/api/v1/auth/csrf");
   const { token } = await csrf.json();
@@ -84,9 +85,20 @@ async function setupGym(page: Page, pro: boolean) {
     data: {
       name: "Силовой зал",
       items: [
-        { equipment: "barbell", unit: "kg", weights: [45, 50, 52.5, 55, 60] },
+        {
+          equipment: "barbell",
+          unit: "kg",
+          weights: full ? [40, 45, 50, 52.5, 55, 60] : [45, 50, 52.5, 55, 60],
+        },
         { equipment: "bench", unit: "kg", weights: [] },
-        { equipment: "dumbbell", unit: "kg", weights: [20, 22.5, 30, 32.5] },
+        {
+          equipment: "dumbbell",
+          unit: "kg",
+          weights: full ? [12.5, 15, 20, 22.5, 30, 32.5] : [20, 22.5, 30, 32.5],
+        },
+        ...(full
+          ? [{ equipment: "cable", unit: "kg", weights: [30, 35, 40] }]
+          : []),
       ],
     },
   });
@@ -623,6 +635,217 @@ test("@baseline DP-B · Free can keep the starting plan or save a completed one-
   await expect(page.locator("[data-engine-current]")).toContainText(
     "Есть 1 из 2 занятий",
   );
+});
+
+test("@baseline R04 · Free builds a three-day week, performs all six sessions and reviews the next A", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.ENIX_LIVE !== "1", "Requires migrated local API");
+  expect(new URL(baseURL!).origin).toMatch(
+    /^http:\/\/(127\.0\.0\.1|localhost):3000$/,
+  );
+  await setupGym(page, false, true);
+  await expect(page.locator("[data-tier-generate]")).toBeVisible();
+  await click(page, 'template="threeDays"');
+  const weights = [
+    [50, 40, 20],
+    [40, 35, null],
+    [20, 12.5, 15],
+  ];
+  const keys = [
+    ["bench", "barbellRow", "goblet"],
+    ["romanianDeadlift", "latPulldown", "pushup"],
+    ["goblet", "dumbbellRow", "dumbbellBench"],
+  ];
+  const screen = async (name: string) =>
+    capture(page, "test-results/week/" + name + "-dark-ru-390", {
+      width: 390,
+      height: 844,
+    });
+  for (const [i, list] of weights.entries()) {
+    await click(page, 'builder-day="' + i + '"');
+    const items = page.locator("[data-builder-item]");
+    await expect(items).toHaveCount(3);
+    for (const [j, mass] of list.entries()) {
+      const item = items.nth(j);
+      const card = catalog.find((c) => c.media === keys[i]![j])!;
+      await expect(item.locator("[data-builder-load]")).toHaveAttribute(
+        "data-builder-load",
+        card.load,
+      );
+      const strategy = item.locator("[data-builder-strategy]");
+      await expect(strategy).toHaveValue("manual");
+      if (i === 0 && j === 0) {
+        await item.locator("[data-builder-double]").tap();
+        await expect(strategy).toHaveValue("double");
+        await expect(strategy).toBeFocused();
+      }
+      const fields = item.locator('[data-goal="weight"]');
+      if (mass === null) {
+        await expect(fields).toHaveCount(0);
+        continue;
+      }
+      await expect(fields).toHaveCount(2);
+      await expect(fields.first()).toHaveAccessibleName(
+        card.load === "perDumbbell" ? "За гантель, кг" : "Общий вес, кг",
+      );
+      const value = String(mass).replace(".", ",");
+      await fields.first().fill(value);
+      await item.locator("[data-builder-copy-weight]").tap();
+      await expect(fields.last()).toHaveValue(value);
+      if (i === 2 && j === 1) {
+        await fields
+          .first()
+          .evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await screen("copy");
+      }
+    }
+    await click(page, "builder-day-done");
+  }
+  const saving = page.waitForResponse("**/api/v1/programs/operations");
+  await click(page, "builder-save");
+  const response = await saving;
+  expect(response.status()).toBe(200);
+  const saved: ProgramView = await response.json();
+  const days = saved.plan.blocks[0]!.days;
+  expect(days.map((d) => d.items.map((it) => it.sets[0]!.weight))).toEqual(
+    weights,
+  );
+  for (const [i, day] of days.entries()) {
+    expect(
+      day.items.map((it) => catalog.find((c) => c.id === it.exerciseId)?.media),
+    ).toEqual(keys[i]);
+    expect(
+      day.items.every(
+        (it) =>
+          it.sets.length === 2 && it.sets[0]!.weight === it.sets[1]!.weight,
+      ),
+    ).toBe(true);
+  }
+  const mode = page.locator("[data-adaptive-hint]");
+  await expect(mode).toBeVisible();
+  await mode.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await screen("setup");
+  expect((await (await page.request.get("/api/v1/engine")).json()).mode).toBe(
+    "manual",
+  );
+  await click(page, "open-engine");
+  expect((await command(page, 'mode="adaptive"')).mode).toBe("adaptive");
+  const attempts: string[] = [];
+  for (let n = 0; n < 6; n++) {
+    const i = n % 3;
+    await section(page, "home");
+    await expect(page.locator("[data-home-next]")).toContainText(days[i]!.name);
+    await page.locator('[data-home-start="plan"]').tap();
+    for (let j = 0; j < 3; j++) {
+      const card = catalog.find((c) => c.media === keys[i]![j])!;
+      if (j)
+        await page
+          .getByRole("button", { name: "Следующее упражнение", exact: true })
+          .tap();
+      await expect(page.locator(".exercise-name h2")).toHaveText(card.ru.name);
+      const rows = page.locator(".working-set");
+      await expect(rows).toHaveCount(2);
+      if (card.load === "perDumbbell") {
+        await expect(page.locator(".weight-rule")).toContainText(
+          "Вес одной гантели",
+        );
+        if (n === 2 && j === 1) {
+          await rows.first().locator(".edit-line").tap();
+          const field = page.getByRole("dialog").locator("[name=weight]");
+          await expect(field).toHaveAccessibleName("За гантель, кг");
+          await expect(field).toHaveValue("12,5");
+          await screen("one-weight");
+          await page.keyboard.press("Escape");
+        }
+      }
+      for (const row of await rows.all()) {
+        if (n >= 3)
+          await expect(row.locator("[data-previous]")).toContainText("8");
+        if (i === 0 && j === 0) {
+          await row.locator(".edit-line").tap();
+          const editor = page.getByRole("dialog");
+          await editor.locator("[name=reps]").fill("8");
+          await editor.locator("[type=submit]").tap();
+        } else await row.locator(".check-line").tap();
+        await expect(row).toHaveAttribute("data-done", "true");
+      }
+    }
+    await click(page, "finish");
+    await click(page, "confirm");
+    await expect(page.locator(".summary-stats dd").first()).toHaveText("6");
+    await expect(page.locator("[data-summary-next] h3")).toHaveText(
+      days[(i + 1) % 3]!.name,
+    );
+    if (i === 2) {
+      await expect(
+        page.locator('[data-summary-volume="perDumbbell"] dd'),
+      ).toHaveText("440 кг");
+      await expect(page.locator('[data-summary-volume="total"] dd')).toHaveText(
+        "320 кг",
+      );
+      await click(page, "summary-calculate");
+      await expect(page.locator("[data-summary-comparable]")).toHaveAttribute(
+        "data-summary-comparable",
+        n === 2 ? "1" : "2",
+      );
+    }
+    const journal = await log(page);
+    expect(journal.history).toHaveLength(n + 1);
+    const latest = journal.history[0]!;
+    if (!i) attempts.push(latest.id);
+    expect(latest.plan!.day.id).toBe(days[i]!.id);
+    expect(latest.data.entries.map((e) => e.sets.map((s) => s.weight))).toEqual(
+      weights[i]!.map((weight) => [weight, weight]),
+    );
+    expect(
+      latest.data.entries.every((e) =>
+        e.sets.every((s) => s.done && s.reps === 8),
+      ),
+    ).toBe(true);
+    if (n === 5) {
+      await expect(page.locator("[data-summary-proposal]")).toContainText(
+        "52,5 кг",
+      );
+      await screen("after-c");
+      await click(page, "summary-plan");
+    } else
+      await page
+        .getByRole("button", { name: "К истории", exact: true })
+        .click();
+  }
+  const book: EngineBook = await (
+    await page.request.get("/api/v1/engine")
+  ).json();
+  const next = book.cards[0]!;
+  expect(next.itemId).toBe(days[0]!.items[0]!.id);
+  expect(next.result.sources.map((s) => s.sessionId)).toEqual(attempts);
+  expect(next.result.proposedReps).toEqual([6, 6]);
+  expect(next.result.proposedWeight).toBe(52.5);
+  await expect(page.locator("[data-engine-accept]")).toBeInViewport();
+  expect((await command(page, "reject")).cards[0]!.decision).toBe("rejected");
+  const requesting = page.waitForResponse("**/api/v1/analytics**");
+  await section(page, "progress");
+  const result = await requesting;
+  expect(result.status()).toBe(200);
+  const report: AnalyticsReport = await result.json();
+  expect(report.current.volumes.find((x) => x.load === "total")).toMatchObject({
+    work: 6560,
+    workSets: 24,
+  });
+  expect(
+    report.current.volumes.find((x) => x.load === "perDumbbell"),
+  ).toMatchObject({ work: 880, workSets: 8 });
+  expect(
+    report.current.volumes.find((x) => x.load === "bodyweight"),
+  ).toMatchObject({ work: null, reps: 32, workSets: 4 });
+  await expect(
+    page.locator('[data-analytics-volume="perDumbbell"]'),
+  ).toContainText("880");
+  await section(page, "home");
+  await expect(page.locator("[data-home-target]")).toContainText("50 кг");
+  await expect(page.locator("[data-home-original]")).toHaveCount(0);
 });
 
 test("L01 · a downgraded user can revoke a previously accepted Pro adjustment", async ({

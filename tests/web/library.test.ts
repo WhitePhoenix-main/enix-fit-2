@@ -16,6 +16,79 @@ const gyms: Gym[] = [
   },
 ];
 describe("exercise search", () => {
+  it.each([
+    [
+      "barbellRow",
+      "horizontalPull",
+      "total",
+      "barbell",
+      "штанги в наклоне",
+      "barbell row",
+    ],
+    [
+      "dumbbellRow",
+      "horizontalPull",
+      "perDumbbell",
+      "dumbbell",
+      "гантелей в наклоне",
+      "dumbbell row",
+    ],
+    [
+      "latPulldown",
+      "verticalPull",
+      "total",
+      "cable",
+      "верхнего блока",
+      "lat pulldown",
+    ],
+    [
+      "pullup",
+      "verticalPull",
+      "bodyweight",
+      "pullupBar",
+      "подтягивания",
+      "pull-up",
+    ],
+    [
+      "romanianDeadlift",
+      "hinge",
+      "total",
+      "barbell",
+      "румынская тяга со штангой",
+      "barbell romanian",
+    ],
+    [
+      "dumbbellRdl",
+      "hinge",
+      "perDumbbell",
+      "dumbbell",
+      "румынская тяга с гантелями",
+      "dumbbell romanian",
+    ],
+  ])(
+    "finds %s by both names with compatible inventory and a specific alternative",
+    (media, movement, load, equipment, ru, en) => {
+      for (const query of [ru, en]) {
+        const matchesList = matches(exercises, [], {
+          ...empty,
+          query,
+          equipment,
+        });
+        expect(matchesList).toHaveLength(1);
+        const source = matchesList[0]!;
+        expect(source).toMatchObject({ media, movement, load, custom: false });
+        expect(source.alternatives.length).toBeGreaterThan(0);
+        expect(
+          source.alternatives.map(
+            (id) => exercises.find((e) => e.id === id)!.movement,
+          ),
+        ).toEqual([movement]);
+        expect(source.ru.steps.length).toBeGreaterThanOrEqual(3);
+        expect(source.en.steps.length).toBe(source.ru.steps.length);
+        expect(new URL(source.source).protocol).toBe("https:");
+      }
+    },
+  );
   it("supports either language, ё, word order and separators", () => {
     for (const query of ["ЛЕЖА штанги", "BARBELL bench", "жим лёжа штанги"]) {
       expect(

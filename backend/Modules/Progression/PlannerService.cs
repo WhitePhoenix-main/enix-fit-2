@@ -90,7 +90,7 @@ internal sealed class PlannerService(ProgressionStore db, ITrainingEvidence trai
             !Unique(request.Priorities, 3, MuscleKeys.Contains) ||
             !Unique(request.PreferredIds, 100, id => id != Guid.Empty) ||
             !Unique(request.ExcludedIds, 100, id => id != Guid.Empty) ||
-            !Unique(request.ExcludedMovements, 7, MovementKeys.Contains) ||
+            !Unique(request.ExcludedMovements, 9, MovementKeys.Contains) ||
             request.ProgramId == Guid.Empty ||
             (request.ProgramId == null ? request.BaseRevision != 0 : request.BaseRevision < 1))
             throw new EngineFault(400, "invalid_request");

@@ -25,7 +25,7 @@ async function freshMember(page: Page) {
   await page.locator('nav [data-section="workout"]').tap();
   await page.getByRole("link", { name: "Открыть упражнения" }).tap();
   await expect(account).toHaveAttribute("data-account", "library");
-  await expect(page.locator(".exercise-row")).toHaveCount(8);
+  await expect(page.locator(".exercise-row")).toHaveCount(14);
 }
 async function logout(page: Page) {
   await page.locator('[data-section="profile"]').tap();
@@ -63,6 +63,15 @@ test("X01–X03 · search, animation, private notes, equipment and two owners th
   await search.fill("тяга");
   await expect(page.getByText("Ничего не найдено")).toBeVisible();
   await page.getByRole("button", { name: "Сбросить фильтры" }).tap();
+  await search.fill("Romanian deadlift");
+  await expect(list).toHaveCount(2);
+  await list.filter({ hasText: "Румынская тяга с гантелями" }).tap();
+  await expect(sheet.locator("[data-motion=dumbbellRdl]")).toBeVisible();
+  await expect(sheet).toContainText("Вес одной гантели");
+  await sheet.locator(".exercise-alt").click();
+  await expect(sheet.locator("[data-motion=romanianDeadlift]")).toBeVisible();
+  await expect(sheet).toContainText("Общий вес снаряда");
+  await close.click();
   await search.fill("штанги лежа");
   await barbell.tap();
   await expect(sheet).toContainText("Общий вес снаряда");
@@ -117,7 +126,7 @@ test("X01–X03 · search, animation, private notes, equipment and two owners th
   await expect(list.filter({ hasText: "Жим гантелей лёжа" })).toHaveCount(0);
   await expect(list.filter({ hasText: "Моя тяга" })).toHaveCount(1);
   await page.reload();
-  await expect(list).toHaveCount(9);
+  await expect(list).toHaveCount(15);
   await page.getByRole("button", { name: "Мои залы" }).click();
   await sheet.locator(".gym-link").click();
   await expect(weights).toHaveValue("5 7.5 10");

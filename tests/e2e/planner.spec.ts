@@ -46,7 +46,7 @@ async function preview(p: Page, update = false) {
   expect(res.status()).toBe(200);
   const req = res.request().postDataJSON() as PlannerRequest;
   const result: PlannerPreview = await res.json();
-  expect(result.ruleVersion).toBe("ENIX-PLAN-01");
+  expect(result.ruleVersion).toBe("ENIX-PLAN-02");
   await expect(el(p, "planner-result")).toBeVisible();
   return { req, result };
 }
@@ -88,7 +88,7 @@ test("G01–G02 · regenerate, respect exclusions, inspect sources, copy a templ
   await submit();
   await testTier(p, "pro");
   await nav(p, "plans");
-  await expect(el(p, "template")).toHaveCount(4);
+  await expect(el(p, "template")).toHaveCount(5);
   await tap(p, 'template="cycle"');
   const first = await save(p);
   await tap(p, "start-plan");
@@ -148,6 +148,14 @@ test("G01–G02 · regenerate, respect exclusions, inspect sources, copy a templ
   const picks = result.days.flatMap((day) => day.picks);
   expect(picks.find((x) => x.exerciseId === bench)!.sessionIds).toContain(
     source.id,
+  );
+  const movements = new Set(
+    picks.map(
+      (pick) => catalog.find((e) => e.id === pick.exerciseId)?.movement,
+    ),
+  );
+  expect(movements).toEqual(
+    new Set(["horizontalPush", "squat", "horizontalPull", "hinge"]),
   );
   for (const item of result.draft!.blocks[0]!.days.flatMap(
     (day) => day.items,

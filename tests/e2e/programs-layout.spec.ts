@@ -271,7 +271,14 @@ for (const locale of ["ru", "en"] as const) {
       await expect(page.getByText(text.unavailable)).toBeVisible();
       await layout(page, info, user, "error");
       await page.getByRole("button", { name: text.retry, exact: true }).click();
-      await expect(page.getByText(text.empty)).toBeVisible();
+      const featured = page.locator(".book-empty[data-featured]");
+      await expect(
+        featured.getByRole("heading", { name: text.threeDays }),
+      ).toBeVisible();
+      await expect(
+        featured.locator('[data-template="threeDays"]'),
+      ).toBeEnabled();
+      await expect(featured.locator("[data-new-program]")).toBeEnabled();
       await layout(page, info, user, "empty");
       const goal = program.plan.blocks[0]!.days[0]!.items[0]!.sets[1]!;
       const t = scheduleText[locale];

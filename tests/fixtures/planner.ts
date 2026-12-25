@@ -94,7 +94,7 @@ export function plannerExample(locale: "ru" | "en", theme: "dark" | "light") {
   function result(req: PlannerRequest): PlannerPreview {
     const preview: PlannerPreview = {
       userId: id,
-      ruleVersion: "ENIX-PLAN-01",
+      ruleVersion: "ENIX-PLAN-02",
       draft: null,
       issues: [],
       patches: [],

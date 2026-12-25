@@ -50,7 +50,9 @@ export function Details({
   return (
     <div className="exercise-detail">
       <div>
-        {hasDiagram(item) && <Motion locale={locale} media={item.media} />}
+        {hasDiagram(item) && (
+          <Motion locale={locale} media={item.media} name={item[locale].name} />
+        )}
         {item.custom && (
           <p className="custom-badge">
             <LockKeyhole size={15} />
@@ -78,7 +80,9 @@ export function Details({
           </div>
           <div>
             <dt>{t.load}</dt>
-            <dd>{labels([item.load], t.loads)}</dd>
+            <dd data-library-load={item.load}>
+              {labels([item.load], t.loads)}
+            </dd>
           </div>
         </dl>
       </div>
@@ -118,7 +122,9 @@ export function Details({
             key={e.id}
           >
             <span>
-              <small>{t.alternatives}</small>
+              <small>
+                {t.alternatives} · {labels([e.load], t.loads)}
+              </small>
               {e[locale].name}
             </span>
             <ArrowRight size={18} />

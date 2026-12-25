@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { Button, Field, Segment, Sheet } from "@enix/ui";
-import { editorText, libraryText } from "@enix/i18n";
+import { builderText, editorText, libraryText } from "@enix/i18n";
 import type { WorkoutSet } from "@enix/api-client";
 import {
   chooseStructure,
@@ -98,7 +98,14 @@ export function SetEditor({
 }: Props) {
   const t = editorText[locale];
   const library = libraryText[locale];
-  const weightLabel = t.weight + ", " + library[unit];
+  const weightLabel =
+    (load === "perDumbbell"
+      ? builderText[locale].singleWeight
+      : load === "total"
+        ? builderText[locale].totalWeight
+        : t.weight) +
+    ", " +
+    library[unit];
   const withWeight = load !== "bodyweight";
   const context = editorContext(set, goal);
   const [form, setForm] = useState(() => editSet(set, locale));

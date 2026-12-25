@@ -467,6 +467,11 @@ export function PlanDetail(props: Props) {
   const snapshot = slot && planSnapshot(program, slot);
   const actions = slot && slotActions(program, slot, today);
   const moved = slot?.date !== slot?.originalDate;
+  const setup =
+    !advice.visible &&
+    advice.panel.book?.mode === "manual" &&
+    snapshot?.day.items.some((item) => item.strategy !== "manual") &&
+    !snapshot.deload;
   return (
     <div data-plan-detail className="schedule-detail">
       <div className="schedule-toolbar">
@@ -681,6 +686,11 @@ export function PlanDetail(props: Props) {
                       {a.original}
                     </Button>
                   )}
+                  {setup && (
+                    <small data-adaptive-hint>
+                      {programText[locale].manualHint}
+                    </small>
+                  )}
                   {!offline ? (
                     <Button
                       variant="quiet"
@@ -689,7 +699,11 @@ export function PlanDetail(props: Props) {
                       onClick={() => advice.toggle(!advice.visible)}
                     >
                       <ChartNoAxesCombined size={18} />
-                      {advice.visible ? a.close : a.open}
+                      {advice.visible
+                        ? a.close
+                        : setup
+                          ? programText[locale].engineSetup
+                          : a.open}
                     </Button>
                   ) : (
                     <small>{a.online}</small>

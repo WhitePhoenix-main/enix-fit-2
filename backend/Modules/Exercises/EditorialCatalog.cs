@@ -29,6 +29,7 @@ internal sealed class EditorialCatalog
             row.Id == Guid.Empty || !identifiers.Add(row.Id)))
             throw new InvalidDataException("Expected a non-empty catalog with unique exercise IDs.");
 
+        var media = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in entries)
         {
             if (row.Custom || row.Version < 1 || !ValidTranslation(row.Ru) || !ValidTranslation(row.En) ||
@@ -39,7 +40,8 @@ internal sealed class EditorialCatalog
                 row.Alternatives is not { Length: > 0 } || row.Alternatives.Any(id => id == row.Id || !Contains(id)) ||
                 row.Alternatives.Distinct().Count() != row.Alternatives.Length ||
                 row.Media is not ("squat" or "goblet" or "pushup" or "kneePushup" or "bench" or
-                    "dumbbellBench" or "dumbbellCurl" or "barbellCurl") ||
+                    "dumbbellBench" or "dumbbellCurl" or "barbellCurl" or "barbellRow" or "dumbbellRow" or
+                    "latPulldown" or "pullup" or "romanianDeadlift" or "dumbbellRdl") || !media.Add(row.Media) ||
                 !Uri.TryCreate(row.Source, UriKind.Absolute, out var source) || source.Scheme != Uri.UriSchemeHttps ||
                 source.UserInfo.Length != 0)
                 throw new InvalidDataException($"Invalid exercise metadata for {row.Id}.");

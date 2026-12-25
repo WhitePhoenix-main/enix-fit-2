@@ -22,6 +22,21 @@ export type DraftBlock = Omit<PlanBlock, "days" | "weeks"> & {
 };
 export type Draft = Omit<ProgramPlan, "blocks"> & { blocks: DraftBlock[] };
 type Movement = Pick<Exercise, "id" | "load">;
+type MovementDetails = Pick<
+  Exercise,
+  "id" | "load" | "movement" | "primary" | "equipment"
+>;
+export type SharingRole = "primary" | "alternative";
+export type SharingBlock = {
+  blockId: string;
+  blockIndex: number;
+  dayId: string;
+  dayIndex: number;
+  itemId: string;
+  index: number;
+  role: SharingRole;
+  reason: "missing" | "personal";
+};
 export const strategies = [
   "manual",
   "linear",
@@ -100,19 +115,140 @@ export function freshItem(exerciseId: string): DraftItem {
   };
 }
 
+// SharingPrograms.FreezeAsync checks both references before exporting a plan.
+// Keep this independent of compilePlan: personal exercises are valid for their owner.
+export function sharingBlocks(draft: Draft, catalog: Exercise[]) {
+  const found = new Map(catalog.map((row) => [row.id, row]));
+  const blocked: SharingBlock[] = [];
+  draft.blocks.forEach((block, blockIndex) =>
+    block.days.forEach((day, dayIndex) =>
+      day.items.forEach((item, index) => {
+        function inspect(id: string | null, role: SharingRole) {
+          if (id === null) return;
+          const row = found.get(id);
+          if (row?.custom === false) return;
+          blocked.push({
+            blockId: block.id,
+            blockIndex,
+            dayId: day.id,
+            dayIndex,
+            itemId: item.id,
+            index,
+            role,
+            reason: row ? "personal" : "missing",
+          });
+        }
+        inspect(item.exerciseId, "primary");
+        inspect(item.alternativeId, "alternative");
+      }),
+    ),
+  );
+  return blocked;
+}
+
+function implement(exercise: MovementDetails) {
+  const tools = exercise.equipment.filter((key) => key !== "bench");
+  return tools.length === 1 ? tools[0] : undefined;
+}
+
+export function supportsDouble(exercise: Exercise) {
+  const tool = implement(exercise);
+  return (
+    !!tool &&
+    ["barbell", "dumbbell", "machine", "cable", "kettlebell"].includes(tool) &&
+    (exercise.load === "total" ||
+      (exercise.load === "perDumbbell" && tool === "dumbbell"))
+  );
+}
+
+function sharesPrimary(a: MovementDetails, b: MovementDetails) {
+  return a.primary.some((muscle) => b.primary.includes(muscle));
+}
+
+// A bench is a support, not the implement whose mass is being entered.
+export function keepsWeight(
+  previous: MovementDetails | undefined,
+  next: MovementDetails,
+) {
+  const tool = previous && implement(previous);
+  return (
+    !!previous &&
+    previous.load !== "bodyweight" &&
+    previous.load === next.load &&
+    previous.movement !== "other" &&
+    previous.movement === next.movement &&
+    sharesPrimary(previous, next) &&
+    !!tool &&
+    tool === implement(next)
+  );
+}
+
+export function replacements(
+  item: DraftItem,
+  role: SharingRole,
+  catalog: Exercise[],
+) {
+  const primary = catalog.find((row) => row.id === item.exerciseId);
+  const alternative = catalog.find((row) => row.id === item.alternativeId);
+  // An alternative must suit the main movement even if the old alternative did not.
+  const anchor = primary ?? alternative;
+  if (!anchor || anchor.movement === "other") return [];
+  const preferred =
+    role === "alternative" && alternative?.movement === anchor.movement
+      ? alternative
+      : anchor;
+  const suitable = (row: Exercise) =>
+    row.custom === false &&
+    row.id !== item.exerciseId &&
+    row.id !== item.alternativeId &&
+    sharesPrimary(anchor, row) &&
+    (row.movement === anchor.movement ||
+      (anchor.movement === "pull" &&
+        ["horizontalPull", "verticalPull"].includes(row.movement)));
+  const external = (row: Exercise) =>
+    row.load === "total" || row.load === "perDumbbell";
+  const score = (row: Exercise) =>
+    (keepsWeight(preferred, row) ? 16 : 0) +
+    (row.load === preferred.load ? 8 : 0) +
+    (anchor.alternatives.includes(row.id) ? 4 : 0) +
+    (implement(row) === implement(preferred) ? 2 : 0) +
+    (external(row) === external(preferred) ? 1 : 0);
+  return catalog
+    .filter(suitable)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, 2);
+}
+
 export function replaceExercise(
   item: DraftItem,
-  previous: Movement | undefined,
-  next: Movement,
+  previous: MovementDetails | undefined,
+  next: MovementDetails,
 ): DraftItem {
   return {
     ...item,
     exerciseId: next.id,
     alternativeId: next.id === item.alternativeId ? null : item.alternativeId,
-    sets:
-      previous?.load === next.load
-        ? item.sets
-        : item.sets.map((goal) => ({ ...goal, weight: "" })),
+    sets: keepsWeight(previous, next)
+      ? item.sets
+      : item.sets.map((goal) => ({ ...goal, weight: "" })),
+  };
+}
+
+export function workingWeight(item: DraftItem) {
+  const weight = item.sets.find((row) => row.kind === "work")?.weight.trim();
+  return weight && parse(weight, 0, 49999.999, "decimal") !== null
+    ? weight
+    : null;
+}
+
+export function copyWorkingWeight(item: DraftItem): DraftItem {
+  const weight = workingWeight(item);
+  if (weight === null) return item;
+  return {
+    ...item,
+    sets: item.sets.map((row) =>
+      row.kind === "work" ? { ...row, weight } : row,
+    ),
   };
 }
 

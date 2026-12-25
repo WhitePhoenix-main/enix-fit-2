@@ -344,5 +344,188 @@ window.enixReview = {
       ],
       after: "r03/no-gym-dark-ru-390.webp",
     },
+    {
+      id: "free-cycle",
+      stage: "R04",
+      title: [
+        "Пример Free в списке программ",
+        "Free example in the program list",
+      ],
+      note: [
+        "Пустой список на аккаунте Pro. Шаблон Free и создание с нуля доступны сразу.",
+        "Empty list on a Pro account. Open the Free template or start from scratch.",
+      ],
+      before: "r04/empty-dark-ru-390-before.webp",
+      after: "r04/empty-dark-ru-390.webp",
+    },
+    {
+      id: "free-cycle-en",
+      stage: "R04",
+      title: ["Первая программа на компьютере", "First plan on desktop"],
+      note: [
+        "Светлая тема. Видно, какой инвентарь понадобится. Генератор Pro остаётся отдельной возможностью.",
+        "Light theme. Required equipment is listed. Pro generation remains a separate option.",
+      ],
+      before: "r04/empty-light-en-1440-before.webp",
+      after: "r04/empty-light-en-1440.webp",
+    },
+    {
+      id: "starter-free",
+      stage: "R04",
+      title: ["Первый план на Free", "First plan on Free"],
+      note: [
+        "360 × 800. Карточка Free видна целиком. Подбор программы отделён и подписан Pro.",
+        "360 × 800. The entire Free card is visible. The plan generator is marked Pro.",
+      ],
+      after: "r04/example-dark-ru-360.webp",
+    },
+    {
+      id: "weights",
+      stage: "R04",
+      title: [
+        "Как работает двойная прогрессия",
+        "How double progression works",
+      ],
+      note: [
+        "Пояснение к стратегии под выбранным вариантом напоминает о режиме аккаунта.",
+        "A short explanation below the selected strategy also describes the required mode.",
+      ],
+      before: "r04/day-dark-ru-390-before.webp",
+      after: "r04/day-dark-ru-390.webp",
+    },
+    {
+      id: "total-weight",
+      stage: "R04",
+      title: ["Общий вес у поля ввода", "Total weight on the input"],
+      note: [
+        "При гоблет-приседании одна гантель в обеих руках. Учитывается вся её масса.",
+        "For a goblet squat, record the total mass of the single dumbbell held with both hands.",
+      ],
+      before: "r04/day-dark-ru-1440-before.webp",
+      after: "r04/day-dark-ru-1440.webp",
+    },
+    {
+      id: "sharing",
+      stage: "R04",
+      title: [
+        "Основное и запасное упражнение",
+        "Main and alternative exercises",
+      ],
+      note: [
+        "Два личных упражнения. Переход к каждому из редактора доступен до сохранения.",
+        "Two personal exercises. Jump to either position before saving.",
+      ],
+      after: "r04/sharing-dark-ru-390.webp",
+    },
+    {
+      id: "replacements",
+      stage: "R04",
+      title: ["Замена личного упражнения", "Replacing a personal exercise"],
+      note: [
+        "Запасной вариант в фокусе. Для замены основного жима гантелями вес нужно ввести заново.",
+        "The alternative has focus. Switching the main press to dumbbells requires a new weight.",
+      ],
+      after: "r04/private-light-en-360.webp",
+    },
+    {
+      id: "row",
+      stage: "R04",
+      title: ["Тяга штанги в наклоне", "Bent-over barbell row"],
+      note: [
+        "Горизонтальная тяга. Укажите весь вес со штангой.",
+        "Horizontal pull. Enter the full weight including the bar.",
+      ],
+      after: "r04/barbellRow-dark-ru-390.webp",
+    },
+    {
+      id: "row-db",
+      stage: "R04",
+      title: ["Тяга двух гантелей в наклоне", "Bent-over dumbbell row"],
+      note: [
+        "Горизонтальная тяга. В поле вводят вес одной гантели.",
+        "Horizontal pull. Enter the weight of one dumbbell.",
+      ],
+      after: "r04/dumbbellRow-light-ru-430.webp",
+    },
+    {
+      id: "cable",
+      stage: "R04",
+      title: ["Тяга верхнего блока", "Lat pulldown"],
+      note: [
+        "Вертикальная тяга. Схема, техника, источник и переход к подтягиваниям.",
+        "Vertical pull. Diagram, instructions, source and link to pull-ups.",
+      ],
+      after: "r04/latPulldown-light-en-1440.webp",
+    },
+    {
+      id: "pull-up",
+      stage: "R04",
+      title: ["Подтягивания", "Pull-ups"],
+      note: [
+        "Вертикальная тяга с собственным весом. Отдельно учитываются повторения.",
+        "Bodyweight vertical pull. Reps are tracked separately.",
+      ],
+      after: "r04/pullup-dark-en-768.webp",
+    },
+    {
+      id: "rdl",
+      stage: "R04",
+      title: ["Румынская тяга со штангой", "Barbell Romanian deadlift"],
+      note: [
+        "Наклон в тазобедренных суставах. Вес штанги с дисками.",
+        "Hip hinge. Enter the mass of the bar and plates.",
+      ],
+      after: "r04/romanianDeadlift-dark-ru-1280.webp",
+    },
+    {
+      id: "rdl-db",
+      stage: "R04",
+      title: ["Румынская тяга с гантелями", "Dumbbell Romanian deadlift"],
+      note: [
+        "Наклон в тазобедренных суставах. Учёт за одну гантель.",
+        "Hip hinge. Record the weight of one dumbbell.",
+      ],
+      after: "r04/dumbbellRdl-light-en-390.webp",
+    },
+    {
+      id: "copy",
+      stage: "R04",
+      title: ["Рабочий вес в редакторе", "Working weight in the editor"],
+      note: [
+        "Free, локальный API. Перенос 12,5 кг за гантель на рабочие подходы.",
+        "Free, local API. Copy 12.5 kg per dumbbell to working sets.",
+      ],
+      after: "r04/copy-dark-ru-390.webp",
+    },
+    {
+      id: "setup",
+      stage: "R04",
+      title: ["Выбор адаптивного режима", "Enabling adaptive mode"],
+      note: [
+        "У жима выбрана двойная прогрессия. Режим аккаунта меняется отдельно.",
+        "The press uses double progression. Account mode is set separately.",
+      ],
+      after: "r04/setup-dark-ru-390.webp",
+    },
+    {
+      id: "one-weight",
+      stage: "R04",
+      title: ["Одна гантель при записи", "One dumbbell when logging"],
+      note: [
+        "День C. В упражнении две гантели, записывается вес одной.",
+        "Day C. The exercise uses two dumbbells. Log one dumbbell’s weight.",
+      ],
+      after: "r04/one-weight-dark-ru-390.webp",
+    },
+    {
+      id: "after-c",
+      stage: "R04",
+      title: ["После второго цикла A–B–C", "After the second A–B–C cycle"],
+      note: [
+        "Free, локальный API. Два отдельных объёма и решение для A. Время отражает быстрый тест, а не длительность реального занятия.",
+        "Free, local API. Two separate volumes and a decision for A. Elapsed time reflects an automated test.",
+      ],
+      after: "r04/after-c-dark-ru-390.webp",
+    },
   ],
 };

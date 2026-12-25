@@ -35,6 +35,7 @@ const ru = {
   filters: "Предпочтения и исключения",
   limits:
     "До 100 упражнений в каждом списке. Предпочтение не гарантирует выбор. Исключения действуют и на запасные упражнения.",
+  allPulls: "Все направления тяги",
   movements: "Исключить типы движений",
   prefer: "В приоритете",
   exclude: "Исключить",
@@ -178,6 +179,7 @@ const en: typeof ru = {
   filters: "Preferences and exclusions",
   limits:
     "Up to 100 exercises per list. Preferences may be omitted. Exclusions also apply to alternatives.",
+  allPulls: "All pulling directions",
   movements: "Exclude movement patterns",
   prefer: "Prefer",
   exclude: "Exclude",

@@ -76,7 +76,7 @@ internal static class ExerciseRules
         or "machine" or "cable" or "pullupBar" or "kettlebell" or "band";
 
     public static bool IsMovement(string key) => key is "squat" or "horizontalPush" or "curl" or "pull"
-        or "press" or "hinge" or "other";
+        or "horizontalPull" or "verticalPull" or "press" or "hinge" or "other";
 
     public static bool IsLoad(string key) => key is "bodyweight" or "perDumbbell" or "total" or "added" or "assisted";
 }

@@ -58,6 +58,9 @@ test("R02 · bench press keeps the first set editor compact and offers explicit 
     "true",
   );
   await expect(dialog.locator("[name=weight]")).toHaveValue("80");
+  await expect(dialog.locator("[name=weight]")).toHaveAccessibleName(
+    "Общий вес, кг",
+  );
   await expect(dialog.locator("[name=reps]")).toHaveValue("8");
   await expect(dialog.locator("[name=rir]")).toBeVisible();
   const secondary = [

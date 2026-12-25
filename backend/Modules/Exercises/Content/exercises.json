@@ -364,5 +364,277 @@
     ],
     "media": "barbellCurl",
     "source": "https://www.acefitness.org/resources/everyone/exercise-library/70/bicep-curl/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000009",
+    "version": 1,
+    "ru": {
+      "name": "Тяга штанги в наклоне",
+      "steps": [
+        "Возьмите штангу прямым хватом. Слегка согните колени, отведите таз назад и наклоните ровный корпус вперёд.",
+        "Оставьте руки прямыми под плечами. Сгибая локти, подтяните гриф к животу.",
+        "Сохраняйте наклон корпуса и плавно опустите штангу до выпрямления рук."
+      ],
+      "mistakes": [
+        "Корпус распрямляется вместе с подъёмом грифа.",
+        "Спина округляется в нижней точке."
+      ]
+    },
+    "en": {
+      "name": "Bent-over barbell row",
+      "steps": [
+        "Hold the bar overhand. Soften your knees and send your hips back to tip your torso forward with a neutral spine.",
+        "Start with your arms hanging below your shoulders. Bend your elbows to draw the bar towards your abdomen.",
+        "Hold your torso at the same angle and lower the bar under control until your arms are straight."
+      ],
+      "mistakes": [
+        "You stand up to move the bar.",
+        "Your back rounds as the bar comes down."
+      ]
+    },
+    "primary": [
+      "back"
+    ],
+    "secondary": [
+      "biceps",
+      "shoulders",
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "movement": "horizontalPull",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000010"
+    ],
+    "media": "barbellRow",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/12/bent-over-row/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000010",
+    "version": 1,
+    "ru": {
+      "name": "Тяга двух гантелей в наклоне",
+      "steps": [
+        "Возьмите по гантели в каждую руку, ладони друг к другу. Слегка согните колени.",
+        "Отведите таз назад и наклонитесь от бёдер. Держите спину ровно, руки вытяните к полу.",
+        "Ведите локти назад, подтягивая обе гантели к бокам. Плавно опустите их вместе."
+      ],
+      "mistakes": [
+        "Корпус поворачивается вслед за одной рукой.",
+        "Подъём начинается с рывка корпусом."
+      ]
+    },
+    "en": {
+      "name": "Bent-over dumbbell row",
+      "steps": [
+        "Hold a dumbbell in each hand with your palms facing each other. Keep a slight bend in your knees.",
+        "Move your hips back to lean forward. Keep your back neutral and let both arms hang.",
+        "Draw both elbows back to bring the weights to the sides of your abdomen. Lower them together under control."
+      ],
+      "mistakes": [
+        "Your torso twists towards one hand.",
+        "You jerk your torso to start the row."
+      ]
+    },
+    "primary": [
+      "back"
+    ],
+    "secondary": [
+      "biceps",
+      "shoulders",
+      "lowerBack"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement": "horizontalPull",
+    "load": "perDumbbell",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000009"
+    ],
+    "media": "dumbbellRow",
+    "source": "https://www.acefitness.org/resources/everyone/blog/5241/4-upper-body-movements-for-beginners/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000011",
+    "version": 1,
+    "ru": {
+      "name": "Тяга верхнего блока к груди",
+      "steps": [
+        "Настройте упор над бёдрами. Сядьте, возьмитесь за рукоять ладонями от себя и слегка отклонитесь назад.",
+        "Опустите плечи. Направляйте локти вниз вдоль корпуса, подтягивая рукоять к верхней части груди.",
+        "Сохраняя наклон корпуса, плавно дайте рукояти подняться до выпрямления рук."
+      ],
+      "mistakes": [
+        "Корпус раскачивается в такт движению.",
+        "Рукоять уходит за голову."
+      ]
+    },
+    "en": {
+      "name": "Seated lat pulldown",
+      "steps": [
+        "Adjust the thigh pad for a snug fit. Sit with an overhand grip on the bar and lean back slightly.",
+        "Lower your shoulders. Bring your elbows down along your sides to pull the bar towards your upper chest.",
+        "Keep your torso steady as the bar rises. Straighten both arms under control."
+      ],
+      "mistakes": [
+        "You rock back and forth with each rep.",
+        "You pull the bar behind your head."
+      ]
+    },
+    "primary": [
+      "back"
+    ],
+    "secondary": [
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "cable"
+    ],
+    "movement": "verticalPull",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000012"
+    ],
+    "media": "latPulldown",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000012",
+    "version": 1,
+    "ru": {
+      "name": "Подтягивания прямым хватом",
+      "steps": [
+        "Обхватите перекладину ладонями от себя. Повисните на прямых руках и удерживайте корпус без раскачивания.",
+        "Направьте плечи вниз, затем тяните локти к бокам, пока подбородок не окажется на уровне перекладины.",
+        "Плавно опуститесь, разгибая локти и сохраняя контроль над движением."
+      ],
+      "mistakes": [
+        "Ноги раскачиваются и дают толчок вверх.",
+        "Вместо подъёма корпуса подбородок тянется вперёд."
+      ]
+    },
+    "en": {
+      "name": "Overhand pull-up",
+      "steps": [
+        "Grip the bar with your palms facing away and thumbs wrapped around it. Hang with straight arms and a still torso.",
+        "Set your shoulders down and draw your elbows towards your sides until your chin reaches bar height.",
+        "Lower yourself under control until your elbows are straight again."
+      ],
+      "mistakes": [
+        "Your legs swing to give you momentum.",
+        "You reach forward with your chin to finish the rep."
+      ]
+    },
+    "primary": [
+      "back"
+    ],
+    "secondary": [
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "pullupBar"
+    ],
+    "movement": "verticalPull",
+    "load": "bodyweight",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000011"
+    ],
+    "media": "pullup",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/191/pull-ups/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000013",
+    "version": 1,
+    "ru": {
+      "name": "Румынская тяга со штангой",
+      "steps": [
+        "Встаньте со штангой у передней поверхности бёдер. Слегка согните колени и удерживайте спину ровно.",
+        "Отводите таз назад. Опускайте гриф вдоль ног, пока не почувствуете натяжение сзади бедра.",
+        "Опираясь на стопы, разогните тазобедренные суставы. Вернитесь в исходное положение, удерживая штангу близко к ногам."
+      ],
+      "mistakes": [
+        "Гриф уходит вперёд от ног.",
+        "Вместо наклона от бёдер округляется спина."
+      ]
+    },
+    "en": {
+      "name": "Barbell Romanian deadlift",
+      "steps": [
+        "Stand with the bar against the front of your thighs. Keep your knees slightly bent and your spine neutral.",
+        "Move your hips back. Guide the bar down close to your legs until you feel tension in the back of your thighs.",
+        "Press your feet into the floor and extend your hips to stand, keeping the bar close."
+      ],
+      "mistakes": [
+        "The bar drifts away from your legs.",
+        "Your back rounds instead of hinging at the hips."
+      ]
+    },
+    "primary": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondary": [
+      "lowerBack"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "movement": "hinge",
+    "load": "total",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000014"
+    ],
+    "media": "romanianDeadlift",
+    "source": "https://www.acefitness.org/resources/everyone/exercise-library/317/romanian-deadlift/"
+  },
+  {
+    "id": "00000004-0000-4000-8000-000000000014",
+    "version": 1,
+    "ru": {
+      "name": "Румынская тяга с гантелями",
+      "steps": [
+        "Встаньте прямо с двумя гантелями перед бёдрами. Колени слегка согнуты.",
+        "Отведите таз назад и наклонитесь от бёдер. Ведите обе гантели близко к ногам, пока спина остаётся ровной.",
+        "Когда почувствуете натяжение сзади бедра, разогните тазобедренные суставы и вернитесь в стойку."
+      ],
+      "mistakes": [
+        "Колени продолжают сгибаться, как при приседании.",
+        "Гантели движутся далеко впереди ног."
+      ]
+    },
+    "en": {
+      "name": "Dumbbell Romanian deadlift",
+      "steps": [
+        "Stand tall with a dumbbell in each hand in front of your thighs. Keep your knees soft.",
+        "Send your hips back and hinge forward. Let both weights travel close to your legs while keeping your back neutral.",
+        "When you feel a stretch along the back of your thighs, extend your hips to stand upright."
+      ],
+      "mistakes": [
+        "Your knees keep bending as if you were squatting.",
+        "The weights swing out in front of your legs."
+      ]
+    },
+    "primary": [
+      "hamstrings",
+      "glutes"
+    ],
+    "secondary": [
+      "lowerBack"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement": "hinge",
+    "load": "perDumbbell",
+    "alternatives": [
+      "00000004-0000-4000-8000-000000000013"
+    ],
+    "media": "dumbbellRdl",
+    "source": "https://www.strengthlog.com/dumbbell-romanian-deadlift/"
   }
 ]

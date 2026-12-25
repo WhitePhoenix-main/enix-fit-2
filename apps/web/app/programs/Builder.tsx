@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   Layers,
+  LockKeyhole,
   Plus,
   Trash2,
   X,
@@ -35,8 +36,11 @@ import {
   move,
   newDay,
   setMode,
+  sharingBlocks,
+  type Draft,
   type DraftBlock,
   type DraftDay,
+  type SharingBlock,
 } from "./builderModel";
 import "./builder.css";
 
@@ -51,6 +55,69 @@ type Props = {
   onCancel: () => void;
   onSave: (plan: ProgramPlan) => void;
 };
+
+function SharingNotice({
+  library,
+  draft,
+  blocks,
+  locale,
+  edit,
+}: {
+  library: Library;
+  draft: Draft;
+  blocks: SharingBlock[];
+  locale: Profile["locale"];
+  edit: (target: SharingBlock) => void;
+}) {
+  if (!blocks.length) return null;
+  const t = builderText[locale];
+  function position(target: SharingBlock) {
+    const block = draft.blocks[target.blockIndex]!;
+    const day = block.days[target.dayIndex]!;
+    const item = day.items[target.index]!;
+    const id = target.role === "primary" ? item.exerciseId : item.alternativeId;
+    const exercise = library.exercises.find((row) => row.id === id);
+    return (
+      <button
+        key={target.itemId + target.role}
+        type="button"
+        data-builder-blocked={target.role}
+        onClick={() => edit(target)}
+      >
+        <span>
+          <small>
+            {t.block} {target.blockIndex + 1} ·{" "}
+            {day.name.trim() || t.day + " " + (target.dayIndex + 1)} ·{" "}
+            {target.index + 1}. {t.position[target.role]}
+          </small>
+          <b>{exercise?.[locale].name ?? t.missing}</b>
+        </span>
+        <ChevronRight size={18} aria-hidden />
+      </button>
+    );
+  }
+  return (
+    <Panel className="pb-sharing" data-builder-sharing>
+      <h2 className="pb-heading">
+        <LockKeyhole size={18} aria-hidden /> {t.limited} · {blocks.length}
+      </h2>
+      <p>
+        {blocks.some((b) => b.reason === "missing")
+          ? t.unavailablePlan
+          : t.privatePlan}
+      </p>
+      <div className="pb-sharing-list">{blocks.slice(0, 2).map(position)}</div>
+      {blocks.length > 2 && (
+        <details>
+          <summary>
+            {t.remaining} · {blocks.length - 2}
+          </summary>
+          <div className="pb-sharing-list">{blocks.slice(2).map(position)}</div>
+        </details>
+      )}
+    </Panel>
+  );
+}
 
 function Weeks({
   block,
@@ -175,6 +242,8 @@ export function Builder({
   const simplify = !pro && needsPro(draft);
   const [selected, select] = useState(draft.blocks[0]!.id);
   const [opened, open] = useState<string | null>(null);
+  const [target, setTarget] = useState<SharingBlock | null>(null);
+  const returnDay = useRef<number | null>(null);
   const [checked, check] = useState(false);
   const [resetAccepted, acceptReset] = useState(false);
   const needsConsent = resetsCoachEdits && !resetAccepted;
@@ -182,6 +251,14 @@ export function Builder({
   const form = useRef<HTMLFormElement>(null);
   const focus = useRef<"block" | "error" | null>(null);
   useLayoutEffect(() => {
+    if (returnDay.current != null) {
+      form.current
+        ?.querySelector<HTMLButtonElement>(
+          '[data-builder-day="' + returnDay.current + '"]',
+        )
+        ?.focus();
+      returnDay.current = null;
+    }
     if (focus.current === "block")
       form.current
         ?.querySelector<HTMLInputElement>("[data-builder-block-name]")
@@ -199,6 +276,10 @@ export function Builder({
   const result = useMemo(
     () => compilePlan(draft, library.exercises, Object.keys(muscles)),
     [draft, library.exercises, muscles],
+  );
+  const blocked = useMemo(
+    () => sharingBlocks(draft, library.exercises),
+    [draft, library.exercises],
   );
   const feedback: Feedback = (key) => {
     const issue = checked && result.issues.find((row) => row.key === key);
@@ -314,6 +395,17 @@ export function Builder({
         {checked && result.issues.length > 0 && (
           <Notice kind="error">{t.invalid}</Notice>
         )}
+        <SharingNotice
+          library={library}
+          draft={draft}
+          blocks={blocked}
+          locale={locale}
+          edit={(row) => {
+            select(row.blockId);
+            setTarget(row);
+            open(row.dayId);
+          }}
+        />
         <Panel className="pb-settings">
           <Input
             data-builder-name
@@ -600,6 +692,7 @@ export function Builder({
       </form>
       {current && (
         <BuilderDay
+          target={target}
           day={current}
           days={days}
           fixed={fixed}
@@ -609,7 +702,18 @@ export function Builder({
           issues={result.issues.filter((row) => row.dayId === current.id)}
           showErrors={checked}
           update={editDay}
-          onClose={() => open(null)}
+          onClose={() => {
+            if (
+              target &&
+              !blocked.some(
+                (row) =>
+                  row.itemId === target.itemId && row.role === target.role,
+              )
+            )
+              returnDay.current = target.dayIndex;
+            setTarget(null);
+            open(null);
+          }}
         />
       )}
       {confirm && (

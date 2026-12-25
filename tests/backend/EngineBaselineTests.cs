@@ -211,9 +211,9 @@ public sealed partial class PostgresTests
             // Same two days and movement order as programs/model.ts → examples.dumbbells.
             // The athlete explicitly selects the working weights and the double strategy.
             var dayA = new PlanDay(Guid.NewGuid(), "A", null,
-                [Movement("goblet", 10, "double"), Movement("dumbbellCurl", 5)]);
+                [Movement("goblet", 10, "double"), Movement("dumbbellRow", 5), Movement("dumbbellCurl", 5)]);
             var dayB = new PlanDay(Guid.NewGuid(), "B", null,
-                [Movement("pushup", null), Movement("goblet", 15, "double")]);
+                [Movement("pushup", null), Movement("goblet", 15, "double"), Movement("dumbbellRdl", 5)]);
             var block = new PlanBlock(Guid.NewGuid(), "1", [], [new(0, false)], [dayA, dayB]);
             var template = new ProgramPlan("Пара гантелей", "floating", new(2025, 1, 1), "UTC", "kg", [block]);
             var gym = await actor.SaveAsync<Gym>("gyms", new NewGym("Gym",

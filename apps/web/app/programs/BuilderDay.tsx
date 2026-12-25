@@ -2,8 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowLeftRight,
+  Copy,
   Dumbbell,
+  LockKeyhole,
   Plus,
+  TrendingUp,
   Trash2,
   X,
 } from "lucide-react";
@@ -23,16 +26,23 @@ import {
   type Text,
 } from "./BuilderFields";
 import {
+  copyWorkingWeight,
   freshGoal,
   freshItem,
+  keepsWeight,
   limits,
   move,
   replaceExercise,
+  replacements,
   strategies,
+  supportsDouble,
+  workingWeight,
   type DraftDay,
   type DraftGoal,
   type DraftItem,
   type Issue,
+  type SharingBlock,
+  type SharingRole,
 } from "./builderModel";
 
 type Props = {
@@ -44,6 +54,7 @@ type Props = {
   profile: Profile;
   issues: Issue[];
   showErrors: boolean;
+  target?: SharingBlock | null;
   update: (next: DraftDay) => void;
   onClose: () => void;
 };
@@ -67,12 +78,31 @@ function Catalog({
   const [query, search] = useState("");
   const t = builderText[locale];
   const lib = libraryText[locale];
+  const recommended =
+    picking.action === "add"
+      ? []
+      : replacements(
+          picking.item,
+          picking.action === "replace" ? "primary" : "alternative",
+          library.exercises,
+        );
+  const previous =
+    picking.action === "replace" &&
+    picking.item.sets.some((goal) => goal.weight.trim())
+      ? library.exercises.find((row) => row.id === picking.item.exerciseId)
+      : undefined;
+  const priority = (row: Exercise) => {
+    const index = recommended.indexOf(row);
+    return index < 0 ? 0 : recommended.length - index;
+  };
   const list = matches(library.exercises, library.gyms, {
     ...empty,
     query,
-  }).filter(
-    (row) => picking.action === "add" || row.id !== picking.item.exerciseId,
-  );
+  })
+    .filter(
+      (row) => picking.action === "add" || row.id !== picking.item.exerciseId,
+    )
+    .sort((a, b) => priority(b) - priority(a));
   return (
     <div className="pb pb-stack">
       <Button variant="quiet" className="pb-back" onClick={back}>
@@ -112,6 +142,13 @@ function Catalog({
             <span>
               <b>{row[locale].name}</b>
               <small>{lib.loads[row.load as keyof typeof lib.loads]}</small>
+              {row.custom && <small data-builder-personal>{t.personal}</small>}
+              {recommended.includes(row) && (
+                <small className="pb-compatible">{t.compatible}</small>
+              )}
+              {previous && !keepsWeight(previous, row) && (
+                <small>{t.weightWillClear}</small>
+              )}
             </span>
             <Plus size={19} />
           </button>
@@ -121,25 +158,111 @@ function Catalog({
   );
 }
 
+function TransferWarnings({
+  item,
+  library,
+  locale,
+  choose,
+}: {
+  item: DraftItem;
+  library: Library;
+  locale: Profile["locale"];
+  choose: (role: SharingRole, row: Exercise) => void;
+}) {
+  const t = builderText[locale];
+  const loads = libraryText[locale].loads;
+  const positions = (["primary", "alternative"] as const).flatMap((role) => {
+    const id = role === "primary" ? item.exerciseId : item.alternativeId;
+    if (id === null) return [];
+    const exercise = library.exercises.find((row) => row.id === id);
+    if (exercise?.custom === false) return [];
+    return [{ role, exercise }];
+  });
+  if (!positions.length) return null;
+  return (
+    <div className="pb-private">
+      <strong>
+        <LockKeyhole size={16} aria-hidden />
+        {t.limited}
+      </strong>
+      {positions.some(({ exercise }) => exercise) && <p>{t.privateHint}</p>}
+      {positions.map(({ role, exercise }) => {
+        const suggestions = replacements(item, role, library.exercises);
+        const hasWeight =
+          role === "primary" && item.sets.some((goal) => goal.weight.trim());
+        return (
+          <div
+            key={role}
+            id={item.id + "-" + role}
+            role="group"
+            aria-label={t.limited + " · " + t.position[role]}
+            tabIndex={-1}
+            data-builder-private={role}
+            className="pb-replacement"
+          >
+            <b>
+              {t.position[role]} · {exercise?.[locale].name ?? t.missing}
+            </b>
+            {!exercise && <p>{t.unavailableHint}</p>}
+            <p className="pb-hint">
+              {suggestions.length ? t.editorials : t.chooseManually}
+            </p>
+            <div className="pb-sharing-list">
+              {suggestions.map((row) => (
+                <button
+                  type="button"
+                  key={row.id}
+                  data-builder-suggest={row.id}
+                  onClick={() => choose(role, row)}
+                >
+                  <span>
+                    <b>{row[locale].name}</b>
+                    <small>
+                      {loads[row.load as keyof typeof loads]}
+                      {hasWeight &&
+                        !keepsWeight(exercise, row) &&
+                        " · " + t.weightWillClear}
+                    </small>
+                  </span>
+                  <ArrowLeftRight size={17} aria-hidden />
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Goal({
   goal,
   index,
-  weighted,
+  load,
   unit,
   t,
   feedback,
   update,
   remove,
+  copyWeight,
 }: {
   goal: DraftGoal;
   index: number;
-  weighted: boolean;
+  load?: string;
   unit: string;
   t: Text;
   feedback: Feedback;
   update: (goal: DraftGoal) => void;
   remove?: () => void;
+  copyWeight?: { enabled: boolean; done: boolean; apply: () => void };
 }) {
+  const weighted = load !== "bodyweight";
+  const weightLabel =
+    load === "perDumbbell"
+      ? t.singleWeight
+      : load === "total"
+        ? t.totalWeight
+        : t.weight;
   function measure(
     key: "weight" | "rir" | "rpe" | "repsMin" | "repsMax",
     label: string,
@@ -189,12 +312,26 @@ function Goal({
             <option value="warmup">{t.warmup}</option>
           </select>
         </label>
-        {weighted && measure("weight", t.weight + ", " + unit)}
+        {weighted && measure("weight", weightLabel + ", " + unit)}
         {measure("repsMin", t.repsMin)}
         {measure("repsMax", t.repsMax)}
         {measure("rir", "RIR")}
         {measure("rpe", "RPE")}
       </div>
+      {copyWeight && (
+        <div className="pb-copy-weight">
+          <Button
+            variant="quiet"
+            data-builder-copy-weight
+            disabled={!copyWeight.enabled}
+            onClick={copyWeight.apply}
+          >
+            <Copy size={16} aria-hidden />
+            {t.copyWork}
+          </Button>
+          {copyWeight.done && <small role="status">{t.copiedWork}</small>}
+        </div>
+      )}
     </fieldset>
   );
 }
@@ -209,11 +346,15 @@ function Item({
   feedback,
   update,
   pick,
+  choose,
+  cleared,
 }: Pick<Props, "day" | "profile" | "library" | "unit" | "update"> & {
   item: DraftItem;
   index: number;
   feedback: Feedback;
   pick: (picking: Picking) => void;
+  choose: (role: SharingRole, row: Exercise) => void;
+  cleared: boolean;
 }) {
   const { locale } = profile;
   const t = builderText[locale];
@@ -225,7 +366,22 @@ function Item({
   const name = exercise?.[locale].name ?? t.missing;
   const strategyLabels = scheduleText[locale].strategy;
   const pro = profile.entitlements?.pro === true;
+  const strategy = useRef<HTMLSelectElement>(null);
   const adding = useRef(false);
+  const [copied, mark] = useState<DraftGoal[] | null>(null);
+  const work = item.sets.filter((row) => row.kind === "work");
+  const copy =
+    exercise && exercise.load !== "bodyweight" && work.length > 1
+      ? {
+          enabled: workingWeight(item) !== null,
+          done: copied === item.sets,
+          apply() {
+            const { sets } = copyWorkingWeight(item);
+            change({ sets });
+            mark(sets);
+          },
+        }
+      : undefined;
   useLayoutEffect(() => {
     if (!adding.current) return;
     adding.current = false;
@@ -268,7 +424,7 @@ function Item({
             {index + 1}. {name}
           </h3>
           {exercise && (
-            <small className="pb-hint">
+            <small className="pb-hint" data-builder-load={exercise.load}>
               {lib.loads[exercise.load as keyof typeof lib.loads]}
             </small>
           )}
@@ -320,7 +476,8 @@ function Item({
           </Button>
           {item.alternativeId && (
             <IconButton
-              label={t.remove + " · " + t.alternate}
+              data-builder-remove-alternative
+              label={t.removeAlternate}
               onClick={() => change({ alternativeId: null })}
             >
               <X size={18} />
@@ -331,10 +488,17 @@ function Item({
       {(missing || altError) && (
         <span className="pb-error">{missing ?? altError}</span>
       )}
+      {cleared && (
+        <p data-builder-weight-reset className="pb-reset" role="status">
+          {exercise?.load === "bodyweight" ? t.bodyweightReset : t.weightReset}
+        </p>
+      )}
+      <TransferWarnings {...{ item, library, locale, choose }} />
       <div className="pb-item-fields">
         <label className="field">
           {t.strategy}
           <select
+            ref={strategy}
             data-builder-strategy
             value={item.strategy}
             onChange={(event) => change({ strategy: event.target.value })}
@@ -375,6 +539,27 @@ function Item({
           error={feedback(item.id + ".rest")}
         />
       </div>
+      {exercise &&
+        supportsDouble(exercise) &&
+        work.length > 0 &&
+        (item.strategy === "double" ? (
+          <p className="pb-hint" data-builder-double-hint>
+            {t.doubleHint}
+          </p>
+        ) : (
+          <Button
+            variant="quiet"
+            className="pb-double"
+            data-builder-double
+            onClick={() => {
+              change({ strategy: "double" });
+              strategy.current?.focus();
+            }}
+          >
+            <TrendingUp size={18} aria-hidden />
+            {t.useDouble}
+          </Button>
+        ))}
       <div className="pb-goals">
         {item.sets.map((goal, at) => (
           <Goal
@@ -383,7 +568,8 @@ function Item({
             goal={goal}
             unit={t[unit]}
             t={t}
-            weighted={exercise?.load !== "bodyweight"}
+            load={exercise?.load}
+            copyWeight={goal.id === work[0]?.id ? copy : undefined}
             feedback={feedback}
             update={(next) =>
               change({
@@ -420,6 +606,7 @@ export function BuilderDay({
   unit,
   issues,
   showErrors,
+  target,
   update,
   onClose,
 }: Props) {
@@ -427,6 +614,7 @@ export function BuilderDay({
   const t = builderText[locale];
   const [picking, pick] = useState<Picking | null>(null);
   const [checked, check] = useState(showErrors);
+  const [cleared, rememberCleared] = useState<DraftGoal[] | null>(null);
   const editor = useRef<HTMLDivElement>(null);
   const feedback: Feedback = (key) => {
     const issue = checked && issues.find((row) => row.key === key);
@@ -443,6 +631,22 @@ export function BuilderDay({
   // Sheet focuses its close button when its title changes. Respect any other
   // focus target the user has already chosen.
   useEffect(() => {
+    if (target && !picking && !returning.current) {
+      // On first open Radix mounts its portal after the parent effect.
+      const frame = requestAnimationFrame(() => {
+        if (
+          document.activeElement !== document.body &&
+          !document.activeElement?.matches(".sheet-head button")
+        )
+          return;
+        const notice = document.getElementById(
+          target.itemId + "-" + target.role,
+        );
+        notice?.focus({ preventScroll: true });
+        notice?.scrollIntoView({ block: "center" });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     if (
       document.activeElement !== document.body &&
       !document.activeElement?.matches(".sheet-head button")
@@ -462,7 +666,7 @@ export function BuilderDay({
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "nearest" });
     } else if (showErrors) focusInvalid(editor.current);
-  }, [picking, showErrors]);
+  }, [picking, showErrors, target]);
   function back(itemId?: string) {
     returning.current = itemId ?? "add";
     pick(null);
@@ -475,18 +679,30 @@ export function BuilderDay({
       back(item.id);
       return;
     }
-    const previous = library.exercises.find(
-      (e) => e.id === picking.item.exerciseId,
+    substitute(
+      picking.item,
+      picking.action === "replace" ? "primary" : "alternative",
+      row,
     );
+    back(picking.item.id);
+  }
+  function substitute(item: DraftItem, role: SharingRole, row: Exercise) {
+    const previous = library.exercises.find((e) => e.id === item.exerciseId);
     const next =
-      picking.action === "replace"
-        ? replaceExercise(picking.item, previous, row)
-        : { ...picking.item, alternativeId: row.id };
+      role === "primary"
+        ? replaceExercise(item, previous, row)
+        : { ...item, alternativeId: row.id };
+    if (role === "primary")
+      rememberCleared(
+        item.sets.some((goal) => goal.weight.trim()) &&
+          !keepsWeight(previous, row)
+          ? next.sets
+          : null,
+      );
     update({
       ...day,
       items: day.items.map((item) => (item.id === next.id ? next : item)),
     });
-    back(next.id);
   }
   useLayoutEffect(() => {
     if (checked && !showErrors) focusInvalid(editor.current);
@@ -581,6 +797,11 @@ export function BuilderDay({
             {day.items.map((item, index) => (
               <Item
                 key={item.id}
+                cleared={cleared === item.sets}
+                choose={(role, row) => {
+                  substitute(item, role, row);
+                  document.getElementById(item.id + "-title")?.focus();
+                }}
                 {...{
                   item,
                   index,

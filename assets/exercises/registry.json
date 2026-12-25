@@ -57,6 +57,48 @@
       "exerciseId": "00000004-0000-4000-8000-000000000008",
       "exerciseVersion": 1,
       "status": "local"
+    },
+    {
+      "key": "barbellRow",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000009",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "dumbbellRow",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000010",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "latPulldown",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000011",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "pullup",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000012",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "romanianDeadlift",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000013",
+      "exerciseVersion": 1,
+      "status": "local"
+    },
+    {
+      "key": "dumbbellRdl",
+      "version": 1,
+      "exerciseId": "00000004-0000-4000-8000-000000000014",
+      "exerciseVersion": 1,
+      "status": "local"
     }
   ]
 }

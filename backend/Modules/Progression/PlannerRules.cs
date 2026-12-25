@@ -9,13 +9,14 @@ namespace EnixFit.Progression;
 // Each calculation has its own immutable inputs. No clock, stored mode or random tie-breakers.
 public sealed partial class PlannerRules
 {
-    private const string Version = "ENIX-PLAN-01";
+    private const string Version = "ENIX-PLAN-02";
     private const int SetupSeconds = 300;
     private readonly PlannerRequest request;
     private readonly Dictionary<Guid, Exercise> byId;
     private readonly HashSet<string> gear;
     private readonly HashSet<Guid> preferred;
     private readonly Exercise[] eligible;
+    private readonly bool hasBeginnerCableOption;
     private readonly Dictionary<Guid, List<Guid>> evidence = [];
     private readonly int historyCount;
 
@@ -39,6 +40,8 @@ public sealed partial class PlannerRules
         gear.Add("none");
         preferred = request.PreferredIds.ToHashSet();
         eligible = catalog.Where(e => Problem(e.Id) == null).OrderBy(e => e.Id).ToArray();
+        hasBeginnerCableOption = request.Experience == "new" &&
+            eligible.Any(e => e.Movement == "verticalPull" && e.Equipment.Contains("cable"));
         var recent = history.Where(s => s.Status == "completed" && s.FinishedAt != null)
             .OrderByDescending(s => s.FinishedAt).ThenByDescending(s => s.Id).Take(50).ToArray();
         historyCount = recent.Length;
@@ -65,10 +68,33 @@ public sealed partial class PlannerRules
     private static int Cost(int count, int rest) => 60 + 45 * count + (count - 1) * rest;
     private static int Cost(PlanItem item) => Cost(item.Sets.Length, item.RestSeconds);
 
+    private static string? Pattern(string movement) => movement switch
+    {
+        "squat" or "hinge" => movement,
+        "horizontalPush" or "press" => "push",
+        "horizontalPull" or "verticalPull" or "pull" => "pull",
+        _ => null
+    };
+
+    // Cover the basic movement patterns before a second direction of pull.
+    // The generic pull key predates the direction labels and promises neither one.
+    private static int CoverageGain(Exercise exercise, HashSet<string> movements)
+    {
+        if (Pattern(exercise.Movement) is not { } pattern) return 0;
+        if (!movements.Any(movement => Pattern(movement) == pattern)) return 2;
+        return exercise.Movement is "horizontalPull" or "verticalPull" &&
+            !movements.Contains(exercise.Movement) ? 1 : 0;
+    }
+
+    private bool DeferPullUp(Exercise exercise) => hasBeginnerCableOption && exercise.Movement == "verticalPull" &&
+        exercise.Load == "bodyweight" && exercise.Equipment.Contains("pullupBar") &&
+        !preferred.Contains(exercise.Id) && Familiarity(exercise) == 0;
+
     private string? Problem(Guid id)
     {
         if (!byId.TryGetValue(id, out var exercise) || request.ExcludedIds.Contains(id) ||
-            request.ExcludedMovements.Contains(exercise.Movement)) return "excluded";
+            request.ExcludedMovements.Contains(exercise.Movement) ||
+            (Pattern(exercise.Movement) == "pull" && request.ExcludedMovements.Contains("pull"))) return "excluded";
         return exercise.Equipment.All(gear.Contains) ? null : "equipment";
     }
 
@@ -142,7 +168,7 @@ public sealed partial class PlannerRules
             issues.Add(new("priority", true, null, null, null, muscle));
         foreach (var id in preferred.Except(used).Where(id => Problem(id) == null).Order())
             issues.Add(new("preferredMissing", false, null, null, id, null));
-        if (!movements.Contains("pull")) issues.Add(new("noPull", false, null, null, null, null));
+        if (!movements.Any(m => Pattern(m) == "pull")) issues.Add(new("noPull", false, null, null, null, null));
         if (!movements.Contains("hinge")) issues.Add(new("noHinge", false, null, null, null, null));
         if (evidence.Count == 0) issues.Add(new("noHistory", false, null, null, null, null));
         return new(owner, Version, issues.Any(i => i.Blocking) ? null : plan, days.ToArray(), issues.ToArray(),

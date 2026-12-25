@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Profile, ProgramView, Library, PlanSlot } from "@enix/api-client";
 import {
   template,
+  hasTemplate,
   editablePreview,
   exampleKeys,
   examples,
@@ -64,6 +65,77 @@ const base = (view: ProgramView) =>
     { userId: profile.id, programs: [view] },
   );
 describe("program handoff", () => {
+  it("keeps all four examples and offers a three-day Free cycle with a press, two kinds of pull and legs", () => {
+    expect(exampleKeys).toEqual(
+      expect.arrayContaining([
+        "body",
+        "barbell",
+        "cycle",
+        "dumbbells",
+        "threeDays",
+      ]),
+    );
+    const key = exampleKeys.find((key) => String(key) === "threeDays")!;
+    expect(hasTemplate(library, key)).toBe(true);
+    const old = {
+      ...library,
+      exercises: library.exercises.filter((x) => x.media !== "dumbbellRow"),
+    };
+    expect(hasTemplate(old, key)).toBe(false);
+    expect(
+      hasTemplate(
+        {
+          ...old,
+          exercises: [
+            ...old.exercises,
+            { ...library.exercises[0]!, custom: true, media: "dumbbellRow" },
+          ],
+        },
+        key,
+      ),
+    ).toBe(false);
+    const sample = template(profile, library, key);
+    expect(sample.mode).toBe("floating");
+    const days = sample.blocks[0]!.days;
+    expect(days).toHaveLength(3);
+    const all = days.flatMap((day) => day.items);
+    const ids = all.map((item) => item.exerciseId);
+    expect(
+      library.exercises
+        .filter((x) => ids.includes(x.id))
+        .map((x) => x.movement),
+    ).toEqual(
+      expect.arrayContaining([
+        "squat",
+        "hinge",
+        "horizontalPush",
+        "horizontalPull",
+        "verticalPull",
+      ]),
+    );
+    expect(all.every((item) => item.strategy === "manual")).toBe(true);
+    expect(days[0]!.items[0]!.sets.map((g) => [g.repsMin, g.repsMax])).toEqual([
+      [6, 8],
+      [6, 8],
+    ]);
+  });
+  it.each(["cycle", "barbell", "dumbbells"] as const)(
+    "includes a row and hip hinge for %s without more equipment",
+    (kind) => {
+      const movements = template(
+        profile,
+        library,
+        kind,
+      ).blocks[0]!.days.flatMap((day) =>
+        day.items.map(
+          (item) => catalog.find((e) => e.id === item.exerciseId)!.movement,
+        ),
+      );
+      expect(movements).toEqual(
+        expect.arrayContaining(["horizontalPull", "hinge"]),
+      );
+    },
+  );
   it.each(exampleKeys)(
     "keeps %s within the advertised equipment and passes builder validation",
     (kind) => {

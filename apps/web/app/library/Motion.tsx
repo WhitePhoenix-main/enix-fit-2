@@ -5,7 +5,9 @@ import { Pause, Play } from "lucide-react";
 import { Button } from "@enix/ui";
 import {
   add,
+  freeWeights,
   movements,
+  motionFrame,
   pose,
   type Movement,
   type Point,
@@ -13,18 +15,15 @@ import {
 } from "./motionGeometry";
 import "./motion.css";
 
-type Props = { media: string; locale: "ru" | "en"; compact?: boolean };
-type XY = readonly [number, number];
-const labels: Record<Movement, [string, string]> = {
-  squat: ["Приседание без веса", "Bodyweight squat"],
-  goblet: ["Приседание с гантелью у груди", "Goblet squat"],
-  pushup: ["Отжимание от пола", "Push-up"],
-  kneePushup: ["Отжимание с колен", "Knee push-up"],
-  bench: ["Жим штанги лёжа", "Barbell bench press"],
-  dumbbellBench: ["Жим гантелей лёжа", "Dumbbell bench press"],
-  dumbbellCurl: ["Сгибание рук с гантелями", "Dumbbell curl"],
-  barbellCurl: ["Сгибание рук со штангой", "Barbell curl"],
+type PlayerProps = {
+  media: string;
+  locale: "ru" | "en";
+  name: string;
+  compact?: false;
 };
+type Props =
+  PlayerProps | { media: string; locale: "ru" | "en"; compact: true };
+type XY = readonly [number, number];
 
 function bone(start: XY, end: XY) {
   const x = end[0] - start[0],
@@ -86,7 +85,10 @@ function Body({ p }: { p: Pose }) {
     head = project(p.head);
   const torso = bone(hip, shoulder);
   const angle = torso.angle + 90;
-  const headTilt = p.push || p.bench ? angle : angle * 0.42;
+  const headTilt =
+    p.push || p.bench || p.row || p.deadlift || p.overhead
+      ? angle
+      : angle * 0.42;
   return (
     <>
       <Segment from={shoulder} to={head} width={7} end={6} color="#99a8af" />
@@ -150,7 +152,7 @@ function Leg({ p, near }: { p: Pose; near: boolean }) {
         highlight={near}
       />
       <g
-        transform={`translate(${ankle}) rotate(${p.push ? 49 : 0}) scale(${p.push ? 0.9 : 1})`}
+        transform={`translate(${ankle}) rotate(${p.push ? 49 : p.hanging ? 22 : 0}) scale(${p.push ? 0.9 : 1})`}
       >
         <path fill="#495966" d="M-6 -2 L3 -1 Q5 3 14 3 Q19 3 18 7 L-6 7Z" />
         <path
@@ -177,9 +179,15 @@ function Arm({ p, near, free }: { p: Pose; near: boolean; free: boolean }) {
         width={7.4}
         end={4.9}
         color={skin}
-        highlight={near && p.curl}
+        highlight={near && (p.curl || p.row || !!p.overhead)}
       />
-      <Segment from={b} to={c} width={5} end={3.2} color={skin} />
+      <Segment
+        from={b}
+        to={c}
+        width={5}
+        end={3.2}
+        color={p.overhead && near ? "#e4ecee" : skin}
+      />
       <g transform={`translate(${c}) rotate(${free ? bone(b, c).angle : 0})`}>
         {p.push || free ? (
           <path d="M-3 -1 L3 -1 L12 1 Q15 2 14 4 H-4Z" fill={skin} />
@@ -237,26 +245,22 @@ function Bench({ p }: { p: Pose }) {
 
 function Weight({
   p,
-  wrist,
-  bar = false,
+  weight,
 }: {
   p: Pose;
-  wrist: Point;
-  bar?: boolean;
+  weight: NonNullable<ReturnType<typeof freeWeights>["near"]>;
 }) {
-  const center: Point = bar ? [wrist[0], wrist[1], 0] : wrist;
-  const span = bar ? (p.bench ? 72 : 56) : 11;
-  const radius = bar ? (p.bench ? 15 : 12) : 6.5;
-  const at = (z: number) => p.project(add(center, [0, 0, z]));
+  const { span, radius, bar, neutral, hands } = weight;
+  const at = (offset: number) => p.project(weight.at(offset));
   return (
-    <>
+    <g data-motion-load={bar ? "barbell" : "dumbbell"}>
       <polyline
         points={`${at(-span - 5)} ${at(span + 5)}`}
         stroke="#b6c6d1"
         strokeWidth={bar ? 3.5 : 3}
         strokeLinecap="round"
       />
-      {(bar ? [p.far.wrist, p.near.wrist] : [wrist]).map((hand) => (
+      {hands.map((hand) => (
         <rect
           key={hand[2]}
           transform={`translate(${p.project(hand)})`}
@@ -273,7 +277,7 @@ function Weight({
           {[-3, 3].map((offset) => (
             <g
               key={offset}
-              transform={`translate(${at(z + offset)}) scale(.79 1)`}
+              transform={`translate(${at(z + offset)}) scale(${neutral ? 0.6 : p.deadlift && !bar ? 0.54 : 0.79} 1)`}
             >
               <circle
                 r={radius}
@@ -296,7 +300,223 @@ function Weight({
           ))}
         </g>
       ))}
-    </>
+    </g>
+  );
+}
+
+function lineThrough(p: Pose, ...points: Point[]) {
+  return points.map((point) => p.project(point).join(",")).join(" ");
+}
+
+function PulldownMachine({ p }: { p: Pose }) {
+  const machine = p.overhead?.machine;
+  if (!machine || !p.overhead) return null;
+  const { pulley, returnPulley, plates, seat } = machine;
+  const base: Point = [returnPulley[0], 0, 0];
+  const poly = (...points: Point[]) => lineThrough(p, ...points);
+  const seatCorner = (x: number, y: number, z: number) => add(seat, [x, y, z]);
+  return (
+    <g
+      data-motion-machine="pulldown"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <g fill="none">
+        <path
+          d={`M${poly([-15, 0, 0], base, returnPulley, pulley)}`}
+          stroke="#435664"
+          strokeWidth="7"
+        />
+        <polyline
+          points={poly([0, 0, 0], seat)}
+          stroke="#677d89"
+          strokeWidth="6"
+        />
+        {[-1, 1].map((s) => (
+          <polyline
+            key={s}
+            points={poly(
+              add(base, [0, 0, s * 10]),
+              add(returnPulley, [0, 0, s * 10]),
+            )}
+            stroke="#758692"
+            strokeWidth="1.6"
+          />
+        ))}
+        <polyline
+          points={poly(p.overhead.center, pulley, returnPulley, plates)}
+          stroke="#b6c7cd"
+          strokeWidth="1.4"
+        />
+        <polyline
+          points={poly(add(base, [0, 0, -20]), add(base, [0, 0, 20]))}
+          stroke="#566a78"
+          strokeWidth="5"
+        />
+      </g>
+      {[pulley, returnPulley].map((point) => (
+        <g key={point[0]} transform={`translate(${p.project(point)})`}>
+          <circle r="5" fill="#26353e" stroke="#93a7b3" strokeWidth="1.2" />
+          <circle r="1.8" fill="#c6d6dd" />
+        </g>
+      ))}
+      <g transform={`translate(${p.project(plates)})`}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect
+            key={i}
+            x="-11"
+            y={i * 5}
+            rx="1.5"
+            width="22"
+            height="4.3"
+            stroke="#78909d"
+            strokeWidth=".6"
+            fill="#384b57"
+          />
+        ))}
+        <circle cx="-4" cy="22" r="1.8" fill="var(--motion-lime)" />
+      </g>
+      <polygon
+        points={poly(
+          seatCorner(-15, 0, -15),
+          seatCorner(18, 0, -15),
+          seatCorner(18, 0, 15),
+          seatCorner(-15, 0, 15),
+        )}
+        fill="#607583"
+      />
+      <polygon
+        points={poly(
+          seatCorner(-15, 0, 15),
+          seatCorner(18, 0, 15),
+          seatCorner(18, -7, 15),
+          seatCorner(-15, -7, 15),
+        )}
+        fill="#344351"
+        stroke="#8293a1"
+        strokeWidth=".9"
+      />
+      <polygon
+        points={poly(
+          seatCorner(18, 0, 15),
+          seatCorner(18, 0, -15),
+          seatCorner(18, -7, -15),
+          seatCorner(18, -7, 15),
+        )}
+        fill="#52616e"
+      />
+    </g>
+  );
+}
+
+function ThighPad({ p }: { p: Pose }) {
+  const machine = p.overhead?.machine;
+  if (!machine) return null;
+  const { pad, returnPulley } = machine;
+  const near = add(pad, [0, 0, 23]);
+  const far = add(pad, [0, 0, -23]);
+  return (
+    <g>
+      <polyline
+        points={lineThrough(p, pad, [returnPulley[0], pad[1], 0])}
+        stroke="#697f8d"
+        strokeWidth="4"
+      />
+      <polyline
+        points={lineThrough(p, far, near)}
+        stroke="#233440"
+        strokeWidth="9"
+        strokeLinecap="round"
+      />
+      <polyline
+        points={lineThrough(p, add(far, [0, 3, 0]), add(near, [0, 3, 0]))}
+        stroke="#899eaa"
+        strokeWidth="1.1"
+      />
+      <circle
+        transform={`translate(${p.project(near)})`}
+        r="4.4"
+        fill="#405462"
+        stroke="#a2b3bf"
+      />
+    </g>
+  );
+}
+
+function OverheadBar({ p }: { p: Pose }) {
+  if (!p.overhead) return null;
+  const { center, grip, span, drop } = p.overhead;
+  const pos = (z: number, y = 0) => add(center, [0, y, z]);
+  const poly = (...points: Point[]) => lineThrough(p, ...points);
+  return (
+    <g
+      data-motion-load={p.hanging ? "pullup-bar" : "pulldown-bar"}
+      strokeLinecap="round"
+    >
+      <polyline
+        points={poly(
+          pos(-span, drop),
+          pos(-grip - 6),
+          pos(grip + 6),
+          pos(span, drop),
+        )}
+        fill="none"
+        stroke="#a1b7c3"
+        strokeWidth="3.6"
+      />
+      {!p.hanging && (
+        <circle
+          transform={`translate(${p.project(center)})`}
+          r="3"
+          fill="#435663"
+          stroke="#d1dce1"
+          strokeWidth="1.3"
+        />
+      )}
+      {[-1, 1].map((s) => (
+        <g key={s}>
+          {p.hanging && (
+            <>
+              <polyline
+                points={poly(pos(span * s), pos(span * s, 17))}
+                stroke="#546774"
+                strokeWidth="6"
+              />
+              <polyline
+                points={poly(pos((span - 6) * s, 17), pos((span + 6) * s, 17))}
+                stroke="#889ca7"
+                strokeWidth="4"
+              />
+            </>
+          )}
+          <polyline
+            points={poly(pos((grip - 7) * s), pos((grip + 6) * s))}
+            stroke="#344653"
+            strokeWidth="4.2"
+          />
+          <polyline
+            points={poly(pos((grip - 8) * s), pos((grip - 7) * s))}
+            stroke="var(--motion-lime)"
+            strokeWidth="3.8"
+          />
+          <g transform={`translate(${p.project(pos(grip * s))})`}>
+            <rect
+              x="-4.2"
+              y="-3.6"
+              width="8.4"
+              height="6.8"
+              rx="2.3"
+              fill={s > 0 ? "#d2dee1" : "#b2c4cd"}
+            />
+            <path
+              d="M-1.6 -2.6 V1.1 M1 -2.6 V1.1"
+              stroke="#92a9b5"
+              strokeWidth=".7"
+            />
+          </g>
+        </g>
+      ))}
+    </g>
   );
 }
 
@@ -312,17 +532,8 @@ function Figure({
   description: string;
 }) {
   const p = pose(media, progress);
-  const bar = media === "bench" || media === "barbellCurl";
-  const pair = media === "dumbbellBench" || media === "dumbbellCurl";
-  const box = p.push
-    ? compact
-      ? "-105 -84 210 127"
-      : "-105 -94 210 127"
-    : p.bench
-      ? "-110 -138 220 159"
-      : compact && !p.curl
-        ? "-90 -150 180 164"
-        : "-103 -194 206 208";
+  const weights = freeWeights(media, p);
+  const box = motionFrame(p, compact).join(" ");
   return (
     <svg
       viewBox={box}
@@ -331,20 +542,24 @@ function Figure({
       aria-hidden={compact}
       className="motion-figure"
     >
-      <ellipse
-        cx="0"
-        cy="0"
-        rx={p.push ? 96 : p.bench ? 87 : 49}
-        ry="6"
-        fill="#06090d"
-        opacity=".72"
-      />
+      {!(compact && p.hanging) && (
+        <ellipse
+          cx="0"
+          cy="0"
+          rx={p.push ? 96 : p.bench ? 87 : p.hanging ? 24 : 49}
+          ry="6"
+          fill="#06090d"
+          opacity=".72"
+        />
+      )}
       {p.bench && <Bench p={p} />}
+      {p.overhead?.machine && <PulldownMachine p={p} />}
       <Leg p={p} near={false} />
       <Arm p={p} near={false} free={media === "squat"} />
-      {pair && <Weight p={p} wrist={p.far.wrist} />}
+      {weights.far && <Weight p={p} weight={weights.far} />}
       <Body p={p} />
       <Leg p={p} near />
+      {p.overhead?.machine && <ThighPad p={p} />}
       {media === "goblet" && (
         <g transform={`translate(${p.project(add(p.shoulder, [20, -6, 0]))})`}>
           <rect x="-2" y="0" width="4" height="18" fill="#a7b7c1" />
@@ -371,12 +586,13 @@ function Figure({
         </g>
       )}
       <Arm p={p} near free={media === "squat"} />
-      {(bar || pair) && <Weight p={p} wrist={p.near.wrist} bar={bar} />}
+      {weights.near && <Weight p={p} weight={weights.near} />}
+      {p.overhead && <OverheadBar p={p} />}
     </svg>
   );
 }
 
-function Player({ media, locale }: Props & { media: Movement }) {
+function Player({ media, locale, name }: PlayerProps & { media: Movement }) {
   const ru = locale === "ru";
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0.85);
@@ -417,7 +633,7 @@ function Player({ media, locale }: Props & { media: Movement }) {
         media={media}
         progress={progress}
         compact={false}
-        description={labels[media][ru ? 0 : 1]}
+        description={name}
       />
       <div className="motion-controls">
         <span>{ru ? "Схема движения" : "Movement diagram"}</span>

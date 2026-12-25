@@ -94,7 +94,7 @@ function Filters({ form, change, lang, library }: SettingsProps) {
           <Checks
             attr="movement"
             label={t.movements}
-            options={lib.movements}
+            options={{ ...lib.movements, pull: t.allPulls }}
             checked={form.excludedMovements}
             select={(excludedMovements) => change({ excludedMovements })}
           />

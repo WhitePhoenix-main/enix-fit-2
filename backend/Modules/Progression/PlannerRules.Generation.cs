@@ -20,7 +20,7 @@ public sealed partial class PlannerRules
         int Changes(Exercise[] choices) => choices.Count(e => !present.Contains(e.Id));
         var covers = new Dictionary<(int Mask, int Size), Exercise[]> { [(0, 0)] = [] };
         foreach (var exercise in eligible.OrderByDescending(e => preferred.Contains(e.Id))
-            .ThenByDescending(Familiarity).ThenBy(e => e.Id))
+            .ThenByDescending(Familiarity).ThenBy(DeferPullUp).ThenBy(e => e.Id))
         {
             int mask = 0;
             for (int i = 0; i < request.Priorities.Length; i++)
@@ -56,6 +56,7 @@ public sealed partial class PlannerRules
         var days = Enumerable.Range(0, request.CycleDays).Select(_ => new List<Exercise>()).ToArray();
         var visits = new Dictionary<Guid, int>();
         var required = Cover(capacity * days.Length, []);
+        var cycleMovements = required.Select(e => e.Movement).ToHashSet();
         for (int i = 0; i < required.Length; i++)
         {
             days[i % days.Length].Add(required[i]);
@@ -70,12 +71,15 @@ public sealed partial class PlannerRules
                         (!movements.Contains(e.Movement) || preferred.Contains(e.Id) && !visits.ContainsKey(e.Id)))
                     .OrderByDescending(e => preferred.Contains(e.Id) && !visits.ContainsKey(e.Id))
                     .ThenByDescending(e => !movements.Contains(e.Movement))
+                    .ThenByDescending(e => CoverageGain(e, cycleMovements))
                     .ThenByDescending(e => preferred.Contains(e.Id))
+                    .ThenBy(DeferPullUp)
                     .ThenBy(e => visits.GetValueOrDefault(e.Id))
                     .ThenByDescending(Familiarity).ThenBy(e => e.Id).FirstOrDefault();
                 if (pick == null) break;
                 day.Add(pick);
                 movements.Add(pick.Movement);
+                cycleMovements.Add(pick.Movement);
                 visits[pick.Id] = visits.GetValueOrDefault(pick.Id) + 1;
             }
         }

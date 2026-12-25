@@ -139,7 +139,8 @@ describe("R02 · set editor", () => {
       onSkip: vi.fn(),
     });
     expect(first).toContain("Per dumbbell");
-    expect(first).toContain("Weight, lb");
+    expect(first).toContain("Per dumbbell, lb");
+    expect(first).not.toContain("Total weight, lb");
     expect(first).toContain('value="52.5"');
     expect(html).toContain("Skip set");
     expect(html).toContain("data-skip-set");

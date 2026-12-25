@@ -14,6 +14,7 @@ import {
   AccountError,
   isFeatureRequired,
   type AppliedTarget,
+  type Library,
   changeProgram,
   type ProgramBook,
   type ProgramCommand,
@@ -40,6 +41,7 @@ import {
   template,
   type Template,
   exampleKeys,
+  hasTemplate,
   examples,
   editablePreview,
 } from "./model";
@@ -119,6 +121,7 @@ function ProgramCard({
 function Book({
   state,
   book,
+  library,
   pro,
   locale,
   date,
@@ -129,6 +132,7 @@ function Book({
 }: {
   state: AccountState;
   book: ProgramBook;
+  library: Library;
   pro: boolean;
   locale: Locale;
   date: string;
@@ -139,15 +143,20 @@ function Book({
 }) {
   const t = programText[locale];
   const empty = !book.programs.length;
+  const featured = empty && hasTemplate(library, "threeDays");
+  const featuredEquipment = examples.threeDays.gear
+    .map((key) => libraryText[locale].equipmentNames[key])
+    .join(" · ");
   const actions = (
     <div className="book-actions">
       <Button
         disabled={blocked}
         data-new-program
+        variant={featured ? "outline" : "primary"}
         onClick={() => create("blank")}
       >
         <Plus size={19} aria-hidden />
-        {t.new}
+        {featured ? t.blank : t.new}
       </Button>
       {pro ? (
         <Button
@@ -182,14 +191,14 @@ function Book({
       </div>
       <PrimaryProgram state={state} book={book} />
       {empty ? (
-        <Panel className="book-empty">
+        <Panel className="book-empty" data-featured={featured || undefined}>
           <svg viewBox="0 0 310 200" aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => (
+            {(featured ? [0, 1, 2] : [0, 1, 2, 3]).map((i) => (
               <g
                 key={i}
                 transform={
                   "translate(" +
-                  i * 68 +
+                  i * (featured ? 86 : 68) +
                   " " +
                   (i % 2 === 0 ? 36 : 4) +
                   ") skewX(-11)"
@@ -198,14 +207,14 @@ function Book({
                 <rect
                   x={32}
                   y={0}
-                  width={60}
+                  width={featured ? 75 : 60}
                   height={156}
                   rx={13}
                   fill="currentColor"
                   opacity={0.12 + i * 0.2}
                 />
                 <text
-                  x="62"
+                  x={featured ? 69.5 : 62}
                   y="55"
                   fontSize="30"
                   textAnchor="middle"
@@ -226,9 +235,22 @@ function Book({
             ))}
           </svg>
           <div>
-            <p className="kicker">{t.blank}</p>
-            <h2>{t.empty}</h2>
-            <p>{t.intro}</p>
+            <p className="kicker">{featured ? t.starter : t.blank}</p>
+            <h2>{featured ? t.threeDays : t.empty}</h2>
+            <p>{featured ? t.threeDaysLead : t.intro}</p>
+            {featured && (
+              <>
+                <div className="book-gear">{featuredEquipment}</div>
+                <Button
+                  data-template="threeDays"
+                  disabled={blocked}
+                  onClick={() => create("threeDays")}
+                >
+                  {t.template}
+                  <ArrowRight size={17} />
+                </Button>
+              </>
+            )}
             {actions}
           </div>
         </Panel>
@@ -251,37 +273,41 @@ function Book({
         </h2>
         <p>{t.hint}</p>
         <div className="book-grid">
-          {exampleKeys.map((kind) => {
-            const { fixed, gear } = examples[kind];
-            const Icon = fixed ? CalendarDays : Repeat2;
-            const equipment = libraryText[locale].equipmentNames;
-            return (
-              <button
-                key={kind}
-                type="button"
-                data-template={kind}
-                className="book-template"
-                disabled={blocked}
-                onClick={() => create(kind)}
-              >
-                <span className="book-metadata">
-                  <Icon size={17} />
-                  {fixed ? t.fixed : t.floating}
-                </span>
-                <strong>{t[kind]}</strong>
-                <span>{t[`${kind}Lead`]}</span>
-                <span className="book-gear">
-                  {gear.length
-                    ? gear.map((key) => equipment[key]).join(" · ")
-                    : equipment.none}
-                </span>
-                <span className="book-call">
-                  {t.template}
-                  <ArrowRight size={17} />
-                </span>
-              </button>
-            );
-          })}
+          {exampleKeys
+            .filter((kind) => !featured || kind !== "threeDays")
+            .map((kind) => {
+              const { fixed, gear } = examples[kind];
+              const available = hasTemplate(library, kind);
+              const Icon = fixed ? CalendarDays : Repeat2;
+              const equipment = libraryText[locale].equipmentNames;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  data-template={kind}
+                  className="book-template"
+                  disabled={blocked || !available}
+                  onClick={() => create(kind)}
+                >
+                  <span className="book-metadata">
+                    <Icon size={17} />
+                    {fixed ? t.fixed : t.floating}
+                    {kind === "threeDays" && <b>Free</b>}
+                  </span>
+                  <strong>{t[kind]}</strong>
+                  <span>{t[`${kind}Lead`]}</span>
+                  <span className="book-gear">
+                    {gear.length
+                      ? gear.map((key) => equipment[key]).join(" · ")
+                      : equipment.none}
+                  </span>
+                  <span className="book-call">
+                    {available ? t.template : t.missingTemplate}
+                    {available && <ArrowRight size={17} />}
+                  </span>
+                </button>
+              );
+            })}
         </div>
       </section>
     </>
@@ -666,6 +692,7 @@ export function Programs({ state, journal, date }: Props) {
         />
       ) : (
         <Book
+          library={library}
           state={state}
           pro={pro}
           date={date}
