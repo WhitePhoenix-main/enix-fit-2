@@ -905,6 +905,14 @@ export interface components {
             count: number;
             sessionIds: string[];
         };
+        EngineBaseline: {
+            /** @enum {string} */
+            status: "available" | "saved";
+            /** Format: int32 */
+            sessionRevision: number;
+            /** Format: int32 */
+            programVersion: number;
+        };
         EngineBook: {
             /** Format: uuid */
             userId: string;
@@ -939,6 +947,9 @@ export interface components {
             /** Format: uuid */
             sessionId: null | string;
             restricted?: boolean;
+            /** @enum {null|string} */
+            expiredReason?: "rule" | "sourceChanged" | "plan" | "gym" | "changed" | null;
+            baseline?: null | components["schemas"]["EngineBaseline"];
         };
         EngineCommand: {
             /** Format: uuid */
@@ -946,7 +957,7 @@ export interface components {
             /** Format: int32 */
             baseRevision: number;
             /** @enum {string} */
-            action: "mode" | "evaluate" | "accept" | "reject";
+            action: "mode" | "evaluate" | "accept" | "reject" | "saveBase";
             /** @enum {null|string} */
             mode: "manual" | "adaptive" | null;
             reference: null | components["schemas"]["PlanReference"];
@@ -959,13 +970,15 @@ export interface components {
             cardId: null | string;
             /** Format: double */
             weight: null | number;
+            /** Format: int32 */
+            sourceRevision?: null | number;
         };
         EngineResult: {
             ruleVersion: string;
             /** @enum {string} */
             status: "manual" | "unsupported" | "insufficient" | "hold" | "suggest" | "conflict";
             /** @enum {string} */
-            reason: "manual" | "invalid" | "deload" | "unsupported" | "mixedTargets" | "noWeight" | "noHistory" | "needTwo" | "incomplete" | "changed" | "unit" | "effortMissing" | "effortLimit" | "effortTarget" | "belowRange" | "threshold" | "confirm" | "noGym" | "equipment" | "step" | "increase" | "addRep";
+            reason: "manual" | "invalid" | "deload" | "unsupported" | "mixedTargets" | "noWeight" | "noHistory" | "needTwo" | "incomplete" | "changed" | "unit" | "effortMissing" | "effortLimit" | "effortTarget" | "belowRange" | "threshold" | "confirm" | "noGym" | "equipment" | "step" | "increase" | "addRep" | "oneTime" | "sourceChanged";
             /** Format: double */
             originalWeight: null | number;
             /** Format: double */
@@ -978,6 +991,10 @@ export interface components {
             /** Format: int32 */
             exerciseVersion: number;
             equipment: string[];
+            /** Format: int32 */
+            comparableCount?: null | number;
+            /** @enum {null|string} */
+            load?: "bodyweight" | "perDumbbell" | "total" | "added" | "assisted" | null;
         };
         EngineSource: {
             /** Format: uuid */
@@ -996,6 +1013,7 @@ export interface components {
             rpe: (null | number)[];
             /** @enum {string} */
             unit: "kg" | "lb";
+            counted?: boolean;
         };
         Entitlements: {
             /** @enum {string} */

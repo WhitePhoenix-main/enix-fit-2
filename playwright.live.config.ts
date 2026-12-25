@@ -14,7 +14,7 @@ const journal = /[\\/](offline|training)\.spec\.ts$/;
 export default defineConfig(base, {
   workers: 3,
   projects: [
-    { name: "plans", testMatch: plans },
+    { name: "plans", testMatch: plans, grepInvert: /@baseline/ },
     { name: "reference", testMatch: reference, dependencies: ["plans"] },
     { name: "cycle", testMatch: cycle, dependencies: ["reference"] },
     {
@@ -22,7 +22,13 @@ export default defineConfig(base, {
       testIgnore: [plans, journal, cycle, reference, coaching, layouts],
       dependencies: ["cycle"],
     },
-    { name: "coaching", testMatch: coaching, dependencies: ["screens"] },
+    {
+      name: "baseline",
+      testMatch: plans,
+      grep: /@baseline/,
+      dependencies: ["screens"],
+    },
+    { name: "coaching", testMatch: coaching, dependencies: ["baseline"] },
     { name: "layouts", testMatch: layouts, dependencies: ["coaching"] },
     { name: "journal", testMatch: journal, dependencies: ["layouts"] },
   ],

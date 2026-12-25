@@ -4,6 +4,7 @@ import type { Profile, WorkoutSession, WorkoutSet } from "@enix/api-client";
 import catalog from "../../backend/Modules/Exercises/Content/exercises.json";
 import { libraryText } from "../../packages/i18n/library";
 import { workoutText } from "../../packages/i18n/training";
+import { capture } from "./capture";
 
 const sizes = [
   [360, 800],
@@ -100,7 +101,12 @@ function workout(
   };
 }
 
-async function prepare(page: Page, user: Profile) {
+async function prepare(
+  page: Page,
+  user: Profile,
+  viewport = { width: 360, height: 800 },
+) {
+  await page.setViewportSize(viewport);
   await page.clock.setFixedTime(new Date(now));
   await page.route("**/api/v1/profile", (route) =>
     route.fulfill(
@@ -117,7 +123,6 @@ async function prepare(page: Page, user: Profile) {
       },
     }),
   );
-  await page.setViewportSize({ width: 360, height: 800 });
 }
 
 async function audit(page: Page, info: TestInfo, label: string) {
@@ -204,13 +209,11 @@ async function layout(
         return issues;
       });
       expect.soft(overflow, label).toEqual([]);
-      if (process.env.ENIX_SHOTS === "1" && [390, 1440].includes(width)) {
-        await page.screenshot({
-          path: `test-results/training/${label}.png`,
-          fullPage: false,
-          animations: "disabled",
+      if ([390, 1440].includes(width))
+        await capture(page, `test-results/training/${label}`, {
+          width,
+          height,
         });
-      }
       if (
         (width === 390 && locale === "ru" && theme === "dark") ||
         (width === 1440 && locale === "en" && theme === "light")
@@ -329,6 +332,39 @@ for (const locale of ["ru", "en"] as const) {
   }
 }
 
+test("T02 · compare working sets after a warm-up without shifting skipped slots", async ({
+  page,
+}) => {
+  const viewport = { width: 390, height: 844 };
+  await prepare(page, profile, viewport);
+  const previous = workout("completed", "Жим лёжа", "2026-12-10T07:45:00Z");
+  const active = workout("active", "Жим лёжа");
+  const before = previous.data.entries[0]!.sets;
+  Object.assign(before[0]!, { kind: "warmup", weight: 20, reps: 10 });
+  Object.assign(before[1]!, { weight: 50, reps: 8 });
+  Object.assign(before[2]!, { weight: 50, reps: 7 });
+  before.splice(3);
+  const work = active.data.entries[0]!.sets;
+  work.splice(2);
+  for (const set of work)
+    Object.assign(set, { weight: 50, reps: 8, done: false });
+  active.data.restUntil = null;
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      json: { userId: profile.id, history: [previous], active },
+    }),
+  );
+  await page.goto("/#workout");
+  const cells = page.locator(".working-set .edit-line b + span");
+  await expect(cells.first()).toBeVisible();
+  await capture(page, "test-results/training/compare-dark-ru-390", viewport);
+  expect(await cells.allTextContents()).toEqual(["50 кг × 8", "50 кг × 7"]);
+  before[1]!.done = false;
+  previous.revision++;
+  await page.reload();
+  await expect(cells).toHaveText(["—", "50 кг × 7"]);
+});
+
 test("training · loading, 503 and successful retry", async ({ page }) => {
   await prepare(page, profile);
   const pending = Promise.withResolvers<void>();
@@ -361,7 +397,7 @@ test("training · loading, 503 and successful retry", async ({ page }) => {
 });
 
 test("T06 · an edit may only refer to an earlier workout", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  const viewport = { width: 390, height: 844 };
   const history = [
     workout("completed", "День C", "2026-12-10T07:45:00Z"),
     workout("completed", "День B", "2026-12-06T09:00:00Z"),
@@ -372,7 +408,7 @@ test("T06 · an edit may only refer to an earlier workout", async ({ page }) => 
     for (const set of sets) set.weight = [80, 70, 60][index]!;
     if (index === 1) sets.splice(1);
   }
-  await prepare(page, profile);
+  await prepare(page, profile, viewport);
   await page.route(endpoint, (route) =>
     route.fulfill({ json: { userId: profile.id, history, active: null } }),
   );
@@ -389,18 +425,20 @@ test("T06 · an edit may only refer to an earlier workout", async ({ page }) => 
       await document.fonts.ready;
       el.scrollIntoView({ block: "center" });
     });
-    await page.screenshot({
-      path: "test-results/training/revise-prior-dark-ru-390.png",
-      animations: "disabled",
-    });
   }
+  await capture(
+    page,
+    "test-results/training/revise-prior-dark-ru-390",
+    viewport,
+    true,
+  );
   await expect(row.locator("b + span")).toContainText("60");
 });
 for (const lang of ["ru", "en"] as const) {
   test("A03 · sample limit and original date · " + lang, async ({ page }) => {
     const theme = lang === "ru" ? "dark" : "light";
     const width = lang === "ru" ? 390 : 1440;
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const viewport = { width, height: width === 390 ? 844 : 900 };
     const history = Array.from({ length: 50 }, (_, i) =>
       workout(
         "completed",
@@ -411,7 +449,7 @@ for (const lang of ["ru", "en"] as const) {
         "America/Los_Angeles",
       ),
     );
-    await prepare(page, { ...profile, locale: lang, theme });
+    await prepare(page, { ...profile, locale: lang, theme }, viewport);
     await page.route(endpoint, (route) =>
       route.fulfill({ json: { userId: profile.id, history, active: null } }),
     );
@@ -420,20 +458,12 @@ for (const lang of ["ru", "en"] as const) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    if (process.env.ENIX_SHOTS === "1") {
-      await page.screenshot({
-        path:
-          "test-results/training/sample-week-" +
-          theme +
-          "-" +
-          lang +
-          "-" +
-          width +
-          ".png",
-        animations: "disabled",
-        fullPage: true,
-      });
-    }
+    await capture(
+      page,
+      `test-results/training/sample-week-${theme}-${lang}-${width}`,
+      viewport,
+      true,
+    );
     await expect(page.locator(".account-week p")).toContainText(
       lang === "ru" ? "последних 50" : "last 50",
     );

@@ -1,5 +1,48 @@
 # Локальная среда и проверки
 
+## Изолированный стенд ревью · Windows
+
+Для закрытой локальной проверки используйте PowerShell 7, синтетические данные и адрес 127.0.0.1. Установите зависимости и проверенные бинарные файлы PostgreSQL и rclone по инструкции ниже. Флаг `-Review` отделяет кластер, ключ к S3 и каталог объектов от прежней разработки. Данные находятся в игнорируемом Git каталоге `.local/review26/.local`. PostgreSQL слушает 55438. Порт S3 55904 нужен интеграционным тестам, поэтому обычный и изолированный S3 запускайте по очереди. Не копируйте рабочие данные. При первом запуске после смены стенда используйте отдельный профиль браузера.
+
+В корне проекта выполните сборку.
+
+```powershell
+dotnet build backend/EnixFit.slnx --no-restore -m:1
+npm run api:generate
+npm run build
+```
+
+Для первой консоли предназначено локальное хранилище объектов.
+
+```powershell
+. ./infrastructure/photos.ps1 serve -Review
+```
+
+Во второй консоли поднимите PostgreSQL и API. Штатная миграция применяет новые версии схем при необходимости.
+
+```powershell
+. ./infrastructure/local.ps1 portable -Review
+. ./infrastructure/photos.ps1 env -Review
+dotnet run --project backend/EnixFit.Api --no-build -- --migrate
+dotnet run --project backend/EnixFit.Api --no-build
+```
+
+В третьей консоли выполните `npm run start`. Откройте [дневник](http://127.0.0.1:3000/) или [русскую версию сайта](http://127.0.0.1:3000/ru). Для проверок Playwright остановите только Next.js и запустите следующие команды в отдельном терминале. API использует enixfit, xUnit — enixfit_test. Ключи к фотографиям удаляются из окружения терминала тестов перед запуском браузера.
+
+```powershell
+. ./infrastructure/local.ps1 env -Review
+. ./infrastructure/photos.ps1 env -Review
+$env:BodyPhotos__Bucket='enix-fit-test'
+dotnet test --solution backend/EnixFit.slnx --no-build
+Remove-Item Env:BodyPhotos__AccessKey, Env:BodyPhotos__SecretKey
+$env:ENIX_LIVE='1'
+$env:ENIX_SHOTS='1'
+npm run e2e:full
+node tests/docs/review.mjs
+```
+
+Для остановки web, API и S3 используйте Ctrl+C в соответствующих консолях. Закройте только кластер ревью командой `& .local/postgres/pgsql/bin/pg_ctl.exe -D .local/review26/.local/data -m fast -w stop`. Данные сохранятся. Для возврата к обычному стенду откройте новые терминалы.
+
 ## Чистый запуск
 
 Понадобятся Git, PowerShell 7.2+, Node.js 26 с npm 11, SDK .NET 10.0.300 или новее в пределах 10.0, Docker с Linux-контейнерами и Compose. Рекомендуются актуальные исправления безопасности. Все команды из корня. Локальные данные должны быть тестовыми.

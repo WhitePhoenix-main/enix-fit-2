@@ -112,6 +112,12 @@ type Request =
       options: RuleOptions;
     }
   | { action: "accept"; cardId: string; weight: number | null }
+  | {
+      action: "saveBase";
+      cardId: string;
+      weight: number;
+      sourceRevision: number;
+    }
   | { action: "reject"; cardId: string };
 
 export function engineCommand(

@@ -1,4 +1,29 @@
 const ru = {
+  counted: "Засчитано",
+  uncounted: "Не засчитано",
+  oneMatch: "Есть 1 из 2 занятий",
+  twoMatches: "Есть 2 из 2 занятий",
+  afterIncrease: "После разовой прибавки",
+  base: "Рабочий вес в программе",
+  baseSaved: "Новый рабочий вес сохранён",
+  baseScope:
+    "В личной программе изменится вес рабочих подходов только у этого упражнения в указанном дне. Диапазон повторений, разминка и прошедшие занятия сохранятся.",
+  baseQuestion: "Сохранить вес для следующих занятий?",
+  keepBase: "Оставить прежний вес",
+  setBase: "Сохранить новый вес",
+  baseNote:
+    "Занятие с новым весом учитывается при следующем расчёте, если его данные по-прежнему сопоставимы.",
+  newVersion:
+    "Обновите программу, чтобы увидеть новую версию с сохранённым весом.",
+  expiredReason: {
+    rule: "Правило обновилось. Ниже сохранён расчёт по прежней версии.",
+    sourceChanged: "Исходная тренировка изменена или удалена.",
+    plan: "Цели или расписание программы изменились.",
+    gym: "Изменились условия в зале.",
+    changed: "Входные данные расчёта изменились.",
+  },
+  positionLimit:
+    "Сравниваем две последние попытки в этой позиции плана среди 50 завершённых тренировок. RIR и RPE — ваши субъективные оценки.",
   basicRules: "На Free доступны ручная, линейная и двойная прогрессия.",
   proRules: "Остальные стратегии в Pro",
   chooseBasic: "Для нового расчёта выберите доступную стратегию.",
@@ -79,18 +104,22 @@ const ru = {
     conflict: "Данные несопоставимы",
   },
   reason: {
+    oneTime:
+      "На прошлом занятии вес изменили один раз. В личном плане можно отдельно сохранить новый рабочий вес или продолжить с исходной целью.",
+    sourceChanged:
+      "После сохранения рабочего веса изменилось исходное занятие. Для расчёта нужны новые сопоставимые результаты.",
     manual:
       "Ручной режим или стратегия оставляет цели программы без изменений.",
     invalid: "Проверьте параметры выбранного правила.",
     deload:
       "Предстоящая тренировка или одна из предыдущих отмечена как разгрузочная. Повышение нагрузки пропущено.",
     unsupported:
-      "Нужны обычные двусторонние рабочие подходы с общим весом снаряда и подходящим инвентарём.",
+      "Нужны обычные двусторонние рабочие подходы с общим весом снаряда или весом одной гантели и подходящим инвентарём.",
     mixedTargets:
       "У рабочих подходов различаются цели по весу, повторениям или усилию. Правилу нужны одинаковые цели.",
     noWeight: "Укажите положительный вес для рабочих подходов в программе.",
     noHistory:
-      "В последних 50 тренировках нет выполнений этого упражнения. Для сравнения нужны два.",
+      "В последних 50 тренировках нет попыток для этой позиции плана. Для сравнения нужны две.",
     needTwo:
       "Для сравнения нужно ещё одно выполнение этого упражнения с теми же целями.",
     incomplete: "В истории есть пропуски или неполные данные рабочих подходов.",
@@ -139,8 +168,8 @@ const ru = {
     minRir: "От 0 до 10 с шагом 0,5.",
   },
   choose: "Вес для этой тренировки",
-  accept: "Принять",
-  reject: "Отклонить",
+  accept: "Принять на один раз",
+  reject: "Оставить исходную цель",
   revoke: "Отменить принятие",
   rule: "Правило",
   equipment: "Инвентарь",
@@ -163,6 +192,31 @@ const ru = {
 };
 
 const en: typeof ru = {
+  counted: "Counted",
+  uncounted: "Not counted",
+  oneMatch: "1 of 2 workouts",
+  twoMatches: "2 of 2 workouts",
+  afterIncrease: "After a one-time increase",
+  base: "Working weight in your plan",
+  baseSaved: "New working weight saved",
+  baseScope:
+    "Only the working weight for this exercise on this day in your personal plan will change. The rep range, warm-ups and previous sessions stay the same.",
+  baseQuestion: "Keep this weight for future workouts?",
+  keepBase: "Keep previous weight",
+  setBase: "Save new weight",
+  baseNote:
+    "The workout at the new weight will count in the next evaluation if the records still match.",
+  newVersion:
+    "Refresh your program to see the new version with the saved weight.",
+  expiredReason: {
+    rule: "The rule changed. The previous evaluation is shown below.",
+    sourceChanged: "The source workout changed or was deleted.",
+    plan: "The program targets or schedule changed.",
+    gym: "The gym setup changed.",
+    changed: "The evaluation inputs changed.",
+  },
+  positionLimit:
+    "We compare the last two attempts for this exercise slot in the last 50 completed workouts. RIR and RPE are your own ratings.",
   basicRules: "Free includes manual, linear and double progression.",
   proRules: "More strategies with Pro",
   chooseBasic: "Choose an available strategy for a new calculation.",
@@ -243,17 +297,21 @@ const en: typeof ru = {
     conflict: "Data mismatch",
   },
   reason: {
+    oneTime:
+      "Your last workout used a one-time weight change. In a personal plan you can save the new working weight separately or continue with the original target.",
+    sourceChanged:
+      "The source workout changed after you saved the new weight. New comparable results are needed.",
     manual: "Manual mode or a manual strategy keeps the original targets.",
     invalid: "Check the selected rule’s settings.",
     deload:
       "The upcoming workout or a recent performance is a deload. No increase is suggested.",
     unsupported:
-      "The rule needs regular bilateral working sets, total implement weight and supported equipment.",
+      "The rule needs regular bilateral working sets, total or per-dumbbell weight and supported equipment.",
     mixedTargets:
       "The working sets differ in weight, rep range or effort. The rule requires matching targets.",
     noWeight: "Set a positive working weight in the program.",
     noHistory:
-      "There are no performances of this exercise in the last 50 workouts. Two are needed.",
+      "No attempts for this exercise slot in the last 50 workouts. Two are needed.",
     needTwo:
       "One more performance of this exercise with matching targets is needed.",
     incomplete: "Some working sets were skipped or have incomplete records.",
@@ -301,8 +359,8 @@ const en: typeof ru = {
     minRir: "Use 0–10 in increments of 0.5.",
   },
   choose: "Weight for this workout",
-  accept: "Accept",
-  reject: "Reject",
+  accept: "Accept for one workout",
+  reject: "Keep original target",
   revoke: "Withdraw approval",
   rule: "Rule",
   equipment: "Equipment",

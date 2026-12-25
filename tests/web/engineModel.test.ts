@@ -428,6 +428,47 @@ test.each(["ru", "en"] as const)(
   },
 );
 
+test.each(["ru", "en"] as const)(
+  "E01 · %s counts only verified attempts and explains expired decisions",
+  (locale) => {
+    const result = {
+      ...card.result,
+      ruleVersion: "ENIX-PROG-02",
+      comparableCount: 1,
+      reason: "needTwo" as const,
+      status: "insufficient" as const,
+      proposedWeight: null,
+      proposedReps: [],
+      sources: [{ ...source, counted: true }],
+    };
+    const counted = render(locale, { ...book, cards: [{ ...card, result }] });
+    expect(counted).toContain(
+      locale === "ru" ? "Есть 1 из 2 занятий" : "1 of 2 workouts",
+    );
+    expect(counted).toContain('data-counted="true"');
+    const invalid = render(locale, {
+      ...book,
+      cards: [
+        {
+          ...card,
+          decision: "expired",
+          expiredReason: "sourceChanged",
+          result: { ...result, comparableCount: 0, sources: [source] },
+        },
+      ],
+    });
+    expect(invalid).not.toContain(
+      locale === "ru" ? "Есть 1 из 2 занятий" : "1 of 2 workouts",
+    );
+    expect(invalid).toContain(
+      locale === "ru"
+        ? "Исходная тренировка изменена"
+        : "The source workout changed",
+    );
+    expect(invalid).not.toContain("data-engine-accept=");
+  },
+);
+
 test("E02 · open, accepted and expired decisions expose different actions, and a mismatched account sees no data", () => {
   const html = render("en", book);
   expect(html).toContain("data-engine-weight");

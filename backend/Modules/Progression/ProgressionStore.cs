@@ -27,6 +27,13 @@ internal sealed class ProgressionStore(DbContextOptions<ProgressionStore> option
         card.HasIndex(row => new { row.OwnerId, row.ChangedRevision });
         card.HasIndex(row => new { row.OwnerId, row.ProgramId, row.SlotId, row.ItemId }).IsUnique()
             .HasFilter("\"Decision\" IN ('open', 'accepted')");
+        card.HasIndex(row => new { row.OwnerId, row.ProgramId, row.SavedVersion }).IsUnique()
+            .HasFilter("\"SavedVersion\" IS NOT NULL");
+        card.ToTable(table => table.HasCheckConstraint("CK_PersonalBaseline",
+            "(\"SavedVersion\" IS NULL AND \"SavedSourceRevision\" IS NULL) OR " +
+            "(\"SavedVersion\" IS NOT NULL AND \"SavedVersion\" > 1 AND " +
+            "\"SavedSourceRevision\" IS NOT NULL AND \"SavedSourceRevision\" > 0 AND " +
+            "\"Decision\" = 'applied' AND \"SessionId\" IS NOT NULL AND \"AcceptedWeight\" IS NOT NULL)"));
 
         var receipt = builder.Entity<EngineReceipt>();
         receipt.HasKey(row => new { row.OwnerId, row.OperationId });
@@ -53,6 +60,8 @@ internal sealed class CardRow
     public string Decision { get; set; } = "open";
     public decimal? AcceptedWeight { get; set; }
     public Guid? SessionId { get; set; }
+    public int? SavedVersion { get; set; }
+    public int? SavedSourceRevision { get; set; }
     public required string Snapshot { get; set; }
 
     public EngineCard Read() =>
@@ -60,7 +69,9 @@ internal sealed class CardRow
         {
             Decision = Decision,
             AcceptedWeight = AcceptedWeight,
-            SessionId = SessionId
+            SessionId = SessionId,
+            Baseline = SavedVersion is int version && SavedSourceRevision is int revision
+                ? new("saved", revision, version) : null
         };
 }
 

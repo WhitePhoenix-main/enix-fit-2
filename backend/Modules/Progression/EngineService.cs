@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace EnixFit.Progression;
 
 internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence, TimeProvider clock,
-    IEntitlements access) : IEngineService
+    IEntitlements access, IPlanBaselines baselines) : IEngineService
 {
     public async Task<EngineBook> ReadAsync(Guid owner, CancellationToken token)
     {
@@ -35,20 +35,25 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
         // This response-only marker is never persisted in the card snapshot.
         static bool Pending(EngineCard card) => !card.Restricted && card.Decision is "open" or "accepted";
         static bool NeedsPro(EngineCard card) => Pending(card) && ProgramRules.RequiresPro(card.Options.Strategy);
-        if (results.Any(NeedsPro) && !(await access.GetAsync(state.OwnerId, token)).Pro)
+        bool Candidate(EngineCard card) => state.Mode == "adaptive" && CanSave(card);
+        var pro = (results.Any(NeedsPro) || results.Any(Candidate)) &&
+            (await access.GetAsync(state.OwnerId, token)).Pro;
+        if (!pro)
             for (var index = 0; index < results.Length; index++)
                 if (NeedsPro(results[index])) results[index] = results[index] with { Restricted = true };
-        var pending = results.Where(Pending).ToArray();
-        if (pending.Length != 0)
+        var review = results.Where(c => Pending(c) || Candidate(c)).ToArray();
+        if (review.Length != 0)
         {
             var context = await evidence.ReadAsync(state.OwnerId,
-                pending.Select(card => card.Reference.ProgramId).ToArray(), pending.Select(card => card.GymId).ToArray(),
-                false, token);
+                review.Select(card => card.Reference.ProgramId).ToArray(), review.Select(card => card.GymId).ToArray(),
+                false, token, review.Where(Candidate).Select(c => c.ExerciseId).ToArray());
             for (var index = 0; index < results.Length; index++)
             {
                 var card = results[index];
-                if (Pending(card) && !context.Current(state.Mode, card, rows[index].GymRevision))
-                    results[index] = card with { Decision = "expired" };
+                if (Pending(card) && context.Expiry(state.Mode, card, rows[index].GymRevision) is string reason)
+                    results[index] = card with { Decision = "expired", ExpiredReason = reason };
+                else if (Candidate(card) && (pro || !RequiresPro(card, context)))
+                    results[index] = card with { Baseline = context.Available(card, rows[index].GymRevision) };
             }
         }
         return new(state.OwnerId, state.Revision, state.Mode,
@@ -86,6 +91,7 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
             state.Mode = command.Mode!;
         }
         else if (command.Action == "evaluate") await EvaluateAsync(state, command, token);
+        else if (command.Action == "saveBase") await SaveBaseAsync(state, command, token);
         else await DecideAsync(state, command, token);
 
         db.Operations.Add(new EngineReceipt
@@ -169,10 +175,53 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
         row.ChangedRevision = state.Revision;
     }
 
+    private static bool CanSave(EngineCard card) => card is
+    {
+        Decision: "applied", Baseline: null, SessionId: not null, AcceptedWeight: > 0 and <= 49999.999m,
+        Result: { RuleVersion: EnixEngine.RuleVersion, Status: "suggest", Reason: "increase",
+            Goals.Length: > 0, Sources.Length: 2 }
+    } && card.AcceptedWeight > card.Result.OriginalWeight;
+
+    private static bool RequiresPro(EngineCard card, EvaluationContext context) =>
+        ProgramRules.RequiresPro(card.Options.Strategy) ||
+        context.Plans.TryGetValue(card.Reference.ProgramId, out var plan) && plan.RequiresPro;
+
+    private async Task SaveBaseAsync(EngineState state, EngineCommand command, CancellationToken token)
+    {
+        var row = await db.Cards.SingleOrDefaultAsync(c => c.OwnerId == state.OwnerId && c.Id == command.CardId, token)
+            ?? throw new EngineFault(404, "not_found");
+        var card = row.Read();
+        if (state.Mode != "adaptive" || !CanSave(card) || card.AcceptedWeight != command.Weight)
+            throw new EngineFault(409, "adjustment_changed");
+        var context = await evidence.ReadAsync(state.OwnerId, [row.ProgramId], [card.GymId], true, token,
+            [card.ExerciseId]);
+        var pro = (await access.GetAsync(state.OwnerId, token)).Pro;
+        if (!pro && RequiresPro(card, context)) throw new EngineFault(403, "feature_required");
+        var offer = context.Available(card, row.GymRevision);
+        if (offer == null || offer.SessionRevision != command.SourceRevision)
+            throw new EngineFault(409, "adjustment_changed");
+        try
+        {
+            row.SavedVersion = await baselines.PublishAsync(state.OwnerId, context.Plans[row.ProgramId].Personal!,
+                row.ItemId, row.AcceptedWeight!.Value, pro, token);
+        }
+        catch (ProgramFault fault)
+        {
+            throw new EngineFault(fault.Status, fault.Code);
+        }
+        row.SavedSourceRevision = offer.SessionRevision;
+        row.ChangedRevision = state.Revision;
+        // The adopted decision remains "applied". Other decisions are tied to the previous version.
+        await db.Cards.Where(c => c.OwnerId == state.OwnerId && c.ProgramId == row.ProgramId &&
+            (c.Decision == "open" || c.Decision == "accepted")).ExecuteUpdateAsync(updates =>
+            updates.SetProperty(c => c.Decision, "expired").SetProperty(c => c.ChangedRevision, state.Revision), token);
+    }
+
     private static bool Valid(EngineCommand command)
     {
         if (command.OperationId == Guid.Empty || command.BaseRevision < 0 ||
-            command.ItemId == Guid.Empty || command.GymId == Guid.Empty || command.CardId == Guid.Empty)
+            command.ItemId == Guid.Empty || command.GymId == Guid.Empty || command.CardId == Guid.Empty ||
+            command.Action != "saveBase" && command.SourceRevision != null)
             return false;
         if (command.Action == "evaluate")
             return command.Mode == null && command.Reference is { Version: > 0 } reference &&
@@ -188,6 +237,8 @@ internal sealed class EngineService(ProgressionStore db, EngineEvidence evidence
             "accept" => command.Weight == null || command.Weight is > 0 and <= 99999.999m &&
                 decimal.Round(command.Weight.Value, 3) == command.Weight.Value,
             "reject" => command.Weight == null,
+            "saveBase" => command.SourceRevision > 0 && command.Weight is > 0 and <= 49999.999m &&
+                decimal.Round(command.Weight.Value, 3) == command.Weight.Value,
             _ => false
         });
     }

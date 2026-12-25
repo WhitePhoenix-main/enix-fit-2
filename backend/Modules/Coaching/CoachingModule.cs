@@ -1,3 +1,4 @@
+using EnixFit.Programs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,7 @@ public static class CoachingModule
                 pg.MigrationsHistoryTable("__EFMigrationsHistory", CoachingStore.Schema));
         });
         services.AddScoped<ICoachingService, CoachingService>();
+        services.AddScoped<IAssignedVersions, AssignedVersions>();
         services.AddScoped<ICoachingData, CoachingData>();
         services.AddHealthChecks().AddCheck<CoachingReadiness>("coaching", timeout: TimeSpan.FromSeconds(4));
     }

@@ -49,7 +49,9 @@ public sealed class EngineRuleTests
     private static EngineResult Check(EngineInput input, string status, string reason)
     {
         var result = EnixEngine.Evaluate(input);
-        Assert.Equal("ENIX-PROG-01", result.RuleVersion);
+        Assert.Equal("ENIX-PROG-02", result.RuleVersion);
+        Assert.Equal(result.Sources.Count(s => s.Counted), result.ComparableCount);
+        Assert.Equal(input.Exercise.Load, result.Load);
         Assert.Equal(status, result.Status);
         Assert.Equal(reason, result.Reason);
         if (status != "suggest")
@@ -61,15 +63,185 @@ public sealed class EngineRuleTests
     }
 
     [Fact]
+    public void HistoricRuleKeepsEvidenceButCannotAuthorizeANewLaunch()
+    {
+        var input = Sample();
+        var result = EnixEngine.Evaluate(input);
+        var previous = result with
+        {
+            RuleVersion = "ENIX-PROG-01",
+            Load = null,
+            ComparableCount = null,
+            Sources = result.Sources.Select(s => s with { Counted = false }).ToArray()
+        };
+        var card = new EngineCard(Id(701), input.Plan.Reference, input.ItemId, input.Exercise.Id,
+            "Жим", "Bench", input.Unit, input.Gym!.Id, input.Options, DateTimeOffset.UnixEpoch, previous,
+            "open", null, null);
+        var snapshot = JsonSerializer.Serialize(card, JsonSerializerOptions.Web);
+        Assert.DoesNotContain("comparableCount", snapshot);
+        Assert.DoesNotContain("counted", snapshot);
+        Assert.DoesNotContain("baseline", snapshot);
+        var row = new CardRow { Snapshot = snapshot, Decision = "accepted", AcceptedWeight = 52.5m };
+        var old = row.Read();
+        Assert.Equal("accepted", old.Decision);
+        Assert.Equal("ENIX-PROG-01", old.Result.RuleVersion);
+        Assert.Null(old.Result.ComparableCount);
+        Assert.Equal(52.5m, old.Result.ProposedWeight);
+        Assert.Equal(new[] { Id(1), Id(2) }, old.Result.Sources.Select(source => source.SessionId));
+        var context = new EvaluationContext(
+            new Dictionary<Guid, PendingPlan> { [input.Plan.Reference.ProgramId] = new(input.Unit, input.Plan) },
+            new Dictionary<Guid, GymSnapshot> { [input.Gym.Id] = new(1, input.Gym) },
+            new Dictionary<Guid, Exercise> { [input.Exercise.Id] = input.Exercise }, input.History, []);
+        Assert.Equal("rule", context.Expiry(input.Mode, old, 1));
+        Assert.False(context.Current(input.Mode, old, 1));
+        Assert.Equal(snapshot, row.Snapshot);
+        var oldCommand = new EngineCommand(Id(702), 1, "accept", null, null, null, null, null, card.Id, null);
+        Assert.DoesNotContain("sourceRevision", JsonSerializer.Serialize(oldCommand, JsonSerializerOptions.Web));
+    }
+
+    [Fact]
+    public void OtherPositionsMayChangeButAnUnrelatedPublicationBreaksTheVersionChain()
+    {
+        var input = Sample();
+        var reference = input.Plan.Reference;
+        var changes = new BaselineChange[]
+        {
+            new(reference.ProgramId, 3, Id(101), Id(301), Id(401), 1, 25m),
+            new(reference.ProgramId, 4, Id(102), Id(302), Id(402), 1, 22.5m)
+        };
+        var updated = input with
+        {
+            Plan = input.Plan with { Reference = reference with { Version = 4 } },
+            Changes = changes
+        };
+        Check(updated, "suggest", "increase");
+        Check(updated with { Changes = [changes[1]] }, "conflict", "changed");
+        Check(updated with { Changes = [changes[0]] }, "conflict", "changed");
+        Check(updated with { Changes = [changes[0] with { ProgramId = Id(80) }, changes[1]] }, "conflict", "changed");
+        var missing = Check(updated with { Changes = [changes[0] with { ItemId = input.ItemId }, changes[1]] },
+            "conflict", "sourceChanged");
+        Assert.Equal(0, missing.ComparableCount);
+    }
+
+    [Fact]
+    public void SameExerciseTwiceInADayUsesEachLaunchPositionIndependently()
+    {
+        var input = Sample();
+        var first = input.Plan.Day.Items[0];
+        var second = first with
+        {
+            Id = Id(22),
+            Sets = first.Sets.Select((s, i) => s with { Id = Id(50 + i) }).ToArray()
+        };
+        var day = input.Plan.Day with { Items = [first, second] };
+        var snapshots = input.History.Select(session =>
+        {
+            var entry = session.Data.Entries[0];
+            var repeated = entry with
+            {
+                Id = second.Id, Sets = entry.Sets.Select((s, i) => s with { Id = second.Sets[i].Id, Reps = 7 }).ToArray()
+            };
+            return session with
+            {
+                Plan = session.Plan! with { Day = day },
+                Snapshots = [.. session.Snapshots, session.Snapshots[0] with { EntryId = repeated.Id }],
+                Data = session.Data with { Entries = [repeated, entry] }
+            };
+        }).ToArray();
+        var paired = input with { Plan = input.Plan with { Day = day }, History = snapshots };
+        var firstResult = Check(paired, "suggest", "increase");
+        var secondResult = Check(paired with { ItemId = second.Id }, "suggest", "addRep");
+        Assert.All(firstResult.Sources, source => Assert.Equal(first.Id, source.EntryId));
+        Assert.All(secondResult.Sources, source => Assert.Equal(second.Id, source.EntryId));
+        Assert.Equal(new[] { 8, 7 }, secondResult.ProposedReps);
+    }
+
+    [Fact]
+    public void AlternatingPositionsKeepTheLatestTwoAttemptsOfTheRequestedDay()
+    {
+        var input = Sample();
+        var latest = input.History[0];
+        var day = latest.Plan!.Day;
+        var other = latest with
+        {
+            Id = Id(101),
+            FinishedAt = latest.FinishedAt!.Value.AddHours(1),
+            Plan = latest.Plan with { Day = day with { Id = Id(301) } }
+        };
+        var free = other with { Id = Id(102), Plan = null };
+        var unrelated = other with
+        {
+            Id = Id(103),
+            Plan = latest.Plan with { Reference = latest.Plan.Reference with { ProgramId = Id(99) } }
+        };
+        var alternate = input with { History = [other, free, unrelated, .. input.History] };
+        var result = Check(alternate, "suggest", "increase");
+        Assert.Equal(new[] { Id(1), Id(2) }, result.Sources.Select(s => s.SessionId));
+
+        var failed = latest with
+        {
+            Id = Id(3), FinishedAt = other.FinishedAt!.Value.AddHours(1),
+            Data = latest.Data with { Entries = [] },
+            Snapshots = []
+        };
+        var skipped = Check(alternate with { History = [failed, .. alternate.History] }, "insufficient", "incomplete");
+        Assert.Equal(new[] { Id(2), Id(3) }, skipped.Sources.Select(s => s.SessionId));
+        Assert.Empty(skipped.Sources[1].Reps);
+    }
+
+    [Fact]
+    public void PerDumbbellUsesTheSingleImplementGridWithoutChangingHistoricWeights()
+    {
+        var input = Sample();
+        var history = input.History.Select(s => s with
+        {
+            Snapshots = [s.Snapshots[0] with { Equipment = ["dumbbell"], Load = "perDumbbell" }]
+        }).ToArray();
+        var perDumbbell = input with
+        {
+            History = history,
+            Exercise = input.Exercise with { Equipment = ["dumbbell"], Load = "perDumbbell" },
+            Gym = new(Id(80), "Gym", [new("dumbbell", "kg", [50, 52.5m, 100, 105])])
+        };
+        var result = Check(perDumbbell, "suggest", "increase");
+        Assert.Equal(52.5m, result.ProposedWeight);
+        Assert.All(result.Sources, source => Assert.All(source.Weights, w => Assert.Equal(50m, w)));
+        history[0].Snapshots[0] = history[0].Snapshots[0] with { Load = "total" };
+        Check(perDumbbell, "conflict", "changed");
+    }
+
+    [Fact]
+    public void OneTimeIncreaseIsExplainedWithoutReusingAnOlderPairOrChangingThePlan()
+    {
+        var input = Sample();
+        var recent = input.History[0];
+        input.History[0] = recent with
+        {
+            Plan = recent.Plan! with
+            {
+                Adjustments = [new(Id(90), input.ItemId, EnixEngine.RuleVersion, 52.5m, [6, 6])]
+            }
+        };
+        var sets = Sets(input);
+        for (var i = 1; i < sets.Length; i++)
+            sets[i] = sets[i] with { Weight = 52.5m, Reps = 6 };
+        var result = Check(input, "conflict", "oneTime");
+        Assert.Equal(50m, result.OriginalWeight);
+        Assert.Equal(52.5m, result.Sources[1].Weights[0]);
+    }
+
+    [Fact]
     public void DP_A_NoHistoryAndOneSuccessAreNotTwoPerformances()
     {
         var input = Sample();
         Check(input with { History = [] }, "insufficient", "noHistory");
         var single = Check(input with { History = [input.History[0]] }, "insufficient", "needTwo");
         Assert.Equal(Id(2), Assert.Single(single.Sources).SessionId);
-        Check(input with { History = [input.History[0] with { Plan = null }] }, "conflict", "changed");
+        Assert.Equal(1, single.ComparableCount);
+        Check(input with { History = [input.History[0] with { Plan = null }] }, "insufficient", "noHistory");
         Sets(input)[1] = Sets(input)[1] with { Done = false };
-        Check(input with { History = [input.History[0]] }, "insufficient", "incomplete");
+        var partial = Check(input with { History = [input.History[0]] }, "insufficient", "incomplete");
+        Assert.Equal(0, partial.ComparableCount);
     }
 
     [Fact]
@@ -79,6 +251,7 @@ public sealed class EngineRuleTests
         var result = Check(input, "suggest", "increase");
         Assert.Equal(50m, result.OriginalWeight);
         Assert.Equal(52.5m, result.ProposedWeight);
+        Assert.Equal(2, result.ComparableCount);
         Assert.Equal(new[] { 6, 6 }, result.OriginalReps);
         Assert.Equal(new[] { 6, 6 }, result.ProposedReps);
         Assert.Equal(new[] { 50m, 52.5m, 55m }, result.AvailableWeights);
@@ -284,19 +457,34 @@ public sealed class EngineRuleTests
         var snapshot = session.Snapshots[0];
         var entry = session.Data.Entries[0];
         var older = input.History[1] with { Id = Id(3), FinishedAt = DateTimeOffset.UnixEpoch };
-        WorkoutSession[] changed =
+        WorkoutSession[] unrelated =
         [
             session with { Plan = null },
-            session with { Plan = plan with { Reference = plan.Reference with { Version = 1 } } },
             session with { Plan = plan with { Reference = plan.Reference with { ProgramId = Id(99) } } },
-            session with { Plan = plan with { Day = plan.Day with { Id = Id(99) } } },
+            session with { Plan = plan with { Day = plan.Day with { Id = Id(99) } } }
+        ];
+        foreach (var other in unrelated)
+        {
+            var result = Check(input with { History = [older, other, input.History[1]] }, "suggest", "increase");
+            Assert.DoesNotContain(result.Sources, source => source.SessionId == other.Id);
+        }
+        WorkoutSession[] changed =
+        [
+            session with { Plan = plan with { Reference = plan.Reference with { Version = 1 } } },
             session with { Snapshots = [snapshot with { Version = 2 }] },
             session with { Snapshots = [snapshot with { Equipment = ["dumbbell"] }] },
-            session with { Data = session.Data with { Entries = [entry with { Id = Id(99) }] } },
-            session with { Data = session.Data with { Entries = [entry, entry with { Id = Id(99) }] } }
+            session with { Data = session.Data with { Entries = [entry with { ExerciseId = Id(99) }] } },
+            session with { Data = session.Data with { Entries = [entry, entry] } }
         ];
         foreach (var recent in changed)
             Check(input with { History = [older, recent, input.History[1]] }, "conflict", "changed");
+        var missing = session with { Data = session.Data with { Entries = [entry with { Id = Id(99) }] } };
+        Check(input with { History = [older, missing, input.History[1]] }, "insufficient", "incomplete");
+        var duplicate = session with
+        {
+            Data = session.Data with { Entries = [entry with { Id = Id(99), Sets = [] }, entry] }
+        };
+        Check(input with { History = [duplicate, older] }, "suggest", "increase");
         Check(input with { History = [session, session] }, "conflict", "changed");
         Check(input with { History = [session with { Plan = plan with { Deload = true } }, older] }, "hold", "deload");
         var mixed = Check(input with { History = [session with { Unit = "lb" }, older] }, "conflict", "unit");
@@ -389,7 +577,7 @@ public sealed class EngineRuleTests
         {
             Id = Id(100 + i),
             FinishedAt = current.FinishedAt!.Value.AddDays(i),
-            Data = current.Data with { Entries = [current.Data.Entries[0] with { ExerciseId = Id(500) }] }
+            Plan = null
         });
         var active = current with { Id = Id(3), Status = "active", FinishedAt = null };
         var result = Check(input with { History = [active, .. recent, .. input.History] }, "insufficient", "needTwo");

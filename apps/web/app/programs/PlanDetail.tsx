@@ -41,6 +41,7 @@ import {
 } from "@enix/i18n";
 import { Button, Field, Panel, Sheet, Notice } from "@enix/ui";
 import { EnginePanel } from "../engine/EnginePanel";
+import { WorkingWeight } from "../engine/WorkingWeight";
 import { useProgression } from "../engine/useProgression";
 import { appliedLabel } from "../engine/adjustments";
 import type { AccountState } from "../account/session";
@@ -438,7 +439,7 @@ export function PlanDetail(props: Props) {
     offline,
   );
   const a = adjustmentText[locale];
-  const busy = locked || advice.saving;
+  const busy = locked || advice.saving || advice.stalePlan;
   const changes = advice.accepted;
   const fixed = plan.mode === "fixed";
   const Mode = fixed ? CalendarDays : Repeat2;
@@ -698,6 +699,13 @@ export function PlanDetail(props: Props) {
             </Panel>
             {actions.start && !inProgress && !offline && (
               <>
+                <WorkingWeight
+                  profile={profile}
+                  program={program}
+                  book={advice.panel.book}
+                  busy={locked || advice.panel.busy}
+                  onCommand={advice.panel.onCommand}
+                />
                 {advice.warning && (!advice.visible || advice.retry) && (
                   <Notice kind="error">
                     <span data-tier-denied={advice.tierDenied ? "" : undefined}>
@@ -715,7 +723,7 @@ export function PlanDetail(props: Props) {
                     {advice.needsRefresh && (
                       <Button
                         variant="outline"
-                        disabled={busy}
+                        disabled={locked || advice.saving}
                         onClick={advice.refresh}
                       >
                         {a.refresh}

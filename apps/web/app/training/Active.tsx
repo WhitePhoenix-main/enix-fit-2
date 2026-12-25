@@ -32,8 +32,8 @@ import type {
   WorkoutSet,
 } from "@enix/api-client";
 import {
+  additionalSet,
   asClock,
-  asDraft,
   command,
   earlierWorkouts,
   elapsed,
@@ -245,7 +245,7 @@ export function Active({
     ? entries.filter((e) => e.group === chosen.group).length
     : 0;
   const earlier = earlierWorkouts(history, session);
-  const prior = chosen ? previous(earlier, chosen.exerciseId, unit) : [];
+  const prior = chosen ? previous(earlier, session, chosen) : [];
   const sheet = { locale, theme, label: lib.close, onClose: () => open(null) };
   const currentSet = dialog?.set;
   const setIndex = chosen?.sets.findIndex((s) => s.id === currentSet?.id) ?? -1;
@@ -295,12 +295,15 @@ export function Active({
     );
   }
   function addRow(entry: WorkoutEntry) {
-    const previousSet = entry.sets.at(-1);
-    const hint = prior[entry.sets.length] ?? previousSet;
-    updateSets(entry, [...entry.sets, hint ? asDraft(hint) : freshSet()]);
+    updateSets(entry, [...entry.sets, additionalSet(earlier, session, entry)]);
   }
   function addExercise(exercise: Exercise, replace = false) {
-    const entry = freshEntry(exercise, earlier, unit);
+    const entry = freshEntry(
+      exercise,
+      earlier,
+      unit,
+      replace ? entries.filter((e) => e !== chosen) : entries,
+    );
     const next =
       replace && chosen
         ? entries.map((e) =>
@@ -540,7 +543,9 @@ export function Active({
                       {t.edit} · {t.set} {index + 1} ·{" "}
                     </span>
                     <b>{index + 1}</b>
-                    <span>{last ? measure(last, unit, t, locale) : "—"}</span>
+                    <span data-previous>
+                      {last ? measure(last, unit, t, locale) : "—"}
+                    </span>
                     <strong>{value === "—" ? t.edit : value}</strong>
                     {attributes && <small>{attributes}</small>}
                   </button>

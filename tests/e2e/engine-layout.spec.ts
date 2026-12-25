@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { example } from "../fixtures/engine";
+import { capture } from "./capture";
 import { engineText } from "../../packages/i18n/engine";
 import { adjustmentText } from "../../packages/i18n/adjustment";
 import type { EngineCommand, Profile } from "@enix/api-client";
@@ -68,10 +69,7 @@ async function audit(
         });
       expect.soft(problems, label).toEqual([]);
       if (process.env.ENIX_SHOTS === "1" && (width === 390 || width === 1440))
-        await page.screenshot({
-          path: "test-results/engine/" + label + ".png",
-          animations: "disabled",
-        });
+        await capture(page, "test-results/engine/" + label, { width, height });
       if (
         (width === 390 && locale === "ru" && theme === "dark") ||
         (width === 1440 && locale === "en" && theme === "light")
@@ -205,4 +203,91 @@ for (const locale of ["ru", "en"] as const)
       await audit(page, info, profile, "accepted", "[data-slot-detail]");
       expect(failures).toEqual([]);
     });
+
+    test(
+      "engine · consent for the next personal weight · " +
+        locale +
+        " · " +
+        theme,
+      async ({ page }, info) => {
+        const { profile, library, program, engine, card } = example(
+          locale,
+          theme,
+        );
+        const userId = profile.id;
+        card.sessionId = crypto.randomUUID();
+        card.decision = "applied";
+        card.acceptedWeight = card.result.proposedWeight;
+        card.result.ruleVersion = "ENIX-PROG-02";
+        card.result.load = "total";
+        card.baseline = {
+          status: "available",
+          sessionRevision: 7,
+          programVersion: program.version,
+        };
+        card.reference = { ...card.reference, slotId: crypto.randomUUID() };
+        const data = new Map<string, unknown>([
+          ["/api/v1/profile", profile],
+          ["/api/v1/library", library],
+          ["/api/v1/programs", { userId, programs: [program] }],
+          ["/api/v1/training", { userId, active: null, history: [] }],
+          ["/api/v1/engine", engine],
+        ]);
+        const writes: string[] = [];
+        await page.route("**/api/**", (route) => {
+          const request = route.request();
+          if (request.method() !== "GET") writes.push(request.method());
+          const path = new URL(request.url()).pathname;
+          return data.has(path)
+            ? route.fulfill({ json: data.get(path) })
+            : route.fulfill({ status: 404 });
+        });
+        await page.goto("/#plans");
+        await page.locator("[data-open-program]").click();
+        const open = page.locator("[data-open-base]");
+        await expect(open).toBeEnabled();
+        await audit(page, info, profile, "base", "[data-base]");
+        await open.click();
+        const dialog = page.getByRole("dialog");
+        await expect(dialog).toHaveAccessibleName(
+          engineText[locale].baseQuestion,
+        );
+        for (const [width, height] of sizes) {
+          await page.setViewportSize({ width, height });
+          await expect(dialog.locator("[data-confirm-base]")).toBeInViewport();
+          expect(
+            await dialog.evaluate((el) => el.scrollWidth - el.clientWidth),
+          ).toBeLessThanOrEqual(1);
+          if ([390, 1440].includes(width))
+            await capture(
+              page,
+              `test-results/engine/confirm-base-${theme}-${locale}-${width}`,
+              { width, height },
+            );
+        }
+        await page.keyboard.press("Escape");
+        await expect(open).toBeFocused();
+        await open.click();
+        await dialog.locator("[data-cancel-base]").click();
+        await expect(dialog).toHaveCount(0);
+
+        // A second tab saved a fresh version while this one still shows v1.
+        card.baseline.status = "saved";
+        card.baseline.programVersion++;
+        await page.locator("[data-open-engine]").click();
+        const refresh = page.locator("[data-engine-refresh]");
+        await refresh.click();
+        await expect(
+          page.getByText(engineText[locale].newVersion),
+        ).toBeVisible();
+        await expect(page.locator("[data-start-plan]")).toBeDisabled();
+        await expect(refresh).toBeEnabled();
+        program.version++;
+        program.revision++;
+        await refresh.click();
+        await expect(page.locator("[data-start-plan]")).toBeEnabled();
+        await expect(page.locator('[data-base="saved"]')).toBeVisible();
+        expect(writes).toEqual([]);
+      },
+    );
   }

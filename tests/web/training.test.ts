@@ -32,6 +32,10 @@ const entry: WorkoutEntry = {
     freshSet(),
   ],
 };
+const exercise = {
+  ...example().library.exercises.find((e) => e.media === "bench")!,
+  id: entry.exerciseId,
+};
 const session: WorkoutSession = {
   id: crypto.randomUUID(),
   unit: "kg",
@@ -43,7 +47,19 @@ const session: WorkoutSession = {
   pausedMs: 3000,
   pausedAt: null,
   status: "active",
-  snapshots: [],
+  snapshots: [
+    {
+      entryId: entry.id,
+      exerciseId: exercise.id,
+      version: exercise.version,
+      ru: exercise.ru.name,
+      en: exercise.en.name,
+      load: exercise.load,
+      primary: exercise.primary,
+      secondary: exercise.secondary,
+      equipment: exercise.equipment,
+    },
+  ],
   data: { ...startData("A"), entries: [entry], restUntil: instant(120000) },
 };
 const profile: Profile = {
@@ -58,7 +74,6 @@ const profile: Profile = {
 };
 
 it("T02/T06 uses only earlier completed lifts for both the previous column and exercise drafts", () => {
-  const exercise = { ...example().library.exercises[4]!, id: entry.exerciseId };
   const row = (offset: number, weight: number): WorkoutSession => ({
     ...session,
     status: "completed",
@@ -74,19 +89,6 @@ it("T02/T06 uses only earlier completed lifts for both the previous column and e
         },
       ],
     },
-    snapshots: [
-      {
-        entryId: entry.id,
-        exerciseId: exercise.id,
-        version: 1,
-        ru: exercise.ru.name,
-        en: exercise.en.name,
-        load: exercise.load,
-        primary: exercise.primary,
-        secondary: exercise.secondary,
-        equipment: exercise.equipment,
-      },
-    ],
   });
   const before = row(-60000, 40);
   const middle = row(0, 50);
@@ -110,7 +112,7 @@ it("T02/T06 uses only earlier completed lifts for both the previous column and e
     before,
   ];
   const prior = earlierWorkouts(Object.freeze(records), middle);
-  expect(previous(prior, exercise.id, middle.unit)).toEqual(
+  expect(previous(prior, middle, middle.data.entries[0]!)).toEqual(
     before.data.entries[0]!.sets,
   );
   expect(freshEntry(exercise, prior, middle.unit).sets[0]).toMatchObject({
@@ -176,8 +178,18 @@ describe("training log", () => {
   });
   it("never promotes previous results to fact, nor treats kg as lb", () => {
     expect(stats(session.data)).toEqual({ done: 1, count: 2, left: 1 });
-    expect(previous([session], entry.exerciseId, "kg")).toHaveLength(1);
-    expect(previous([session], entry.exerciseId, "lb")).toHaveLength(0);
+    const source: WorkoutSession = {
+      ...session,
+      id: crypto.randomUUID(),
+      status: "completed",
+      startedAt: instant(-60000),
+      finishedAt: instant(-30000),
+    };
+    expect(previous([source], session, entry)).toEqual([
+      entry.sets[0],
+      undefined,
+    ]);
+    expect(previous([source], { ...session, unit: "lb" }, entry)).toEqual([]);
     const draft = startData("Repeat", session);
     expect(stats(draft)).toEqual({ done: 0, count: 2, left: 2 });
     const first = draft.entries[0]!;

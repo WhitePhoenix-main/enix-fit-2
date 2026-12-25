@@ -48,6 +48,13 @@ export function useProgression(
     refetchOnReconnect: false,
   });
   const current = query.data;
+  const newerPlan =
+    current?.cards.some(
+      (card) =>
+        card.reference.programId === program.id &&
+        card.baseline?.status === "saved" &&
+        card.baseline.programVersion > program.version,
+    ) === true;
   const allowed = proRules(pro, current);
   const cached = local?.data.targets;
   const outOfDate = !!(current && cached && cached.revision > current.revision);
@@ -117,6 +124,10 @@ export function useProgression(
       const updated = await changeEngine(id, command);
       client.setQueryData(key, updated);
       if (device) mark(!(await device.setTargets(updated)));
+      if (command.action === "saveBase") {
+        if (device) device.sync();
+        else await client.invalidateQueries({ queryKey: ["programs", id] });
+      }
     } catch (error) {
       if (isFeatureRequired(error)) {
         fail({ message: tierMessage, refresh: true });
@@ -144,25 +155,28 @@ export function useProgression(
     fail(null);
     mark(false);
     if (device) device.sync();
-    else if (failure?.refresh)
+    else if (failure?.refresh || newerPlan)
       void client.invalidateQueries({ queryKey: ["programs", id] });
     void query.refetch();
   };
-  const blocked = !!failure?.refresh || !!failure?.retry || outOfDate;
+  const blocked =
+    !!failure?.refresh || !!failure?.retry || outOfDate || newerPlan;
   const waiting =
     writing ||
     (!offline && (query.isFetching || (preparing && !storageFailed)));
   const warning =
     failure?.message ??
-    (isFeatureRequired(query.error)
-      ? tierMessage
-      : query.error
-        ? t.unavailable
-        : outOfDate
-          ? t.stale
-          : storageFailed && preparing
-            ? t.cache
-            : null);
+    (newerPlan
+      ? engineText[locale].newVersion
+      : isFeatureRequired(query.error)
+        ? tierMessage
+        : query.error
+          ? t.unavailable
+          : outOfDate
+            ? t.stale
+            : storageFailed && preparing
+              ? t.cache
+              : null);
   const accepted = !enabled
     ? []
     : offline
@@ -179,6 +193,7 @@ export function useProgression(
     tierDenied: warning === tierMessage,
     refresh,
     saving: writing,
+    stalePlan: newerPlan,
     needsRefresh: blocked || !!query.error || (storageFailed && preparing),
     retry: failure?.retry,
     panel: {

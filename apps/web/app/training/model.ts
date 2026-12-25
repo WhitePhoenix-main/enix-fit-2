@@ -1,5 +1,6 @@
 import type {
   Exercise,
+  PlanItem,
   Profile,
   WorkoutSession,
   WorkoutEntry,
@@ -62,33 +63,168 @@ export function earlierWorkouts(
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
-export function previous(
-  history: WorkoutSession[],
-  exerciseId: string,
-  unit: string,
-) {
-  for (const session of history) {
-    if (session.unit !== unit) continue;
-    const entry = session.data.entries.find(
-      (e) => e.exerciseId === exerciseId && e.sets.some((s) => s.done),
-    );
-    if (entry) return entry.sets.filter((s) => s.done);
-  }
-  return [];
+function sameType(a: WorkoutSet, b: WorkoutSet) {
+  return (
+    a.kind === b.kind &&
+    a.side === b.side &&
+    a.role === b.role &&
+    a.structure === b.structure &&
+    a.amrap === b.amrap
+  );
 }
+
+function snapshot(session: WorkoutSession, entry: WorkoutEntry) {
+  return session.snapshots.find(
+    (s) => s.entryId === entry.id && s.exerciseId === entry.exerciseId,
+  );
+}
+
+function pairRows(
+  entry: WorkoutEntry,
+  prior: WorkoutEntry,
+  item?: PlanItem,
+  priorItem?: PlanItem,
+) {
+  // Shared goals remain reserved even if an actual set was removed or skipped.
+  // Other rows consume one slot of the matching type, including missed slots.
+  const goals = new Set(
+    item?.sets
+      .filter((g) => priorItem?.sets.some((p) => p.id === g.id))
+      .map((g) => g.id),
+  );
+  const remaining = prior.sets.filter((s) => !goals.has(s.id));
+  return entry.sets.map((set) => {
+    if (goals.has(set.id)) {
+      const exact = prior.sets.find((s) => s.id === set.id);
+      return exact?.done && sameType(set, exact) ? exact : undefined;
+    }
+    const index = remaining.findIndex((s) => sameType(set, s));
+    if (index < 0) return undefined;
+    const [match] = remaining.splice(index, 1);
+    return match?.done ? match : undefined;
+  });
+}
+
+type HintContext = Pick<WorkoutSession, "unit" | "plan"> & {
+  entries: readonly WorkoutEntry[];
+  exercise: Pick<Exercise, "load" | "version" | "equipment">;
+};
+
+function previousRows(
+  earlier: readonly WorkoutSession[],
+  entry: WorkoutEntry,
+  { exercise, unit, entries, plan }: HintContext,
+): (WorkoutSet | undefined)[] {
+  const sameExercise = (e: WorkoutEntry) => e.exerciseId === entry.exerciseId;
+  const sameItem = (i: PlanItem) =>
+    i.id === entry.id &&
+    (i.exerciseId === entry.exerciseId || i.alternativeId === entry.exerciseId);
+  const item = plan?.day.items.find(sameItem);
+  const history = earlier.filter(
+    (s) =>
+      s.unit === unit &&
+      s.status === "completed" &&
+      s.data.entries.some((e) => e.sets.some((set) => set.done)),
+  );
+  // A more recent day B must not mask this position on day A.
+  const linked =
+    plan && item
+      ? history.filter(
+          (s) =>
+            s.plan?.reference.programId === plan.reference.programId &&
+            s.plan.day.id === plan.day.id &&
+            s.plan.day.items.some((i) => i.id === item.id),
+        )
+      : [];
+  if (
+    !linked.length &&
+    entries.some((e) => e.id !== entry.id && sameExercise(e))
+  )
+    return [];
+  const [source, next] = linked.length
+    ? linked
+    : history.filter(
+        (s) =>
+          (!item ||
+            s.plan?.reference.programId !== plan?.reference.programId) &&
+          s.data.entries.some(sameExercise),
+      );
+  if (
+    !source ||
+    (next && Date.parse(source.startedAt) === Date.parse(next.startedAt))
+  )
+    return [];
+  const [prior, duplicate] = source.data.entries.filter(
+    (e) => sameExercise(e) && (!linked.length || e.id === entry.id),
+  );
+  if (!prior || duplicate) return [];
+  const priorItem = linked[0]?.plan?.day.items.find(sameItem);
+  if (linked.length && !priorItem) return [];
+  const info = snapshot(source, prior);
+  if (
+    !info ||
+    info.load !== exercise.load ||
+    info.version !== exercise.version ||
+    info.equipment.length !== exercise.equipment.length ||
+    !info.equipment.every((key) => exercise.equipment.includes(key))
+  )
+    return [];
+  return pairRows(entry, prior, item, priorItem);
+}
+
+export function previous(
+  earlier: readonly WorkoutSession[],
+  current: WorkoutSession,
+  entry: WorkoutEntry,
+) {
+  const info = snapshot(current, entry);
+  return info
+    ? previousRows(earlier, entry, {
+        exercise: info,
+        unit: current.unit,
+        entries: current.data.entries,
+        plan: current.plan,
+      })
+    : [];
+}
+
+export function additionalSet(
+  earlier: readonly WorkoutSession[],
+  current: WorkoutSession,
+  entry: WorkoutEntry,
+) {
+  const last = entry.sets.at(-1);
+  const draft =
+    last?.kind === "work"
+      ? asDraft(last)
+      : { ...freshSet(), side: last?.side ?? "both" };
+  const hint = previous(earlier, current, {
+    ...entry,
+    sets: [...entry.sets, draft],
+  })[entry.sets.length];
+  return hint ? asDraft(hint) : draft;
+}
+
 export function freshEntry(
   exercise: Exercise,
-  history: WorkoutSession[],
+  earlier: readonly WorkoutSession[],
   unit: string,
+  otherEntries: readonly WorkoutEntry[] = [],
 ): WorkoutEntry {
-  const last = previous(history, exercise.id, unit);
-  return {
+  const entry = {
     id: uuid(),
     exerciseId: exercise.id,
     group: 0,
     notes: "",
-    sets: [last.length ? asDraft(last[0]!) : freshSet()],
+    sets: [freshSet()],
   };
+  const [hint] = previousRows(earlier, entry, {
+    exercise,
+    unit,
+    entries: otherEntries,
+  });
+  if (hint) entry.sets[0] = asDraft(hint);
+  return entry;
 }
 export function startData(title: string, source?: WorkoutSession): WorkoutData {
   return {

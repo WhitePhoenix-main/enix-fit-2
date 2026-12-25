@@ -52,6 +52,12 @@ namespace EnixFit.Progression.Migrations
                     b.Property<Guid>("ProgramId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("SavedSourceRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SavedVersion")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid");
 
@@ -66,11 +72,18 @@ namespace EnixFit.Progression.Migrations
 
                     b.HasIndex("OwnerId", "ChangedRevision");
 
+                    b.HasIndex("OwnerId", "ProgramId", "SavedVersion")
+                        .IsUnique()
+                        .HasFilter("\"SavedVersion\" IS NOT NULL");
+
                     b.HasIndex("OwnerId", "ProgramId", "SlotId", "ItemId")
                         .IsUnique()
                         .HasFilter("\"Decision\" IN ('open', 'accepted')");
 
-                    b.ToTable("Cards", "progression");
+                    b.ToTable("Cards", "progression", t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalBaseline", "(\"SavedVersion\" IS NULL AND \"SavedSourceRevision\" IS NULL) OR (\"SavedVersion\" IS NOT NULL AND \"SavedVersion\" > 1 AND \"SavedSourceRevision\" IS NOT NULL AND \"SavedSourceRevision\" > 0 AND \"Decision\" = 'applied' AND \"SessionId\" IS NOT NULL AND \"AcceptedWeight\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("EnixFit.Progression.EngineReceipt", b =>

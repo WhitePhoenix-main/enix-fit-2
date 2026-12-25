@@ -4622,6 +4622,31 @@
           }
         }
       },
+      "EngineBaseline": {
+        "required": [
+          "status",
+          "sessionRevision",
+          "programVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "available",
+              "saved"
+            ],
+            "type": "string"
+          },
+          "sessionRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "programVersion": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "EngineBook": {
         "required": [
           "userId",
@@ -4744,6 +4769,30 @@
           },
           "restricted": {
             "type": "boolean"
+          },
+          "expiredReason": {
+            "enum": [
+              "rule",
+              "sourceChanged",
+              "plan",
+              "gym",
+              "changed",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "baseline": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EngineBaseline"
+              }
+            ]
           }
         }
       },
@@ -4775,7 +4824,8 @@
               "mode",
               "evaluate",
               "accept",
-              "reject"
+              "reject",
+              "saveBase"
             ],
             "type": "string"
           },
@@ -4837,6 +4887,13 @@
               "number"
             ],
             "format": "double"
+          },
+          "sourceRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -4895,7 +4952,9 @@
               "equipment",
               "step",
               "increase",
-              "addRep"
+              "addRep",
+              "oneTime",
+              "sourceChanged"
             ],
             "type": "string"
           },
@@ -4955,6 +5014,27 @@
             "items": {
               "type": "string"
             }
+          },
+          "comparableCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "load": {
+            "enum": [
+              "bodyweight",
+              "perDumbbell",
+              "total",
+              "added",
+              "assisted",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5049,6 +5129,9 @@
               "lb"
             ],
             "type": "string"
+          },
+          "counted": {
+            "type": "boolean"
           }
         }
       },

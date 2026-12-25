@@ -70,9 +70,11 @@ export function goalText(goal: PlanGoal, unit: Unit, locale: Language) {
 function Source({
   source,
   profile,
+  showCount,
 }: {
   source: EngineSource;
   profile: Profile;
+  showCount: boolean;
 }) {
   const { locale } = profile;
   const t = engineText[locale];
@@ -87,6 +89,11 @@ function Source({
           {t.revision} {source.revision}
         </span>
       </div>
+      {showCount && (
+        <strong data-counted={source.counted === true}>
+          {source.counted ? t.counted : t.uncounted}
+        </strong>
+      )}
       {rows.length ? (
         <ol>
           {rows.map((row, i) => (
@@ -192,13 +199,16 @@ function Evidence({ card, profile, library }: Props) {
               source={row}
               key={row.sessionId + row.entryId}
               profile={profile}
+              showCount={result.comparableCount != null}
             />
           ))}
         </div>
       ) : (
         <p className="engine-meta">{t.noSources}</p>
       )}
-      <p className="engine-meta">{t.limit}</p>
+      <p className="engine-meta">
+        {result.ruleVersion === "ENIX-PROG-01" ? t.limit : t.positionLimit}
+      </p>
     </div>
   );
 }
@@ -250,7 +260,22 @@ export function Evaluation({
           <time dateTime={card.createdAt}>{when(card.createdAt, profile)}</time>
         </p>
       </div>
-      <p>{t.reason[result.reason]}</p>
+      {card.expiredReason ? (
+        <p data-engine-expired>{t.expiredReason[card.expiredReason]}</p>
+      ) : (
+        <>
+          {decision !== "expired" &&
+            result.comparableCount != null &&
+            result.comparableCount > 0 &&
+            result.comparableCount ===
+              result.sources.filter((s) => s.counted).length && (
+              <strong data-comparable={result.comparableCount}>
+                {result.comparableCount === 1 ? t.oneMatch : t.twoMatches}
+              </strong>
+            )}
+          <p>{t.reason[result.reason]}</p>
+        </>
+      )}
       {goals.length > 0 && (
         <div>
           <h4>{t.work}</h4>

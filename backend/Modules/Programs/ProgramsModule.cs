@@ -18,6 +18,7 @@ public static class ProgramsModule
         services.AddScoped<IProgramService, ProgramService>();
         services.AddScoped<IPlanRuns, PlanRuns>();
         services.AddScoped<IPlanPreview, PlanPreview>();
+        services.AddScoped<IPlanBaselines, PlanBaselines>();
         services.AddScoped<ISharingPrograms, SharingPrograms>();
         services.AddScoped<ICoachPlans, CoachPlans>();
         services.AddScoped<IProgramsData, ProgramsData>();

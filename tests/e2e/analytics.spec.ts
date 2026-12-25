@@ -353,7 +353,7 @@ test("MVP · A offline, restart, lost reply, revision, B–D, A again, source an
   const advisory = (await action("evaluate")).cards[0]!;
   expect(advisory.result.reason).toBeTruthy();
   await expect(p.locator("[data-engine-current]")).toContainText(
-    "ENIX-PROG-01",
+    "ENIX-PROG-02",
   );
   expect((await action("reject")).cards[0]!.decision).toBe("rejected");
   await click(p, "start-plan");

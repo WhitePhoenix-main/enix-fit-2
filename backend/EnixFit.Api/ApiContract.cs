@@ -82,8 +82,6 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(ActivitySession))
                 schema.Required?.Remove("durationUnknown");
-            if (context.JsonTypeInfo.Type == typeof(EngineCard))
-                schema.Required?.Remove("restricted");
             if (context.JsonTypeInfo.Type == typeof(ImportRequest) || context.JsonTypeInfo.Type == typeof(ImportReport))
                 AddChoices(schema, "unit", "kg", "lb");
             if (context.JsonTypeInfo.Type == typeof(ImportReport))
@@ -154,8 +152,9 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(EngineCommand))
             {
-                AddChoices(schema, "action", "mode", "evaluate", "accept", "reject");
+                AddChoices(schema, "action", "mode", "evaluate", "accept", "reject", "saveBase");
                 AddChoices(schema, "mode", "manual", "adaptive");
+                schema.Required?.Remove("sourceRevision");
             }
             if (context.JsonTypeInfo.Type == typeof(RuleOptions))
             {
@@ -166,15 +165,28 @@ internal static class ApiContract
             {
                 AddChoices(schema, "decision", "open", "accepted", "rejected", "expired", "applied");
                 AddChoices(schema, "unit", "kg", "lb");
+                AddChoices(schema, "expiredReason", "rule", "sourceChanged", "plan", "gym", "changed");
+                schema.Required?.Remove("restricted");
+                schema.Required?.Remove("baseline");
+                schema.Required?.Remove("expiredReason");
             }
+            if (context.JsonTypeInfo.Type == typeof(EngineBaseline))
+                AddChoices(schema, "status", "available", "saved");
             if (context.JsonTypeInfo.Type == typeof(EngineSource))
+            {
                 AddChoices(schema, "unit", "kg", "lb");
+                schema.Required?.Remove("counted");
+            }
             if (context.JsonTypeInfo.Type == typeof(EngineResult))
             {
+                schema.Required?.Remove("comparableCount");
+                schema.Required?.Remove("load");
+                AddChoices(schema, "load", "bodyweight", "perDumbbell", "total", "added", "assisted");
                 AddChoices(schema, "status", "manual", "unsupported", "insufficient", "hold", "suggest", "conflict");
                 AddChoices(schema, "reason", "manual", "invalid", "deload", "unsupported", "mixedTargets", "noWeight",
                     "noHistory", "needTwo", "incomplete", "changed", "unit", "effortMissing", "effortLimit",
-                    "effortTarget", "belowRange", "threshold", "confirm", "noGym", "equipment", "step", "increase", "addRep");
+                    "effortTarget", "belowRange", "threshold", "confirm", "noGym", "equipment", "step", "increase",
+                    "addRep", "oneTime", "sourceChanged");
             }
             if (context.JsonTypeInfo.Type == typeof(WorkoutCommand) &&
                 schema.Properties?["occurredAt"] is OpenApiSchema occurredAt)
@@ -200,7 +212,7 @@ internal static class ApiContract
                 || type == typeof(PlannerRequest) || type == typeof(PlannerPreview)
                 || type == typeof(PlannerDay) || type == typeof(PlannerPatch)
                 || type == typeof(EngineCommand) || type == typeof(RuleOptions) || type == typeof(EngineCard)
-                || type == typeof(EngineResult) || type == typeof(EngineSource))
+                || type == typeof(EngineResult) || type == typeof(EngineSource) || type == typeof(EngineBaseline))
             {
                 // Nullable numbers otherwise inherit the web default permitting JSON strings.
                 foreach (var property in schema.Properties!.Values.OfType<OpenApiSchema>())

@@ -1,10 +1,11 @@
 # Local loopback-only S3 test service for synthetic media. No cloud configuration.
-param([ValidateSet("env","install","serve")][string]$Mode = "env")
+param([ValidateSet("env","install","serve")][string]$Mode = "env", [switch]$Review)
 & {
     param([string]$Operation)
     $ErrorActionPreference = 'Stop'
     $root = Split-Path -Parent $PSScriptRoot
-    $local = Join-Path $root ".local/photos"
+    $tools = Join-Path $root ".local/photos"
+    $local = if ($Review) { Join-Path $root '.local/review26/.local/photos' } else { $tools }
     $null = [IO.Directory]::CreateDirectory($local)
     if ($IsWindows) {
         $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -18,17 +19,18 @@ param([ValidateSet("env","install","serve")][string]$Mode = "env")
     if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') { throw 'Use an x64 system for the bundled test configuration' }
     $name = "rclone-v1.76.1-$platform-amd64"
     $file = if ($IsWindows) { "rclone.exe" } else { "rclone" }
-    $bin = Join-Path $local "$name/$file"
+    $bin = Join-Path $tools "$name/$file"
     if ($Operation -eq "install") {
         $hash = if ($IsWindows) { 'dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8' }
                 else { '76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31' }
-        $zip = Join-Path $local "$name.zip"
+        $null = [IO.Directory]::CreateDirectory($tools)
+        $zip = Join-Path $tools "$name.zip"
         if (!(Test-Path -LiteralPath $zip) -or (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $hash) {
             Invoke-WebRequest -Uri "https://downloads.rclone.org/v1.76.1/$name.zip" -OutFile $zip -TimeoutSec 120
         }
         if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $hash) { throw 'S3 test tool checksum mismatch' }
         if (!(Test-Path -LiteralPath $bin)) {
-            Expand-Archive -LiteralPath $zip -DestinationPath $local
+            Expand-Archive -LiteralPath $zip -DestinationPath $tools
             if ($IsLinux) { & chmod 700 $bin }
         }
         & $bin version
