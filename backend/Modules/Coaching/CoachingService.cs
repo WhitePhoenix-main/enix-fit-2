@@ -60,7 +60,7 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
             .Select(n => new CoachNotice(n.Id, n.LinkId, n.Kind, n.At, n.Seen)).ToArrayAsync(token);
         // Keep only enough of an old trainer relationship to decline or revoke it.
         var views = links.Select(l => !trainer && owner == l.CoachId
-            ? l.View(owner) with { Alias = "", Feedback = false, Results = false }
+            ? l.View(owner) with { Alias = "", Feedback = false, Results = false, SetDetails = false }
             : l.View(owner)).ToArray();
         return new(owner, revision, invite, views, notices);
     }
@@ -82,6 +82,29 @@ internal sealed partial class CoachingService(CoachingStore db, IViewerZone zone
     {
         await zone.JoinAsync(Transaction, token);
         return await zone.ViewerZoneAsync(viewer, token);
+    }
+
+    public async Task<CoachSetDetails?> SetsAsync(Guid owner, Guid id, Guid workoutId, int revision,
+        int accessRevision, CancellationToken token)
+    {
+        if (revision < 1 || accessRevision < 1 || !(await access.GetAsync(owner, token)).Trainer)
+            return null;
+
+        // A room is a summary, never proof of current permission. Recheck the grant and
+        // both accounts after projecting the facts, with a fresh read-committed snapshot.
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
+        var grants = Links(owner).AsNoTracking().Where(l => l.Id == id && l.Accepted && l.Results && l.SetDetails
+            && l.FirstCoaches == (l.FirstId == owner)
+            && db.States.Any(s => s.OwnerId == owner && s.Revision == accessRevision));
+        var link = await grants.SingleOrDefaultAsync(token);
+        if (link == null) return null;
+        var scopes = await db.Assignments.AsNoTracking().Where(a => a.LinkId == id && a.CopyId != null)
+            .Select(a => new CoachPlanScope(a.Id, a.CopyId!.Value, a.ManagedVersion)).ToArrayAsync(token);
+        var facts = await workouts.ReadSetsAsync(Transaction, link.ClientId, scopes, workoutId, revision, token);
+        if (facts == null || !(await access.GetAsync(owner, token)).Trainer || !await grants.AnyAsync(token))
+            return null;
+        await tx.CommitAsync(token);
+        return new(owner, id, accessRevision, workoutId, revision, facts.AssignmentId, facts.Unit, facts.Sets);
     }
 
     public async Task<CoachRoom?> RoomAsync(Guid owner, Guid id, CancellationToken token)

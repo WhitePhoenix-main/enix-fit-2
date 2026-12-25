@@ -104,7 +104,15 @@ internal static class ApiContract
                     "proposed", "approved", "rejected");
             if (context.JsonTypeInfo.Type == typeof(CoachLink))
                 AddChoices(schema, "status", "pending", "active");
-            if (context.JsonTypeInfo.Type == typeof(CoachWorkout))
+            if (context.JsonTypeInfo.Type == typeof(CoachCommand) || context.JsonTypeInfo.Type == typeof(CoachLink))
+                schema.Required?.Remove("setDetails");
+            if (context.JsonTypeInfo.Type == typeof(CoachPerformedSet))
+            {
+                AddChoices(schema, "kind", "work", "warmup");
+                AddChoices(schema, "side", "both", "left", "right");
+                AddChoices(schema, "load", "bodyweight", "perDumbbell", "total", "added", "assisted");
+            }
+            if (context.JsonTypeInfo.Type == typeof(CoachWorkout) || context.JsonTypeInfo.Type == typeof(CoachSetDetails))
                 AddChoices(schema, "unit", "kg", "lb");
             if (context.JsonTypeInfo.Type == typeof(BodyCommand))
                 AddChoices(schema, "action", "addMetric", "addEntry", "editEntry", "removeEntry", "setGoal", "clearGoal");
@@ -209,7 +217,7 @@ internal static class ApiContract
                 || type == typeof(SocialBook) || type == typeof(SocialCommand) || type == typeof(SocialShare)
                 || type == typeof(CoachBook) || type == typeof(CoachRoom) || type == typeof(CoachAssignment)
                 || type == typeof(CoachCommand) || type == typeof(CoachEdit) || type == typeof(CoachSlot)
-                || type == typeof(CoachWorkout)
+                || type == typeof(CoachWorkout) || type == typeof(CoachSetDetails) || type == typeof(CoachPerformedSet)
                 || type == typeof(ImportSet) || type == typeof(ImportWorkout) || type == typeof(ImportIssue)
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)

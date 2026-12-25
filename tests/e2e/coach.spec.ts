@@ -1,9 +1,12 @@
+import catalog from "../../backend/Modules/Exercises/Content/exercises.json";
+import { capture } from "./capture";
 import { testTier } from "./testTier";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import type {
   CoachBook,
   CoachCommand,
+  CoachSetDetails,
   CoachRoom,
   ProgramBook,
   ProgramView,
@@ -48,11 +51,7 @@ async function photo(p: Page, view: string, anchor = "[data-coach]") {
         });
     });
   await p.mouse.move(0, 0);
-  await p.screenshot({
-    path: "test-results/coach/live-" + view + "-dark-ru-390.png",
-    animations: "disabled",
-    scale: "css",
-  });
+  await capture(p, "test-results/coach/live-" + view + "-dark-ru-390", mobile);
 }
 async function coaching(p: Page) {
   await nav(p, "profile");
@@ -474,5 +473,317 @@ test("C01–C04 · two clients, explicit single edit, independent offline facts,
   } finally {
     await one.close();
     await two.close();
+  }
+});
+
+async function threeSets(a: Page) {
+  await nav(a, "plans");
+  await el(a, "new-program").click();
+  await el(a, "builder-name").fill("Жим лёжа · три подхода");
+  for (let week = 1; week < 3; week++) await el(a, "builder-add-week").click();
+  await el(a, 'builder-day="0"').click();
+  await el(a, "builder-day-name").fill("Жим штанги лёжа");
+  await el(a, "builder-add-item").click();
+  await el(
+    a,
+    'builder-pick="' + catalog.find((x) => x.media === "bench")!.id + '"',
+  ).click();
+  for (const [key, value] of Object.entries({
+    weight: "50",
+    repsMin: "8",
+    repsMax: "8",
+  }))
+    await el(a, 'goal="' + key + '"').fill(value);
+  for (let i = 1; i < 3; i++) await el(a, "builder-add-set").click();
+  await el(a, "builder-day-done").click();
+  const saved = a.waitForResponse("**/api/v1/programs/operations");
+  await el(a, "builder-save").click();
+  const result = await saved;
+  expect(result.status()).toBe(200);
+  await expect(el(a, "plan-detail")).toBeVisible();
+  await coaching(a);
+  return (await result.json()) as ProgramView;
+}
+async function completeThree(b: Page, weight: number) {
+  await el(b, "start-plan").click();
+  const rows = b.locator(".working-set");
+  await expect(rows).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const row = rows.nth(i);
+    await row.locator(".edit-line").click();
+    const modal = b.getByRole("dialog");
+    await expect(modal.locator("[name=weight]")).toHaveValue("50");
+    await expect(modal.locator("[name=reps]")).toHaveValue("8");
+    await modal.locator("[name=weight]").fill(String(weight));
+    await modal.locator("[type=submit]").click();
+    await expect(row).toHaveAttribute("data-done", "true");
+  }
+  await el(b, "finish").click();
+  await el(b, "confirm").click();
+  await b.getByRole("button", { name: "К истории", exact: true }).click();
+  const current = (await log(b)).history[0]!;
+  expect(
+    current.data.entries[0]!.sets.map((s) => [s.weight, s.reps, s.done]),
+  ).toEqual(Array(3).fill([weight, 8, true]));
+  return current;
+}
+test("R06 · two loads, one summary, revocable facts on an accepted assignment", async ({
+  browser,
+  baseURL,
+}) => {
+  test.skip(process.env.ENIX_LIVE !== "1", "Requires local migrated API");
+  expect(["http://127.0.0.1:3000", "http://localhost:3000"]).toContain(
+    new URL(baseURL!).origin,
+  );
+  const context = await browser.newContext({
+    baseURL,
+    viewport: mobile,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  const trainer = await browser.newContext({
+    baseURL,
+    viewport: mobile,
+    hasTouch: true,
+    serviceWorkers: "allow",
+  });
+  try {
+    const a = await trainer.newPage();
+    const b = await context.newPage();
+    const coach = await account(a, "Asia/Irkutsk", true);
+    await account(b, "Europe/London");
+    const plan = await threeSets(a);
+    const id = await connect(a, b, "Александра", true);
+    const copy = await assign(a, b, id, plan);
+    await click(b, "copy");
+    const first = await completeThree(b, 40);
+    await nav(b, "plans");
+    await el(b, 'open-program="' + copy.id + '"').click();
+    const second = await completeThree(b, 60);
+    const observed = await room(a, id);
+    expect(observed.workouts.map((w) => w.id)).toEqual([second.id, first.id]);
+    for (const w of observed.workouts) {
+      expect(w).toMatchObject({ plannedSets: 3, completedSets: 3, reps: 24 });
+      expect(Object.keys(w).sort()).toEqual([
+        "assignmentId",
+        "completedSets",
+        "date",
+        "id",
+        "plannedSets",
+        "reps",
+        "revision",
+        "unit",
+      ]);
+    }
+    const base =
+      root +
+      "/links/" +
+      id +
+      "/workouts/" +
+      first.id +
+      "/sets?revision=" +
+      first.revision +
+      "&accessRevision=" +
+      observed.revision;
+    const before = await a.request.get(base, { headers: coach });
+    expect(before.status()).toBe(404);
+    expect(await before.text()).not.toMatch(
+      /"(sets|weight|exerciseId|reps|assignmentId)"/,
+    );
+    await ui(a, "session").first().click();
+    await expect(ui(a, "read-sets")).toHaveCount(0);
+    await photo(a, "aggregates", "[data-coach-stats]");
+    await coaching(b);
+    await open(b, id);
+    await click(b, "permissions");
+    await photo(b, "privacy", "[role=dialog]");
+    const permission = ui(b, "set-details");
+    await expect(permission).toBeVisible();
+    await expect(permission).not.toBeChecked();
+    await permission.check();
+    await ui(b, "results").uncheck();
+    await expect(permission).toBeDisabled();
+    await ui(b, "results").check();
+    await expect(permission).not.toBeChecked();
+    await expect(ui(b, "feedback")).not.toBeChecked();
+    await ui(b, "feedback").check();
+    await permission.check();
+    const granted = await send(b, "permissions");
+    expect(granted.links[0]?.setDetails).toBe(true);
+    await expect(ui(b, "read-sets")).toHaveCount(0);
+
+    const factsPath = root + "/links/" + id + "/workouts/";
+    const readPath = (w: typeof first, version: number) =>
+      factsPath +
+      w.id +
+      "/sets?revision=" +
+      w.revision +
+      "&accessRevision=" +
+      version;
+    const denied = async (url: string) => {
+      const result = await a.request.get(url, { headers: coach });
+      expect(result.status()).toBe(404);
+      expect(result.headers()["cache-control"]).toContain("no-store");
+      expect(await result.text()).not.toMatch(
+        /"(sets|weight|exerciseId|reps|assignmentId)"/,
+      );
+    };
+    await denied(readPath(first, observed.revision));
+    const showSet = async (
+      w: typeof first,
+      weight: number,
+      accessRevision: number,
+    ) => {
+      const box = named(a, "workout", w.id);
+      if (!(await box.locator("[data-coach-read-sets]").isVisible()))
+        await box.locator("[data-coach-session]").click();
+      const response = a.waitForResponse(
+        (r) => new URL(r.url()).pathname === factsPath + w.id + "/sets",
+      );
+      await box.locator("[data-coach-read-sets]").click();
+      const actual = await response;
+      expect(actual.status()).toBe(200);
+      expect(actual.headers()["cache-control"]).toContain("no-store");
+      const data = (await actual.json()) as CoachSetDetails;
+      expect(data).toMatchObject({
+        workoutId: w.id,
+        revision: w.revision,
+        accessRevision,
+        unit: "kg",
+      });
+      expect(
+        data.sets.map((row) => [row.setNumber, row.weight, row.reps]),
+      ).toEqual([1, 2, 3].map((n) => [n, weight, 8]));
+      await expect(ui(a, "sets")).toBeVisible();
+      await expect(ui(a, "set")).toHaveCount(3);
+      for (const row of await ui(a, "set").all())
+        await expect(row).toContainText(weight + " кг × 8");
+      await photo(a, "load-" + weight, "[data-coach-workout][open]");
+      if (weight === 60) await photo(a, "with-facts", "[data-coach-stats]");
+      return actual.url();
+    };
+    const visible = await room(a, id);
+    expect(visible.link.setDetails).toBe(true);
+    expect(visible.workouts).toEqual(observed.workouts);
+    await showSet(first, 40, visible.revision);
+    const url = await showSet(second, 60, visible.revision);
+    await expect(ui(a, "sets")).not.toContainText("40 кг");
+    await click(b, "permissions");
+    await permission.uncheck();
+    await send(b, "permissions");
+    const start = Date.now();
+    // Keep the coach page open. No focus, manual refresh or navigation.
+    await expect(ui(a, "sets")).toHaveCount(0, { timeout: 5900 });
+    console.log(
+      "R06: removed on open page after " + (Date.now() - start) + " ms",
+    );
+    await expect(ui(a, "read-sets")).toHaveCount(0);
+    await expect(ui(a, "stats")).toBeVisible();
+    await photo(a, "revoked-details", "[data-coach-stats]");
+    await denied(url);
+    await expect
+      .poll(() => a.evaluate(() => !!navigator.serviceWorker.controller))
+      .toBe(true);
+    const cacheResidue = await a.evaluate(async (session) => {
+      const cached = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          if (new URL(request.url).pathname.startsWith("/api/v1/coaching"))
+            cached.push(name);
+        }
+      }
+      return {
+        cached: cached.length,
+        stored: [localStorage, sessionStorage].some((storage) =>
+          JSON.stringify(storage).includes(session),
+        ),
+      };
+    }, second.id);
+    expect(cacheResidue).toEqual({ cached: 0, stored: false });
+    const after = await room(a, id);
+    await denied(readPath(second, after.revision));
+    expect(after.workouts).toEqual(observed.workouts);
+    expect(after.link.setDetails).toBeFalsy();
+
+    await suggest(a);
+    await refresh(b, id);
+    await expect(ui(b, "diff")).toContainText("52,5 кг");
+    const unchanged = (await list(b))[0]!;
+    await click(b, "reject");
+    await send(b, "reject");
+    expect((await list(b))[0]).toEqual(unchanged);
+    await click(b, "permissions");
+    await permission.check();
+    await send(b, "permissions");
+    const restored = await room(a, id);
+    await denied(url);
+    await expect(ui(a, "sets")).toHaveCount(0);
+    // Pause a genuine, previously authorised response. Revoke before the browser
+    // receives it and record even transient insertions into the document.
+    await named(a, "workout", second.id)
+      .locator("[data-coach-session]")
+      .click();
+    let release!: () => void;
+    const paused = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let received!: (status: number) => void;
+    const actual = new Promise<number>((resolve) => {
+      received = resolve;
+    });
+    const pattern = "**" + factsPath + second.id + "/sets?*";
+    await a.route(pattern, async (route) => {
+      const response = await route.fetch();
+      received(response.status());
+      await paused;
+      await route.fulfill({ response }).catch(() => {});
+    });
+    await a.evaluate(() => {
+      new MutationObserver((records) => {
+        if (
+          records.some((r) =>
+            Array.from(r.addedNodes).some(
+              (n) =>
+                n instanceof Element &&
+                (n.matches("[data-coach-sets]") ||
+                  n.querySelector("[data-coach-sets]")),
+            ),
+          )
+        )
+          document.documentElement.dataset.exposed = "yes";
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    try {
+      await click(a, "read-sets");
+      expect(await actual).toBe(200);
+      await click(b, "permissions");
+      await permission.uncheck();
+      await send(b, "permissions");
+    } finally {
+      release();
+    }
+    await expect(ui(a, "read-sets")).toHaveCount(0, { timeout: 7000 });
+    await a.unroute(pattern);
+    await expect(a.locator("html")).not.toHaveAttribute("data-exposed", "yes");
+    await denied(readPath(second, restored.revision));
+    expect((await log(b)).history).toEqual([second, first]);
+
+    await click(b, "permissions");
+    await permission.check();
+    await send(b, "permissions");
+    const tier = await room(a, id);
+    const old = await showSet(first, 40, tier.revision);
+    await testTier(a, "pro", false);
+    await denied(old);
+    await expect(ui(a, "sets")).toHaveCount(0, { timeout: 6000 });
+    await expect(ui(a, "room")).toHaveCount(0, { timeout: 10000 });
+    await click(b, "revoke");
+    await send(b, "revoke");
+    await testTier(a, "trainer");
+    await denied(old);
+    expect((await log(b)).history).toEqual([second, first]);
+  } finally {
+    await Promise.all([trainer.close(), context.close()]);
   }
 });

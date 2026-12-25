@@ -36,6 +36,7 @@ export type Draft = {
   text: string;
   results: boolean;
   feedback: boolean;
+  setDetails: boolean;
   programId: string;
   consent: boolean;
   slotId: string;
@@ -47,21 +48,38 @@ export type Draft = {
 };
 export type Side = "trainer" | "client";
 export type Begin = (intent: Intent) => void;
+
+// Missing flags on existing links never represent permission to view sets.
+export function hasSetDetails(link: CoachLink) {
+  return link.status === "active" && link.results && link.setDetails === true;
+}
+
+function visibleLink(link: CoachLink): CoachLink {
+  return { ...link, setDetails: hasSetDetails(link) };
+}
+
 // Keep a trainer-side link only for declining a request or ending a former
 // connection. Client-side access is independent of a trainer entitlement.
 export function scopedBook(book: CoachBook, trainer: boolean): CoachBook {
-  if (trainer) return book;
   const clients = new Set(
     book.links.filter((row) => !row.asCoach).map((row) => row.id),
   );
   return {
     ...book,
     links: book.links.map((row) =>
-      row.asCoach
-        ? { ...row, alias: "", results: false, feedback: false }
-        : row,
+      row.asCoach && !trainer
+        ? {
+            ...row,
+            alias: "",
+            results: false,
+            feedback: false,
+            setDetails: false,
+          }
+        : visibleLink(row),
     ),
-    notices: book.notices.filter((n) => clients.has(n.linkId)),
+    notices: trainer
+      ? book.notices
+      : book.notices.filter((n) => clients.has(n.linkId)),
   };
 }
 // Preserve the civil workout day, independently of the viewer's time zone.
@@ -96,28 +114,30 @@ export function authorize(
     return "missing";
   return room.revision !== book.revision ||
     link.results !== room.link.results ||
-    link.feedback !== room.link.feedback
+    link.feedback !== room.link.feedback ||
+    hasSetDetails(link) !== hasSetDetails(room.link)
     ? "stale"
     : null;
 }
 
 // Scope changes must remove private rows even while a detail or dialog is open.
 export function allowedRoom(room: CoachRoom): CoachRoom {
-  const { link } = room;
+  const link = visibleLink(room.link);
   const assignments = room.assignments.map((a) =>
     link.asCoach ? { ...a, copyId: null } : a,
   );
-  const workouts = link.results
-    ? room.workouts.filter((row) =>
-        assignments.some((a) => a.id === row.assignmentId && a.taken),
-      )
-    : [];
+  const workouts =
+    link.status === "active" && link.results
+      ? room.workouts.filter((row) =>
+          assignments.some((a) => a.id === row.assignmentId && a.taken),
+        )
+      : [];
   const visible = new Set(workouts.map((w) => w.id));
   const messages =
     link.results && link.feedback
       ? room.messages.filter((m) => visible.has(m.workoutId))
       : [];
-  return { ...room, assignments, workouts, messages };
+  return { ...room, link, assignments, workouts, messages };
 }
 export function activity(room: CoachRoom) {
   const count = { sessions: 0, planned: 0, completed: 0, reps: 0 };
@@ -151,8 +171,16 @@ export function selectedGoal(slot?: CoachSlot, goalId?: string) {
     max: goal?.repsMax.toString() ?? "",
   };
 }
+export function permissionLink(intent: Intent, room: CoachRoom | null) {
+  return intent.action === "permissions" &&
+    room?.link.id === intent.id &&
+    room.link.status === "active" &&
+    !room.link.asCoach
+    ? room.link
+    : null;
+}
 export function initial(intent: Intent, room: CoachRoom | null): Draft {
-  const permission = intent.action === "permissions" ? room?.link : null;
+  const permission = permissionLink(intent, room);
   const first =
     intent.action === "propose"
       ? room?.upcoming.find((slot) => slot.assignmentId === intent.id)
@@ -162,7 +190,8 @@ export function initial(intent: Intent, room: CoachRoom | null): Draft {
     code: "",
     text: "",
     results: permission?.results ?? false,
-    feedback: permission?.feedback ?? false,
+    feedback: permission?.results === true && permission.feedback,
+    setDetails: permission !== null && hasSetDetails(permission),
     programId: "",
     consent: false,
     ...selectedGoal(first),
@@ -276,11 +305,18 @@ export function validate(
       return connected || (!room && link?.asCoach && link.status === "active")
         ? ok()
         : fail();
-    case "permissions":
-      if (!connected || coach) return fail();
-      if (results === room.link.results && feedback === room.link.feedback)
+    case "permissions": {
+      const current = permissionLink(intent, room);
+      if (!current || authorize(book.userId, id, book, room)) return fail();
+      const setDetails = results && input.setDetails === true;
+      if (
+        results === current.results &&
+        feedback === current.feedback &&
+        setDetails === hasSetDetails(current)
+      )
         return fail("unchangedPermissions");
-      return ok({ results, feedback });
+      return ok({ results, feedback, setDetails });
+    }
     case "assign": {
       if (!connected || !coach) return fail();
       const selected = programs.find((p) => p.id === input.programId);

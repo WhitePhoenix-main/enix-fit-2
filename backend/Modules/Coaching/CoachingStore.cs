@@ -34,9 +34,11 @@ internal sealed class CoachingStore(DbContextOptions<CoachingStore> options) : D
         link.HasIndex(x => new { x.FirstId, x.SecondId }).IsUnique();
         link.ToTable(table =>
         {
+            table.HasCheckConstraint("CK_SetDetailsRequiresConsent", "NOT \"SetDetails\" OR (\"Accepted\" AND \"Results\")");
             table.HasCheckConstraint("CK_OrderedPair", "\"FirstId\" < \"SecondId\"");
             table.HasCheckConstraint("CK_FeedbackRequiresResults", "NOT \"Feedback\" OR \"Results\"");
         });
+        link.Property(x => x.SetDetails).HasDefaultValue(false);
         link.Property(x => x.CoachAlias).HasMaxLength(36);
         link.Property(x => x.ClientAlias).HasMaxLength(36);
 
@@ -98,6 +100,7 @@ internal sealed class CoachingLink
     public bool Accepted { get; set; }
     public bool Results { get; set; }
     public bool Feedback { get; set; }
+    public bool SetDetails { get; set; }
 
     public Guid CoachId => FirstCoaches ? FirstId : SecondId;
     public Guid ClientId => FirstCoaches ? SecondId : FirstId;
@@ -105,7 +108,7 @@ internal sealed class CoachingLink
 
     public CoachLink View(Guid viewer) => new(Id, viewer == CoachId,
         viewer == CoachId ? ClientAlias : CoachAlias, viewer == CoachId ? CoachAlias : ClientAlias,
-        Accepted ? "active" : "pending", Results, Feedback);
+        Accepted ? "active" : "pending", Results, Feedback) { SetDetails = SetDetails };
 }
 
 internal sealed class AssignmentRow

@@ -11,7 +11,7 @@ import type {
 } from "@enix/api-client";
 import { coachText } from "@enix/i18n";
 import { example } from "../fixtures/engine";
-import { Book } from "../../apps/web/app/coach/Book";
+import { Book, Scopes } from "../../apps/web/app/coach/Book";
 import { Room } from "../../apps/web/app/coach/Room";
 import {
   activity,
@@ -24,8 +24,10 @@ import {
   initial,
   numberFor,
   once,
+  permissionLink,
   readEdit,
   refreshNeeded,
+  scopedBook,
   selectedGoal,
   validate,
   type Intent,
@@ -235,6 +237,203 @@ test("client claim is closed by default, with independent opt-in for feedback af
     validate({ ...access, id: trainer.link.id }, draft, trainer).error,
   ).toBe("stale");
 });
+test("claim never requests set details, even if a different connection has access", () => {
+  const sampleClient = sample(false);
+  const room = {
+    ...sampleClient.room,
+    link: { ...sampleClient.link, setDetails: true },
+  };
+  const claim = { action: "claim" } as const;
+  expect(permissionLink(claim, room)).toBeNull();
+  const draft = initial(claim, room);
+  expect(draft).toMatchObject({
+    results: false,
+    feedback: false,
+    setDetails: false,
+  });
+  const input = {
+    ...draft,
+    code: "a".repeat(64),
+    alias: "South",
+    results: true,
+    feedback: true,
+    setDetails: true,
+  };
+  const verified = validate(claim, input, sampleClient);
+  expect(verified.fields).toMatchObject({
+    action: "claim",
+    results: true,
+    feedback: true,
+  });
+  expect(command(verified.fields!, sampleClient.book)).not.toHaveProperty(
+    "setDetails",
+  );
+});
+test("an active client can grant and revoke set details independently of feedback", () => {
+  const data = sample(false);
+  const intent = { action: "permissions", id: data.link.id } as const;
+  const legacy = initial(intent, data.room);
+  expect(legacy).toMatchObject({
+    results: true,
+    feedback: true,
+    setDetails: false,
+  });
+  const change = validate(intent, { ...legacy, setDetails: true }, data);
+  expect(change.fields).toMatchObject({
+    results: true,
+    feedback: true,
+    setDetails: true,
+  });
+  const link = { ...data.link, feedback: false, setDetails: true };
+  const granted = {
+    book: { ...data.book, links: [link] },
+    room: { ...data.room, link },
+  };
+  const current = initial(intent, granted.room);
+  expect(current).toMatchObject({
+    results: true,
+    feedback: false,
+    setDetails: true,
+  });
+  expect(validate(intent, current, granted).error).toBe("unchangedPermissions");
+  expect(
+    validate(intent, { ...current, setDetails: false }, granted).fields,
+  ).toMatchObject({ results: true, feedback: false, setDetails: false });
+  expect(
+    validate(intent, { ...current, results: false, feedback: true }, granted)
+      .fields,
+  ).toMatchObject({ results: false, feedback: false, setDetails: false });
+  expect(
+    validate(intent, { ...current, feedback: true }, granted).fields,
+  ).toMatchObject({ results: true, feedback: true, setDetails: true });
+});
+test("permission changes require a matching active client connection and revision", () => {
+  const { book, room, link } = sample(false);
+  const intent = { action: "permissions", id: link.id } as const;
+  const draft = { ...initial(intent, room), feedback: false, setDetails: true };
+  expect(
+    validate(intent, draft, { room, book: { ...book, links: [] } }).error,
+  ).toBe("stale");
+  expect(
+    validate(intent, draft, { room, book: { ...book, revision: 15 } }).error,
+  ).toBe("stale");
+  expect(
+    validate(intent, draft, {
+      room,
+      book: { ...book, links: [{ ...link, asCoach: true }] },
+    }).error,
+  ).toBe("stale");
+  const pending = { ...link, status: "pending" as const, setDetails: true };
+  expect(permissionLink(intent, { ...room, link: pending })).toBeNull();
+  expect(
+    permissionLink(intent, { ...room, link: { ...link, id: id() } }),
+  ).toBeNull();
+  expect(initial(intent, { ...room, link: pending })).toMatchObject({
+    setDetails: false,
+  });
+  expect(
+    validate(intent, draft, { book, room: { ...room, link: pending } }).error,
+  ).toBe("stale");
+  const coach = sample(true);
+  expect(
+    permissionLink({ ...intent, id: coach.link.id }, coach.room),
+  ).toBeNull();
+  expect(validate({ ...intent, id: coach.link.id }, draft, coach).error).toBe(
+    "stale",
+  );
+});
+test("losing trainer access hides the trainer's grants but preserves client control in a separate connection", () => {
+  const { book, link } = sample(true);
+  const trainerLink = { ...link, setDetails: true };
+  const clientLink = { ...trainerLink, asCoach: false, id: id() };
+  const limited = scopedBook(
+    { ...book, links: [trainerLink, clientLink] },
+    false,
+  );
+  expect(limited.links[0]).toMatchObject({
+    alias: "",
+    results: false,
+    setDetails: false,
+  });
+  expect(limited.links[1]).toEqual(clientLink);
+  expect(trainerLink.setDetails).toBe(true);
+});
+test("stale scopes, a private result and a lost trainer entitlement never retain a detail grant", () => {
+  const { book, room, link } = sample(true);
+  const granted = { ...link, setDetails: true };
+  const grantBook = { ...book, links: [granted] };
+  const grantRoom = { ...room, link: granted };
+  expect(authorize(book.userId, link.id, book, grantRoom)).toBe("stale");
+  expect(authorize(book.userId, link.id, grantBook, room)).toBe("stale");
+  expect(authorize(book.userId, link.id, grantBook, grantRoom)).toBeNull();
+  expect(scopedBook(grantBook, false).links[0]).toMatchObject({
+    results: false,
+    setDetails: false,
+  });
+  expect(scopedBook(grantBook, true).links[0]).toMatchObject({
+    results: true,
+    setDetails: true,
+  });
+  const privateLink = { ...granted, results: false };
+  expect(allowedRoom({ ...room, link: privateLink }).link).toMatchObject({
+    setDetails: false,
+  });
+  expect(
+    scopedBook({ ...book, links: [privateLink] }, true).links[0],
+  ).toMatchObject({ setDetails: false });
+  expect(allowedRoom(grantRoom).link).toMatchObject({ setDetails: true });
+  expect(granted.setDetails).toBe(true);
+});
+test("only an entitled coach with a grant can request facts for an expanded assigned workout", () => {
+  const { profile, link, room, workoutId } = sample(true);
+  const render = (scope: CoachLink, trainer = true, expanded = true) =>
+    renderToStaticMarkup(
+      createElement(Room, {
+        profile: trainer ? profile : { ...profile, entitlements: null },
+        room: allowedRoom({ ...room, link: scope }),
+        focusWorkout: expanded ? workoutId : null,
+        begin: () => {},
+        reload: () => {},
+      }),
+    );
+  const granted = { ...link, feedback: false, setDetails: true };
+  const view = render(granted);
+  expect(view).toContain("data-coach-read-sets");
+  expect(view).not.toContain("data-coach-sets");
+  expect(render(link)).not.toContain("data-coach-read-sets");
+  expect(render(granted, false)).not.toContain("data-coach-read-sets");
+  expect(render(granted, true, false)).not.toContain("data-coach-read-sets");
+  expect(render({ ...granted, results: false })).not.toContain(
+    "data-coach-read-sets",
+  );
+  expect(render({ ...granted, asCoach: false })).not.toContain(
+    "data-coach-read-sets",
+  );
+});
+for (const locale of ["ru", "en"] as const) {
+  test(
+    locale +
+      " scope badges distinguish active set access from results and pending claims",
+    () => {
+      const { link } = sample(false, locale);
+      const render = (value: CoachLink) =>
+        renderToStaticMarkup(createElement(Scopes, { locale, link: value }));
+      const granted = { ...link, feedback: false, setDetails: true };
+      expect(render(link)).toMatch(
+        /data-coach-set-details-state[^>]*data-enabled="false"/,
+      );
+      expect(render(granted)).toMatch(
+        /data-coach-set-details-state[^>]*data-enabled="true"/,
+      );
+      expect(render({ ...granted, results: false })).toMatch(
+        /data-coach-set-details-state[^>]*data-enabled="false"/,
+      );
+      expect(render({ ...granted, status: "pending" })).not.toContain(
+        "data-coach-set-details-state",
+      );
+    },
+  );
+}
 test("pending requests can only be accepted or declined by the coach and cancelled by the client", () => {
   for (const asCoach of [true, false]) {
     const { book, link } = sample(asCoach);
@@ -450,6 +649,7 @@ for (const locale of ["ru", "en"] as const)
             profile,
             room: allowedRoom(room),
             begin: () => {},
+            reload: () => {},
             focusWorkout: workoutId,
           }),
         );

@@ -165,7 +165,11 @@ internal sealed partial class CoachingService
                 Notify(link.Id, other, "accepted", now);
                 break;
             case "permissions":
-                if (link.Results == c.Results && link.Feedback == c.Feedback) return link.Id;
+                // Legacy clients can revoke by editing permissions. They cannot silently renew access.
+                var details = c.SetDetails == true;
+                if (link.Results == c.Results && link.Feedback == c.Feedback && link.SetDetails == details)
+                    return link.Id;
+                link.SetDetails = details;
                 link.Results = c.Results!.Value;
                 link.Feedback = c.Feedback!.Value;
                 if (!link.Feedback)

@@ -38,6 +38,7 @@ export { plannerText } from "./planner";
 export { bodyText } from "./body";
 export { photoText } from "./photos";
 export { coachText } from "./coach";
+export { coachSetsText } from "./coachSets";
 export { transferText } from "./transfer";
 export { deletionText } from "./deletion";
 export { billingText } from "./billing";

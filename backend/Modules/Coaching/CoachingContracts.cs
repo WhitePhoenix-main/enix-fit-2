@@ -9,7 +9,15 @@ public sealed record CoachBook(Guid UserId, int Revision, CoachInvite? Invite, C
 public sealed record CoachInvite(Guid Id, string Alias, DateTimeOffset ExpiresAt);
 
 public sealed record CoachLink(Guid Id, bool AsCoach, string Alias, string MyAlias, string Status, bool Results,
-    bool Feedback);
+    bool Feedback)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SetDetails { get; init; }
+}
+
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record CoachSetDetails(Guid UserId, Guid LinkId, int AccessRevision, Guid WorkoutId, int Revision,
+    Guid AssignmentId, string Unit, CoachPerformedSet[] Sets);
 
 public sealed record CoachNotice(Guid Id, Guid LinkId, string Kind, DateTimeOffset At, bool Seen);
 
@@ -40,6 +48,10 @@ public sealed record CoachCommand(
     [property: JsonRequired] string? Text,
     [property: JsonRequired] CoachEdit? Edit)
 {
+    // Omitting the new opt-in keeps the digest of already accepted commands stable.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SetDetails { get; init; }
+
     public override string ToString() => nameof(CoachCommand);
 }
 

@@ -15,7 +15,8 @@ import {
 } from "@enix/i18n";
 import { Panel, Button } from "@enix/ui";
 import { duration, message, goalRows } from "../planner/plannerModel";
-import { activity, civilDay, type Begin } from "./coachModel";
+import { activity, civilDay, hasSetDetails, type Begin } from "./coachModel";
+import { SetDetails } from "./SetDetails";
 import { stamp, Scopes, Identity } from "./Book";
 import { Proposal, Upcoming } from "./Proposal";
 
@@ -114,9 +115,10 @@ type Props = {
   room: CoachRoom;
   begin: Begin;
   focusWorkout: string | null;
+  reload: (silent: boolean) => void;
 };
 
-function Results({ room, profile, begin, focusWorkout }: Props) {
+function Results({ room, profile, begin, focusWorkout, reload }: Props) {
   const { locale } = profile,
     t = coachText[locale],
     s = scheduleText[locale],
@@ -185,6 +187,25 @@ function Results({ room, profile, begin, focusWorkout }: Props) {
                     {t.assignmentVersion} {a.version} · {s[w.unit]} ·{" "}
                     {t.planned} {w.plannedSets}
                   </p>
+                  {expanded === w.id &&
+                    link.asCoach &&
+                    profile.entitlements?.trainer &&
+                    hasSetDetails(link) && (
+                      <SetDetails
+                        key={[
+                          room.userId,
+                          link.id,
+                          room.revision,
+                          w.id,
+                          w.assignmentId,
+                          w.revision,
+                          w.unit,
+                        ].join("/")}
+                        {...{ room, locale, reload }}
+                        assignment={a}
+                        workout={w}
+                      />
+                    )}
                   {link.feedback && (
                     <>
                       <strong>{t.comments}</strong>
@@ -232,7 +253,7 @@ function Results({ room, profile, begin, focusWorkout }: Props) {
   );
 }
 
-export function Room({ profile, room, begin, focusWorkout }: Props) {
+export function Room({ profile, room, begin, focusWorkout, reload }: Props) {
   const { locale } = profile,
     t = coachText[locale];
   const { link, assignments } = room,
@@ -357,7 +378,7 @@ export function Room({ profile, room, begin, focusWorkout }: Props) {
           })}
         </Panel>
         {link.results && (
-          <Results {...{ profile, room, begin, focusWorkout }} />
+          <Results {...{ profile, room, begin, focusWorkout, reload }} />
         )}
       </div>
     </div>

@@ -474,6 +474,8 @@ export type CoachNotice = Models["CoachNotice"];
 export type CoachRoom = Models["CoachRoom"];
 export type CoachAssignment = Models["CoachAssignment"];
 export type CoachWorkout = Models["CoachWorkout"];
+export type CoachPerformedSet = Models["CoachPerformedSet"];
+export type CoachSetDetails = Models["CoachSetDetails"];
 export type CoachMessage = Models["CoachMessage"];
 export type CoachSlot = Models["CoachSlot"];
 export type CoachEdit = Models["CoachEdit"];
@@ -507,6 +509,39 @@ export async function getCoachRoom(
   );
   if (result.link.id !== id) throw new AccountError(409, "actor_changed");
   return result;
+}
+export async function getCoachSetDetails(
+  scope: Omit<CoachSetDetails, "sets">,
+  signal: AbortSignal,
+) {
+  const { userId, linkId, accessRevision, workoutId, revision } = scope;
+  const response = await api.GET(
+    "/api/v1/coaching/links/{id}/workouts/{workoutId}/sets",
+    {
+      params: {
+        header: { "X-Expected-Actor": userId },
+        path: { id: linkId, workoutId },
+        query: { revision, accessRevision },
+      },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+      cache: "no-store",
+    },
+  );
+  const data = currentBook(userId, checked(response));
+  if (
+    !response.response.headers
+      .get("cache-control")
+      ?.split(",")
+      .some((s) => s.trim().toLowerCase() === "no-store") ||
+    data.linkId !== linkId ||
+    data.accessRevision !== accessRevision ||
+    data.workoutId !== workoutId ||
+    data.revision !== revision ||
+    data.assignmentId !== scope.assignmentId ||
+    data.unit !== scope.unit
+  )
+    throw new AccountError(409, "actor_changed");
+  return data.sets;
 }
 export async function changeCoaching(userId: string, body: CoachCommand) {
   return currentBook(

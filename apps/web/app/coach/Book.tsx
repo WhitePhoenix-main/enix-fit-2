@@ -2,7 +2,13 @@ import type { CoachBook, CoachLink, Profile } from "@enix/api-client";
 import { coachText, type Locale } from "@enix/i18n";
 import { Button, Panel } from "@enix/ui";
 import { Bell, UserPlus, UsersRound } from "lucide-react";
-import { numberFor, scopedBook, type Side, type Begin } from "./coachModel";
+import {
+  hasSetDetails,
+  numberFor,
+  scopedBook,
+  type Side,
+  type Begin,
+} from "./coachModel";
 export function stamp(value: string, profile: Profile) {
   return new Date(value).toLocaleString(profile.locale, {
     dateStyle: "medium",
@@ -12,6 +18,7 @@ export function stamp(value: string, profile: Profile) {
 }
 export function Scopes({ link, locale }: { link: CoachLink; locale: Locale }) {
   const t = coachText[locale];
+  const details = hasSetDetails(link);
   return (
     <div className="cw-scopes">
       <span data-enabled={link.results}>
@@ -20,6 +27,11 @@ export function Scopes({ link, locale }: { link: CoachLink; locale: Locale }) {
       <span data-enabled={link.results && link.feedback}>
         {t.feedback} · {link.results && link.feedback ? t.on : t.off}
       </span>
+      {link.status === "active" && (
+        <span data-coach-set-details-state data-enabled={details}>
+          {t.setDetails} · {details ? t.on : t.off}
+        </span>
+      )}
     </div>
   );
 }

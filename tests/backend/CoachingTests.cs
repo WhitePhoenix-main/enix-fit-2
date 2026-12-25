@@ -71,7 +71,11 @@ public sealed partial class PostgresTests
         {
             var model = models.GetProperty(name);
             var fields = model.GetProperty("properties");
-            Assert.Equal(fields.EnumerateObject().Count(), model.GetProperty("required").GetArrayLength());
+            var required = model.GetProperty("required").EnumerateArray().Select(p => p.GetString()).ToArray();
+            var optional = fields.EnumerateObject().Select(p => p.Name).Except(required).ToArray();
+            if (name is "CoachCommand" or "CoachLink")
+                Assert.Equal(["setDetails"], optional);
+            else Assert.Empty(optional);
             if (name == "CoachCommand") continue;
             foreach (var field in new[] { "code", "ownerId", "programId", "coachId", "clientId", "email",
                 "notes", "recovery", "body", "timeZone" })

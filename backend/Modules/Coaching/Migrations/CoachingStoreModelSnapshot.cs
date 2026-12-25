@@ -180,6 +180,11 @@ namespace EnixFit.Coaching.Migrations
                     b.Property<Guid>("SecondId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("SetDetails")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.HasKey("Id");
 
                     b.HasIndex("SecondId");
@@ -192,6 +197,8 @@ namespace EnixFit.Coaching.Migrations
                             t.HasCheckConstraint("CK_FeedbackRequiresResults", "NOT \"Feedback\" OR \"Results\"");
 
                             t.HasCheckConstraint("CK_OrderedPair", "\"FirstId\" < \"SecondId\"");
+
+                            t.HasCheckConstraint("CK_SetDetailsRequiresConsent", "NOT \"SetDetails\" OR (\"Accepted\" AND \"Results\")");
                         });
                 });
 

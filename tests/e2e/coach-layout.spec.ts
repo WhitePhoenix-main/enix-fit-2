@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { auditScreen } from "./auditScreen";
+import { reviewMatrix } from "./review-layout";
 import { example } from "../fixtures/engine";
 import type {
   CoachBook,
+  CoachSetDetails,
   CoachCommand,
   CoachRoom,
   CoachLink,
@@ -162,6 +164,35 @@ for (const locale of ["ru", "en"] as const)
           assignments: [{ ...room.assignments[0]!, copyId: program.id }],
           proposals: [proposal],
         };
+        const facts: CoachSetDetails = {
+          userId,
+          linkId: link.id,
+          accessRevision: room.revision,
+          assignmentId,
+          workoutId,
+          revision: 7,
+          unit: profile.unit,
+          sets: [1, 2].map((n) => ({
+            position: 1,
+            setNumber: n,
+            exerciseId: day.items[0]!.exerciseId,
+            load: "total",
+            weight: ru ? 52.5 : 115,
+            reps: 9 - n,
+            side: "both",
+            kind: "work",
+          })),
+        };
+        let delivery: "ok" | "failed" | "wrongSession" | "wrongHeader" = "ok";
+        let reads = 0;
+        const review = reviewMatrix({
+          page,
+          info,
+          group: "coach",
+          style: ru
+            ? { locale: "ru", theme, unit: "kg" }
+            : { locale: "en", theme, unit: "lb" },
+        });
         let initial = true,
           book = blank,
           revoked = false,
@@ -205,6 +236,30 @@ for (const locale of ["ru", "en"] as const)
               });
             }
             failures.push(body.action);
+          }
+          if (
+            path ===
+            endpoint + "/links/" + link.id + "/workouts/" + workoutId + "/sets"
+          ) {
+            ++reads;
+            const params = new URL(req.url()).searchParams;
+            if (
+              params.get("accessRevision") !== "9" ||
+              params.get("revision") !== "7" ||
+              req.method() !== "GET"
+            )
+              failures.push("wrong scope");
+            if (delivery === "failed") return route.fulfill({ status: 404 });
+            return route.fulfill({
+              headers: {
+                "cache-control":
+                  delivery === "wrongHeader" ? "private" : "no-store",
+              },
+              json:
+                delivery === "wrongSession"
+                  ? { ...facts, workoutId: id() }
+                  : facts,
+            });
           }
           if (path === endpoint + "/links/" + link.id)
             return route.fulfill({ json: room });
@@ -294,6 +349,73 @@ for (const locale of ["ru", "en"] as const)
         await workout.locator("[data-coach-session]").click();
         await expect(s("message")).toBeVisible();
         await audit("thread", "[data-coach-workout]");
+        await expect(s("read-sets")).toHaveCount(0);
+        expect(reads).toBe(0);
+        link.setDetails = true;
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(s("read-sets")).toBeVisible();
+        expect(reads).toBe(0);
+        await s("read-sets").focus();
+        await page.keyboard.press("Enter");
+        await expect(s("read-sets")).toBeFocused();
+        await expect(s("sets")).toBeVisible();
+        await expect(s("sets")).toContainText(
+          ru ? "52,5 кг × 8" : "115 lb × 8",
+        );
+        await review("facts", {
+          root: workout,
+          anchor: s("sets"),
+          controls: "[data-coach-read-sets],[data-coach-session]",
+        });
+        await expect(s("sets")).toBeVisible();
+        expect(reads).toBe(1);
+        await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+        await expect(s("sets")).toHaveCount(0);
+        await expect(s("read-sets")).toHaveAttribute("aria-expanded", "false");
+        await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+        expect(reads).toBe(1);
+        if (ru && theme === "dark") {
+          await tap("read-sets");
+          await expect(s("sets")).toBeVisible();
+          let resumeCheck!: () => void;
+          const blocked = new Promise<void>((ok) => {
+            resumeCheck = ok;
+          });
+          const path = "**" + endpoint + "/links/" + link.id;
+          await page.route(path, async (route) => {
+            await blocked;
+            await route.fulfill({ json: room }).catch(() => {});
+          });
+          try {
+            await expect(s("sets")).toHaveCount(0, { timeout: 6500 });
+            await expect(s('set-status="failed"')).toBeVisible();
+          } finally {
+            resumeCheck();
+          }
+          await page.unroute(path);
+          await expect(s("sets")).toHaveCount(0);
+        }
+        for (const issue of [
+          "failed",
+          "wrongSession",
+          "wrongHeader",
+        ] as const) {
+          delivery = issue;
+          await tap("read-sets");
+          await expect(s('set-status="failed"')).toBeVisible();
+          await expect(s("sets")).toHaveCount(0);
+          if (issue === "failed")
+            await audit("sets-error", "[data-coach-workout]");
+        }
+        delivery = "ok";
+        await tap("read-sets");
+        await expect(s("sets")).toBeVisible();
+        await workout.locator("[data-coach-session]").click();
+        await expect(s("sets")).toHaveCount(0);
+        link.setDetails = false;
+        await workout.locator("[data-coach-session]").click();
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(s("read-sets")).toHaveCount(0);
         await workout.locator("[data-coach-comment]").click();
         await s("text").fill(
           ru ? "Как прошёл следующий подход?" : "How did the next set feel?",
@@ -303,7 +425,24 @@ for (const locale of ["ru", "en"] as const)
         await tap("return");
         await open(other);
         await tap("permissions");
+        await expect(s("set-details")).not.toBeChecked();
+        await s("set-details").check();
+        await review("consent", {
+          root: page.locator(dialog),
+          controls: "label.cw-check,[data-coach-submit]",
+          onSize: async (_, height) => {
+            const save = await s("submit").boundingBox();
+            expect
+              .soft(
+                save!.y + save!.height,
+                "Save permissions must fit on the first screen",
+              )
+              .toBeLessThanOrEqual(height - 6);
+          },
+        });
         await s("results").uncheck();
+        await expect(s("set-details")).not.toBeChecked();
+        await expect(s("set-details")).toBeDisabled();
         await expect(s("feedback")).toBeDisabled();
         await audit("permissions", dialog);
         await cancel();

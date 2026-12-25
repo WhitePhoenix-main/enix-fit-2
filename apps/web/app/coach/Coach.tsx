@@ -274,7 +274,10 @@ function Online({ state, profile, linkId, visit, side, setSide }: Session) {
             />
           )}
           {snapshot.room ? (
-            <Room room={snapshot.room} {...{ profile, begin, focusWorkout }} />
+            <Room
+              room={snapshot.room}
+              {...{ profile, begin, focusWorkout, reload }}
+            />
           ) : (
             <Book
               book={snapshot.book}

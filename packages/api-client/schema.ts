@@ -582,6 +582,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coaching/links/{id}/workouts/{workoutId}/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCoachSetDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coaching/operations": {
         parameters: {
             query?: never;
@@ -791,6 +807,7 @@ export interface components {
             workoutId: null | string;
             text: null | string;
             edit: null | components["schemas"]["CoachEdit"];
+            setDetails?: null | boolean;
         };
         CoachEdit: {
             /** Format: uuid */
@@ -823,6 +840,7 @@ export interface components {
             status: "pending" | "active";
             results: boolean;
             feedback: boolean;
+            setDetails?: boolean;
         };
         CoachMessage: {
             /** Format: uuid */
@@ -845,6 +863,24 @@ export interface components {
             at: string;
             seen: boolean;
         };
+        CoachPerformedSet: {
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            setNumber: number;
+            /** @enum {string} */
+            kind: "work" | "warmup";
+            /** @enum {string} */
+            side: "both" | "left" | "right";
+            /** @enum {string} */
+            load: "bodyweight" | "perDumbbell" | "total" | "added" | "assisted";
+            /** Format: double */
+            weight: null | number;
+            /** Format: int32 */
+            reps: null | number;
+        };
         CoachProposal: {
             /** Format: uuid */
             id: string;
@@ -865,6 +901,23 @@ export interface components {
             messages: components["schemas"]["CoachMessage"][];
             upcoming: components["schemas"]["CoachSlot"][];
             proposals: components["schemas"]["CoachProposal"][];
+        };
+        CoachSetDetails: {
+            /** Format: uuid */
+            userId: string;
+            /** Format: uuid */
+            linkId: string;
+            /** Format: int32 */
+            accessRevision: number;
+            /** Format: uuid */
+            workoutId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: uuid */
+            assignmentId: string;
+            /** @enum {string} */
+            unit: "kg" | "lb";
+            sets: components["schemas"]["CoachPerformedSet"][];
         };
         CoachSlot: {
             /** Format: uuid */
@@ -4251,6 +4304,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CoachRoom"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCoachSetDetails: {
+        parameters: {
+            query: {
+                revision: number | string;
+                accessRevision: number | string;
+            };
+            header: {
+                "X-Expected-Actor": string;
+            };
+            path: {
+                id: string;
+                workoutId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachSetDetails"];
                 };
             };
             /** @description Bad Request */

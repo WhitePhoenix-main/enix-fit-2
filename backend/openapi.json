@@ -3353,6 +3353,136 @@
         ]
       }
     },
+    "/api/v1/coaching/links/{id}/workouts/{workoutId}/sets": {
+      "get": {
+        "tags": [
+          "Coaching"
+        ],
+        "operationId": "GetCoachSetDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workoutId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "accessRevision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Expected-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoachSetDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/coaching/operations": {
       "post": {
         "tags": [
@@ -4317,6 +4447,12 @@
                 "$ref": "#/components/schemas/CoachEdit"
               }
             ]
+          },
+          "setDetails": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -4420,6 +4556,9 @@
           },
           "feedback": {
             "type": "boolean"
+          },
+          "setDetails": {
+            "type": "boolean"
           }
         }
       },
@@ -4491,6 +4630,72 @@
           },
           "seen": {
             "type": "boolean"
+          }
+        }
+      },
+      "CoachPerformedSet": {
+        "required": [
+          "exerciseId",
+          "position",
+          "setNumber",
+          "kind",
+          "side",
+          "load",
+          "weight",
+          "reps"
+        ],
+        "type": "object",
+        "properties": {
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "setNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kind": {
+            "enum": [
+              "work",
+              "warmup"
+            ],
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "both",
+              "left",
+              "right"
+            ],
+            "type": "string"
+          },
+          "load": {
+            "enum": [
+              "bodyweight",
+              "perDumbbell",
+              "total",
+              "added",
+              "assisted"
+            ],
+            "type": "string"
+          },
+          "weight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reps": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4575,6 +4780,58 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CoachProposal"
+            }
+          }
+        }
+      },
+      "CoachSetDetails": {
+        "required": [
+          "userId",
+          "linkId",
+          "accessRevision",
+          "workoutId",
+          "revision",
+          "assignmentId",
+          "unit",
+          "sets"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workoutId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit": {
+            "enum": [
+              "kg",
+              "lb"
+            ],
+            "type": "string"
+          },
+          "sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoachPerformedSet"
             }
           }
         }

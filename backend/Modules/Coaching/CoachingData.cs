@@ -52,6 +52,7 @@ internal sealed class CoachingData(CoachingStore db, IEntitlements access) : ICo
                 MyAlias = l.FirstCoaches == (l.FirstId == owner) ? l.CoachAlias : l.ClientAlias,
                 l.Accepted,
                 Results = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)l.Results : null,
+                SetDetails = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)l.SetDetails : null,
                 Feedback = trainer || l.FirstCoaches != (l.FirstId == owner) ? (bool?)l.Feedback : null
             }).AsAsyncEnumerable(),
             Assignments = (from a in db.Assignments.AsNoTracking()

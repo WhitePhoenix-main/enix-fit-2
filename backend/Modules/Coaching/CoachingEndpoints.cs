@@ -23,6 +23,9 @@ public static class CoachingEndpoints
         group.MapGet("", BookAsync).WithName("GetCoaching").RequireRateLimiting("coaching").Produces<CoachBook>();
         group.MapGet("/links/{id:guid}", RoomAsync).WithName("GetCoachRoom").RequireRateLimiting("coaching")
             .Produces<CoachRoom>().ProducesProblem(404);
+        group.MapGet("/links/{id:guid}/workouts/{workoutId:guid}/sets", SetsAsync)
+            .WithName("GetCoachSetDetails").RequireRateLimiting("coaching")
+            .Produces<CoachSetDetails>().ProducesProblem(404);
         group.MapPost("/operations", ChangeAsync).WithName("ChangeCoaching").RequireRateLimiting("coaching-write")
             .Accepts<CoachCommand>("application/json").Produces<CoachBook>().ProducesProblem(404)
             .ProducesProblem(409).ProducesProblem(413).ProducesProblem(415);
@@ -62,6 +65,16 @@ public static class CoachingEndpoints
             // Prevent access to a room containing an unavailable assignment.
             return Results.NotFound();
         }
+    }
+
+    private static async Task<IResult> SetsAsync(Guid id, Guid workoutId, [FromQuery] int revision,
+        [FromQuery] int accessRevision, [FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
+        HttpContext http, [FromServices] ICoachingService coaching, CancellationToken token)
+    {
+        var owner = OwnerId(http);
+        if (owner != expectedActor) return Results.StatusCode(403);
+        var details = await coaching.SetsAsync(owner, id, workoutId, revision, accessRevision, token);
+        return details == null ? Results.NotFound() : Results.Ok(details);
     }
 
     private static async Task<IResult> ChangeAsync([FromHeader(Name = "X-Expected-Actor")] Guid expectedActor,
@@ -105,6 +118,8 @@ public static class CoachingEndpoints
 internal interface ICoachingService
 {
     Task<CoachBook> ReadAsync(Guid owner, CancellationToken token);
+    Task<CoachSetDetails?> SetsAsync(Guid owner, Guid id, Guid workoutId, int revision, int accessRevision,
+        CancellationToken token);
     Task<CoachRoom?> RoomAsync(Guid owner, Guid id, CancellationToken token);
     Task<(CoachBook Book, int Revision)> ApplyAsync(Guid owner, CoachCommand command, CancellationToken token);
 }

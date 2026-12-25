@@ -18,6 +18,7 @@ import {
   civilDay,
   failureOf,
   initial,
+  permissionLink,
   refreshNeeded,
   validate,
   type Draft,
@@ -185,7 +186,7 @@ export function Confirm({
         action !== "seen" &&
         !loading && (
           <Button type="submit" data-coach-submit disabled={busy}>
-            {t.actions[action]}
+            {action === "permissions" ? t.savePermissions : t.actions[action]}
           </Button>
         )
       )}
@@ -252,10 +253,16 @@ export function Confirm({
         )}
         {(action === "permissions" || action === "claim") && (
           <>
-            <p>
-              {t.limits} {t.future}
-            </p>
-            <div className="cw-stack cw-inset">
+            {action === "claim" && (
+              <p>
+                {t.limits} {t.future}
+              </p>
+            )}
+            <div
+              className="cw-stack cw-inset"
+              role="group"
+              aria-label={t.permissions}
+            >
               <label className="cw-check">
                 <input
                   type="checkbox"
@@ -265,7 +272,8 @@ export function Confirm({
                   onChange={(event) =>
                     update({
                       results: event.target.checked,
-                      feedback: event.target.checked && draft.feedback,
+                      feedback: false,
+                      setDetails: false,
                     })
                   }
                 />
@@ -274,6 +282,23 @@ export function Confirm({
                   <span className="cw-sub">{t.scopes}</span>
                 </span>
               </label>
+              {permissionLink(intent, room) && (
+                <label className="cw-check">
+                  <input
+                    type="checkbox"
+                    data-coach-set-details
+                    checked={draft.results && draft.setDetails}
+                    disabled={disabled || !draft.results}
+                    onChange={(event) =>
+                      update({ setDetails: event.target.checked })
+                    }
+                  />
+                  <span className="cw-notes">
+                    <strong>{t.setDetails}</strong>
+                    <span className="cw-sub">{t.setDetailsHint}</span>
+                  </span>
+                </label>
+              )}
               <label className="cw-check">
                 <input
                   type="checkbox"
@@ -290,7 +315,14 @@ export function Confirm({
                 </span>
               </label>
             </div>
-            {action === "permissions" && <p className="cw-sub">{t.restore}</p>}
+            {action === "permissions" ? (
+              <>
+                <p className="cw-sub">{t.restore}</p>
+                <p className="cw-sub">{t.future}</p>
+              </>
+            ) : (
+              <p className="cw-sub">{t.setDetailsLater}</p>
+            )}
             <p className="cw-sub">{t.privacy}</p>
           </>
         )}

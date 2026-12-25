@@ -50,19 +50,26 @@ const ru = {
   request: "Новая заявка",
   waiting: "Ожидает подтверждения",
   open: "Открыть",
-  privacy: "Профиль, личные заметки, замеры, фото и другие тренировки закрыты.",
+  privacy:
+    "Профиль, личные заметки, замеры, фото и тренировки вне этих назначений закрыты.",
   limits:
     "Тренер может предложить программу и правки к будущим занятиям. Каждую программу и каждую правку подтверждает клиент.",
   permissions: "Права доступа",
+  savePermissions: "Сохранить права",
   results: "Результаты",
   feedback: "Обсуждение",
+  setDetails: "Вес и повторы по подходам",
+  setDetailsHint:
+    "Только выполненные подходы из назначения этого тренера. Добавленные и составные скрыты. Нужен доступ к результатам.",
+  setDetailsLater:
+    "Вес и повторы по подходам закрыты. После принятия заявки их можно открыть отдельно в правах доступа.",
   on: "есть доступ",
   off: "нет доступа",
   scopes:
-    "Тренер увидит даты, число подходов и повторений в завершённых занятиях по его назначениям, включая прошлые записи.",
-  talk: "Комментарии доступны обоим участникам для видимых занятий. Требуется доступ к результатам.",
+    "Даты и общее число подходов и повторов в завершённых тренировках по назначениям этого тренера.",
+  talk: "Оба участника могут комментировать тренировки с открытыми результатами.",
   restore:
-    "Если снова открыть доступ, прежние записи и обсуждения могут стать видны.",
+    "Доступ включает прошлые записи и комментарии. Чтобы закрыть дальнейший доступ, снимите флажок и сохраните права.",
   revokeNote:
     "Доступ к назначениям, обсуждениям и предложениям закроется для обоих. Программы и история тренировок останутся у клиента.",
   inbox: "Уведомления",
@@ -142,7 +149,7 @@ const ru = {
     decline: "Отклонить заявку?",
     cancel: "Отозвать заявку?",
     revoke: "Завершить работу?",
-    permissions: "Изменить права",
+    permissions: "Что видно тренеру",
     assign: "Предложить программу",
     take: "Добавить программу?",
     comment: "Обсуждение занятия",
@@ -267,18 +274,25 @@ const en: typeof ru = {
   waiting: "Awaiting confirmation",
   open: "Open",
   privacy:
-    "Your profile, personal notes, measurements, photos and other workouts stay private.",
+    "Your profile, personal notes, measurements, photos and workouts outside these assignments stay private.",
   limits:
     "The coach can offer a program and suggest edits to upcoming workouts. The client confirms each program and each change.",
   permissions: "Access permissions",
+  savePermissions: "Save permissions",
   results: "Results",
   feedback: "Discussion",
+  setDetails: "Weight and reps by set",
+  setDetailsHint:
+    "Only completed sets assigned by this coach. Added and multi-part sets stay private. Requires access to results.",
+  setDetailsLater:
+    "Weight and reps by set stay private. Once connected, you can share them separately in access permissions.",
   on: "Shared",
   off: "Private",
   scopes:
-    "Your coach can see dates, set and rep counts from completed workouts in their assignments, including past entries.",
-  talk: "Both people can comment on visible sessions. This requires access to results.",
-  restore: "Granting access again can reveal past entries and comments.",
+    "Dates and total sets and reps for completed workouts assigned by this coach.",
+  talk: "Both people can comment on workouts with shared results.",
+  restore:
+    "Permissions include past workouts and comments. To stop further access, uncheck the box and save your changes.",
   revokeNote:
     "Both people lose access to assignments, discussions and proposals. The client keeps their programs and training history.",
   inbox: "Notifications",
@@ -359,7 +373,7 @@ const en: typeof ru = {
     decline: "Decline request?",
     cancel: "Withdraw request?",
     revoke: "End coaching?",
-    permissions: "Change permissions",
+    permissions: "What your coach can see",
     assign: "Offer program",
     take: "Add program?",
     comment: "Workout discussion",

@@ -648,5 +648,95 @@ window.enixReview = {
       before: "r05/history-light-en-390-before.webp",
       after: "r05/history-light-en-390.webp",
     },
+    {
+      id: "coach-permission",
+      stage: "R06",
+      title: [
+        "Клиент решает, показывать ли веса",
+        "The client decides whether to share loads",
+      ],
+      note: [
+        "Development, реальные запросы. Разрешены результаты и обсуждение. У нового флажка нет заранее выставленного согласия.",
+        "Development with the live API. Results and discussion are enabled. The new permission starts off.",
+      ],
+      before: "r06/live-privacy-dark-ru-390-before.webp",
+      after: "r06/live-privacy-dark-ru-390.webp",
+    },
+    {
+      id: "coach-load",
+      stage: "R06",
+      title: ["Два занятия по 24 повтора", "Two sessions with 24 reps each"],
+      note: [
+        "Development, принятая версия. После отдельного согласия виден фактический вес 60 кг в каждом подходе второй тренировки. В плане было 50 кг.",
+        "Development, accepted assignment. With consent, all three sets of the second workout show 60 kg. The target was 50 kg.",
+      ],
+      before: "r06/live-with-facts-dark-ru-390-before.webp",
+      after: "r06/live-with-facts-dark-ru-390.webp",
+    },
+    {
+      id: "coach-40",
+      stage: "R06",
+      title: ["В первом занятии было 40 кг", "The first workout used 40 kg"],
+      note: [
+        "Тот же клиент выполнил три подхода по восемь. Тренер открыл первое занятие в Development.",
+        "The same client completed three sets of eight. The trainer opened the first workout in Development.",
+      ],
+      after: "r06/live-load-40-dark-ru-390.webp",
+    },
+    {
+      id: "coach-revoked",
+      stage: "R06",
+      title: [
+        "После отзыва остаётся сводка",
+        "The summary remains after revocation",
+      ],
+      note: [
+        "Открытая вкладка тренера в Development. Без ручного обновления исчезли строки подходов и кнопка их запроса.",
+        "Live Development tab. The set values and the request button disappeared without a manual refresh.",
+      ],
+      after: "r06/live-revoked-details-dark-ru-390.webp",
+    },
+    {
+      id: "coach-limits",
+      stage: "R06",
+      title: ["Отключение результатов", "Turning results off"],
+      note: [
+        "Тестовая форма в светлой теме. Зависимые разрешения выключаются вместе со сводкой.",
+        "Light theme fixture. Turning off results also removes both dependent permissions.",
+      ],
+      before: "r06/permissions-light-en-1440-before.webp",
+      after: "r06/permissions-light-en-1440.webp",
+    },
+    {
+      id: "coach-lb",
+      stage: "R06",
+      title: ["Фунты и общий вес", "Pounds and total weight"],
+      note: [
+        "Проверка с подставленным ответом. Показаны исходные единицы и два разных результата. Фокус находится на кнопке закрытия.",
+        "Fixture response. Two different rep counts in the recorded unit. Closing the set list is keyboard accessible.",
+      ],
+      after: "r06/facts-light-en-390.webp",
+    },
+    {
+      id: "coach-narrow",
+      stage: "R06",
+      title: ["Подходы на ширине 360", "Sets at 360 px"],
+      note: [
+        "Проверка с подставленным ответом. Веса, повторы и тип помещаются в одну строку.",
+        "Fixture response. The load, reps and set type fit on one line.",
+      ],
+      after: "r06/facts-dark-ru-360.webp",
+    },
+    {
+      id: "coach-save",
+      stage: "R06",
+      title: ["Кнопка сохранения на 360 × 800", "Save at 360 × 800"],
+      note: [
+        "Промежуточная и финальная версии той же формы. Все три разрешения и кнопка сохранения целиком видны при открытии.",
+        "Intermediate and final versions of the same form. All permissions and the save button are visible on open.",
+      ],
+      before: "r06/consent-dark-ru-360-before.webp",
+      after: "r06/consent-dark-ru-360.webp",
+    },
   ],
 };

@@ -14,7 +14,7 @@ internal static class CoachingRules
     {
         if (c.OperationId == Guid.Empty || c.BaseRevision < 0 || c.Id == Guid.Empty ||
             c.ProgramId == Guid.Empty || c.WorkoutId == Guid.Empty || c.Version is <= 0 ||
-            c.Results == false && c.Feedback == true)
+            c.Results == false && (c.Feedback == true || c.SetDetails == true))
             throw Invalid();
 
         // Construct the only allowed shape for this action. Reject all unexpected non-null fields.
@@ -28,7 +28,7 @@ internal static class CoachingRules
             "cancelInvite" or "accept" or "decline" or "cancel" or "revoke" or "take" or "seen" or
                 "approve" or "reject" or "withdraw" when c.Id != null => empty with { Id = c.Id },
             "permissions" when c.Id != null && c.Results != null && c.Feedback != null =>
-                empty with { Id = c.Id, Results = c.Results, Feedback = c.Feedback },
+                empty with { Id = c.Id, Results = c.Results, Feedback = c.Feedback, SetDetails = c.SetDetails },
             "assign" when c.Id != null && c.ProgramId != null && c.Version != null =>
                 empty with { Id = c.Id, ProgramId = c.ProgramId, Version = c.Version },
             "comment" when c.Id != null && c.WorkoutId != null && c.Version != null && c.Text != null =>
