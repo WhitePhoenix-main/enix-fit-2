@@ -47,10 +47,17 @@ async function audit(
           const doc = document.documentElement;
           if (doc.scrollWidth > doc.clientWidth) issues.push("document");
           for (const item of document.querySelectorAll(
-            "[data-engine-panel], [data-engine-panel] :is(button,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong),[data-accepted-targets],.once-actions,.schedule-actions",
+            "[data-engine-panel], [data-engine-panel] :is(button,h2,h3,h4,label,p,article,li,fieldset,dl,dd,strong,summary),[data-accepted-targets],.once-actions,.schedule-actions",
           )) {
             if (!item.getClientRects().length) continue;
             const box = item.getBoundingClientRect();
+            if (
+              item.matches(
+                "[data-engine-accept],[data-engine-reject],[data-engine-settings],[data-engine-details],[data-engine-evaluate],[data-engine-gym-setup]",
+              ) &&
+              (box.width < 44 || box.height < 44)
+            )
+              issues.push("Small control · " + item.textContent?.trim());
             if (
               box.left < -1 ||
               box.right > doc.clientWidth + 1 ||
@@ -68,6 +75,23 @@ async function audit(
           return issues;
         });
       expect.soft(problems, label).toEqual([]);
+      if (view === "suggestion") {
+        const accept = page.locator(
+          "[data-engine-current] [data-engine-accept]",
+        );
+        await expect(accept).toBeInViewport({ ratio: 0.99 });
+        const reachable = await accept.evaluate((button) => {
+          const box = button.getBoundingClientRect();
+          return [box.top + 4, box.bottom - 4].every((y) =>
+            button.contains(
+              document.elementFromPoint(box.left + box.width / 2, y),
+            ),
+          );
+        });
+        expect
+          .soft(reachable, label + " · decision covered by navigation")
+          .toBe(true);
+      }
       if (process.env.ENIX_SHOTS === "1" && (width === 390 || width === 1440))
         await capture(page, "test-results/engine/" + label, { width, height });
       if (
@@ -167,16 +191,32 @@ for (const locale of ["ru", "en"] as const)
       await audit(page, info, profile, "error", "[data-engine-panel]");
       await panel.locator("[data-engine-refresh]").click();
       const result = panel.locator("[data-engine-current]");
-      await expect(result.locator("[data-engine-source]")).toHaveCount(2);
-      await expect(result.locator("[data-engine-rule]")).toHaveText(
-        "ENIX-PROG-01",
+      const settings = panel.locator("[data-engine-settings]");
+      const details = result.locator("[data-engine-details]");
+      await expect(result.locator("[data-engine-target]")).toContainText(
+        locale === "ru" ? "52,5 кг × 6" : "115 lb × 6",
       );
-      await panel
-        .locator("[data-engine-gym]")
-        .selectOption(library.gyms[0]!.id);
-      await audit(page, info, profile, "controls", "[data-engine-panel]");
+      await expect(result.locator("[data-engine-accept]")).toBeEnabled();
+      await expect(result.locator("[data-engine-reject]")).toBeEnabled();
+      await expect(details).toHaveAttribute("aria-expanded", "false");
+      await expect(settings).toHaveAttribute("aria-expanded", "false");
       await audit(page, info, profile, "suggestion", "[data-engine-current]");
+      await details.press("Enter");
+      await expect(details).toHaveAttribute("aria-expanded", "true");
+      await expect(result.locator("[data-engine-source]")).toHaveCount(2);
+      await expect(result.locator("[data-counted=true]")).toHaveCount(2);
+      await expect(result.locator("[data-engine-rule]")).toHaveText(
+        "ENIX-PROG-02",
+      );
       await audit(page, info, profile, "evidence", ".engine-evidence");
+      await details.press("Space");
+      await expect(details).toHaveAttribute("aria-expanded", "false");
+      await settings.press("Enter");
+      await expect(settings).toHaveAttribute("aria-expanded", "true");
+      await expect(panel.locator("[data-engine-gym]")).toHaveValue(
+        library.gyms[0]!.id,
+      );
+      await audit(page, info, profile, "controls", "[data-engine-settings]");
       await panel.locator("[data-engine-strategy]").selectOption("custom");
       await panel.locator("[data-engine-metric]").selectOption("minRir");
       await panel.locator("[data-engine-threshold]").fill("1.2");
@@ -185,6 +225,7 @@ for (const locale of ["ru", "en"] as const)
         "aria-invalid",
         "true",
       );
+      await expect(panel.locator("[data-engine-threshold]")).toBeFocused();
       expect(commands).toHaveLength(0);
       await audit(page, info, profile, "custom", "[data-engine-strategy]");
       await expect(panel.locator("[data-engine-previous]")).toBeVisible();
@@ -195,11 +236,17 @@ for (const locale of ["ru", "en"] as const)
         "double",
       );
       await expect(panel.locator("[data-engine-previous]")).toHaveCount(0);
+      await expect(panel.locator("[data-engine-accept]")).toBeEnabled();
       await panel.locator("[data-engine-accept]").click();
       await page.locator("[data-retry-decision]").click();
       await expect(page.locator("[data-accepted-targets]")).toBeVisible();
       expect(commands).toHaveLength(2);
       expect(commands[0]).toEqual(commands[1]);
+      expect(commands[0]).toMatchObject({
+        action: "accept",
+        cardId: card.id,
+        weight: null,
+      });
       await audit(page, info, profile, "accepted", "[data-slot-detail]");
       expect(failures).toEqual([]);
     });
@@ -218,8 +265,6 @@ for (const locale of ["ru", "en"] as const)
         card.sessionId = crypto.randomUUID();
         card.decision = "applied";
         card.acceptedWeight = card.result.proposedWeight;
-        card.result.ruleVersion = "ENIX-PROG-02";
-        card.result.load = "total";
         card.baseline = {
           status: "available",
           sessionRevision: 7,

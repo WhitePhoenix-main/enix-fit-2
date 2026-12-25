@@ -16,6 +16,7 @@ import {
   libraryText,
   programText,
   reportText,
+  summaryText,
   workoutText,
   type Locale,
 } from "@enix/i18n";
@@ -41,6 +42,7 @@ type Props = {
   active: boolean;
   onRepeat: (session: WorkoutSession) => void;
   onEdit: (session: WorkoutSession) => void;
+  onSummary: (id: string) => void;
 };
 
 const copy = {
@@ -275,6 +277,7 @@ export function History({
   active,
   onRepeat,
   onEdit,
+  onSummary,
 }: Props) {
   const t = copy[locale];
   const labels = useMemo(() => dates(locale), [locale]);
@@ -376,6 +379,7 @@ export function History({
                   <button
                     type="button"
                     className="history-row"
+                    data-history-session={session.id}
                     aria-haspopup="dialog"
                     onClick={() => open(session.id)}
                   >
@@ -453,6 +457,16 @@ export function History({
               {t.edit}
             </Button>
           </div>
+          <Button
+            variant="outline"
+            data-open-summary
+            onClick={() => {
+              open(null);
+              onSummary(current.session.id);
+            }}
+          >
+            {summaryText[locale].open}
+          </Button>
           {active && <p className="history-meta">{t.active}</p>}
         </HistorySheet>
       )}

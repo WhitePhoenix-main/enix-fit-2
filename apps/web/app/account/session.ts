@@ -21,7 +21,12 @@ import {
 import { accountText } from "@enix/i18n";
 import { currentAccess } from "../billing/access";
 import { useDevice } from "../offline/useDevice";
-import { friendsRoute, programRoute } from "./friendsRoute";
+import {
+  friendsRoute,
+  programRoute,
+  engineRoute,
+  gymRoute,
+} from "./friendsRoute";
 
 export type Section = "home" | "workout" | "plans" | "progress" | "profile";
 type Mode =
@@ -48,6 +53,7 @@ function currentScreen(
   if (!profile.onboarded) return "setup";
   if (friendsRoute(hash)) return "friends";
   if (programRoute(hash)) return "plans";
+  if (gymRoute(hash)) return "library";
   if (hash === "profile/device") return "profile";
   if (hash === "data/import") return "data";
   switch (hash) {
@@ -153,9 +159,12 @@ export function useAccount() {
   const editing = screen === "profile" || screen === "setup";
   const friends = friendsRoute(route);
   const programId = programRoute(route);
+  const gymFor = screen === "library" ? gymRoute(route) : null;
+  const engineFor = screen === "plans" ? engineRoute(route) : null;
   const deviceRoute = screen === "profile" && route === "profile/device";
   const importRoute = screen === "data" && route === "data/import";
   const destination =
+    gymFor ||
     deviceRoute ||
     importRoute ||
     screen === "friends" ||
@@ -307,6 +316,8 @@ export function useAccount() {
     screen,
     friends,
     programId,
+    gymFor,
+    engineFor,
     deviceRoute,
     importRoute,
     t,

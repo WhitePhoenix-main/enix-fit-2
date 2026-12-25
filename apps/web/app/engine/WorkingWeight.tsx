@@ -8,7 +8,7 @@ import type {
 } from "@enix/api-client";
 import { engineText, libraryText } from "@enix/i18n";
 import { Button, Sheet } from "@enix/ui";
-import { engineCommand } from "./engineModel";
+import { currentRule, engineCommand } from "./engineModel";
 import { mass } from "./EngineResult";
 
 type Props = {
@@ -28,9 +28,12 @@ export function WorkingWeight({
   busy,
   onCommand,
 }: Props) {
-  const [confirm, ask] = useState<{ id: string; revision: number } | null>(
-    null,
-  );
+  const [confirm, ask] = useState<{
+    id: string;
+    revision: number;
+    weight: number;
+    version: number;
+  } | null>(null);
   if (!book || book.userId !== profile.id) return null;
   const { locale, theme } = profile;
   const t = engineText[locale];
@@ -42,12 +45,23 @@ export function WorkingWeight({
       card.sessionId &&
       card.acceptedWeight != null &&
       !card.restricted &&
+      !card.expiredReason &&
+      card.result.status === "suggest" &&
+      card.result.reason === "increase" &&
+      (card.result.ruleVersion === currentRule ||
+        card.baseline?.status === "saved") &&
       card.unit === program.plan.unit &&
       card.baseline?.programVersion === program.version,
   );
   function row(card: EngineCard) {
     const { baseline, acceptedWeight, result } = card;
-    if (!baseline || acceptedWeight == null || result.originalWeight == null)
+    if (
+      !baseline ||
+      acceptedWeight == null ||
+      result.originalWeight == null ||
+      acceptedWeight <= result.originalWeight ||
+      baseline.sessionRevision < 1
+    )
       return null;
     const day = program.plan.blocks
       .flatMap((b) => b.days)
@@ -94,14 +108,22 @@ export function WorkingWeight({
               data-open-base={card.id}
               disabled={busy}
               onClick={() =>
-                ask({ id: card.id, revision: baseline.sessionRevision })
+                ask({
+                  id: card.id,
+                  revision: baseline.sessionRevision,
+                  weight: acceptedWeight,
+                  version: program.version,
+                })
               }
             >
-              {t.setBase} · {weight}
+              {t.setBase} · {weight.replace(" ", "\u00A0")}
             </Button>
             {confirm?.id === card.id &&
+              confirm.weight === acceptedWeight &&
+              confirm.version === program.version &&
               confirm.revision === baseline.sessionRevision && (
                 <Sheet
+                  busy={busy}
                   locale={locale}
                   theme={theme}
                   label={libraryText[locale].close}
@@ -126,14 +148,14 @@ export function WorkingWeight({
                         );
                       }}
                     >
-                      {t.setBase} · {weight}
+                      {t.setBase} · {weight.replace(" ", "\u00A0")}
                     </Button>
                     <Button
                       data-cancel-base
                       variant="quiet"
                       onClick={() => ask(null)}
                     >
-                      {t.keepBase} · {before}
+                      {t.keepBase} · {before.replace(" ", "\u00A0")}
                     </Button>
                   </div>
                 </Sheet>

@@ -25,6 +25,7 @@ import {
   weightChoices,
 } from "../../apps/web/app/engine/engineModel";
 import { EnginePanel } from "../../apps/web/app/engine/EnginePanel";
+import { WorkingWeight } from "../../apps/web/app/engine/WorkingWeight";
 import { engineText } from "../../packages/i18n/engine";
 import catalog from "../../backend/Modules/Exercises/Content/exercises.json";
 
@@ -142,6 +143,7 @@ const source: EngineSource = {
   reps: [8, 8],
   rir: [2, 3],
   rpe: [8, 7],
+  counted: true,
 };
 const card: EngineCard = {
   id: crypto.randomUUID(),
@@ -155,7 +157,9 @@ const card: EngineCard = {
   options,
   createdAt: "2026-02-04T05:00:00Z",
   result: {
-    ruleVersion: "ENIX-PROG-01",
+    ruleVersion: "ENIX-PROG-02",
+    comparableCount: 2,
+    load: "total",
     status: "suggest",
     reason: "increase",
     originalWeight: 50,
@@ -225,7 +229,15 @@ test("E02 · match the exact program, version, slot and item, including accepted
   expect(currentCard([...wrong, old, accepted], reference, item.id)).toBe(
     accepted,
   );
-  expect(currentCard([old], reference, item.id)).toBe(old);
+  expect(currentCard([old], reference, item.id)).toBeUndefined();
+  for (const archived of [
+    { ...card, decision: "applied" as const },
+    { ...card, decision: "rejected" as const },
+    { ...card, expiredReason: "plan" as const },
+    { ...card, sessionId: crypto.randomUUID() },
+    { ...card, result: { ...card.result, ruleVersion: "ENIX-PROG-01" } },
+  ])
+    expect(currentCard([archived], reference, item.id)).toBeUndefined();
 });
 
 test("E02 · accept only available steps no higher than the proposal; rep-only offers keep the weight", () => {
@@ -374,11 +386,15 @@ test("E03 · reject malformed numbers, excess precision, invalid metrics and exe
   expect(parseRule({ ...form, strategy: "run()" }).options).toBeNull();
 });
 
-function render(locale: "ru" | "en", data: EngineBook) {
+function render(
+  locale: "ru" | "en",
+  data: EngineBook,
+  sourceLibrary = library,
+) {
   return renderToStaticMarkup(
     createElement(EnginePanel, {
       profile: { ...profile, locale },
-      library,
+      library: sourceLibrary,
       program,
       book: data,
       busy: false,
@@ -491,7 +507,7 @@ test("E02 · open, accepted and expired decisions expose different actions, and 
   );
 });
 
-test("E02 · edited gym, invalid options and changed rule inputs cannot authorize the earlier calculation", () => {
+test("E02 · restores the current inputs, changed rule inputs cannot authorize the earlier calculation", () => {
   const saved = restoreForm(card, item, "ru");
   expect(sameInputs(card, saved.gymId, parseRule(saved).options)).toBe(true);
   expect(
@@ -528,9 +544,202 @@ test("E02 · edited gym, invalid options and changed rule inputs cannot authoriz
     true,
   );
   const html = render("ru", book);
-  expect(html).toContain("data-engine-previous");
-  expect(html).toContain("data-engine-restore");
-  expect(html).toMatch(/<button[^>]*data-engine-accept=[^>]*disabled=/);
+  expect(html).not.toContain("data-engine-previous");
+  expect(html).not.toContain("data-engine-restore");
+  expect(html).not.toMatch(/<button[^>]*data-engine-accept=[^>]*disabled=/);
+  expect(html).toContain('value="10"');
+  expect(html).toContain('value="5"');
+});
+
+test("R03 · the decision and concise target precede settings and source details", () => {
+  const html = render("ru", book);
+  expect(html).toMatch(/data-engine-target[^>]*>55 кг × 6</);
+  expect(html).toContain("Принять на один раз");
+  expect(html).toContain("Оставить исходную цель");
+  expect(html.indexOf("data-engine-target")).toBeLessThan(
+    html.indexOf("data-engine-accept"),
+  );
+  expect(html.indexOf("data-engine-accept")).toBeLessThan(
+    html.indexOf("data-engine-goal"),
+  );
+  expect(html.indexOf("data-engine-accept")).toBeLessThan(
+    html.indexOf("data-engine-strategy"),
+  );
+  expect(html).toMatch(/data-engine-settings[^>]*aria-expanded="false"/);
+  expect(html).toMatch(/data-engine-details[^>]*aria-expanded="false"/);
+  expect(html).not.toContain("data-confirm-base");
+  const approved = render("en", {
+    ...book,
+    cards: [{ ...card, acceptedWeight: 52.5, decision: "accepted" }],
+  });
+  expect(approved).toMatch(/data-engine-target[^>]*>52.5 kg × 6</);
+  const split = render("ru", {
+    ...book,
+    cards: [
+      {
+        ...card,
+        result: {
+          ...card.result,
+          proposedReps: [8, 7],
+          reason: "addRep",
+          proposedWeight: 50,
+          load: "perDumbbell",
+        },
+      },
+    ],
+  });
+  expect(split).toMatch(/data-engine-target[^>]*>50 кг × 8 \/ 7</);
+});
+
+test("R03 · archived decisions, a different exercise, day or target and obsolete rules stay in history", () => {
+  for (const prior of [
+    { ...card, reference: { ...reference, slotId: crypto.randomUUID() } },
+    { ...card, exerciseId: crypto.randomUUID() },
+    { ...card, unit: "lb" as const },
+    { ...card, decision: "expired" as const },
+    { ...card, decision: "rejected" as const },
+    {
+      ...card,
+      result: {
+        ...card.result,
+        goals: card.result.goals.map((g) => ({ ...g, weight: 55 })),
+      },
+    },
+    { ...card, result: { ...card.result, ruleVersion: "ENIX-PROG-01" } },
+  ]) {
+    const html = render("ru", { ...book, cards: [prior] });
+    expect(html).toContain("data-engine-stale");
+    expect(html).not.toContain("data-engine-current");
+    expect(html).not.toContain("data-engine-accept=");
+    expect(html).not.toContain("data-engine-target");
+    expect(html).not.toContain("data-comparable");
+    expect(html).toContain("data-engine-evaluate");
+  }
+});
+
+test("R03 · a single match requires a trusted count for this position and distinct completed evidence", () => {
+  const result = {
+    ...card.result,
+    status: "insufficient" as const,
+    reason: "needTwo" as const,
+    proposedWeight: null,
+    proposedReps: [],
+    comparableCount: 1,
+  };
+  for (const inconsistent of [
+    { ...result, ruleVersion: "ENIX-PROG-01", sources: [source] },
+    { ...result, comparableCount: null, sources: [source] },
+    { ...result, sources: [{ ...source, counted: false }] },
+    { ...result, sources: [{ ...source, entryId: crypto.randomUUID() }] },
+    { ...result, sources: [{ ...source, done: [false, true] }] },
+    { ...result, sources: [source, source], comparableCount: 2 },
+    result,
+  ]) {
+    const html = render("ru", {
+      ...book,
+      cards: [{ ...card, result: inconsistent }],
+    });
+    expect(html).not.toContain("data-comparable");
+  }
+});
+
+test("R03 · gym setup returns to the program and an absent gym cannot authorize the offer", () => {
+  const empty = { ...library, gyms: [] };
+  for (const data of [book, { ...book, cards: [] }]) {
+    const html = render("ru", data, empty);
+    expect(html).toContain("data-engine-gym-setup");
+    expect(html).toContain('href="#library/gym/' + program.id + '"');
+    expect(html).not.toMatch(
+      /<button(?![^>]*disabled)[^>]*data-engine-accept=/,
+    );
+  }
+});
+
+test("R03 · inconsistent repetitions, duplicate sessions and incomplete evidence never authorize a target", () => {
+  for (const result of [
+    { ...card.result, proposedReps: [6] },
+    { ...card.result, proposedReps: [6, 9] },
+    { ...card.result, proposedReps: [6.5, 6] },
+    { ...card.result, sources: [source, source] },
+    { ...card.result, sources: [source], comparableCount: 1 },
+    {
+      ...card.result,
+      sources: [source, { ...card.result.sources[1]!, reps: [7, 9] }],
+    },
+  ]) {
+    const invalid = { ...card, result };
+    expect(canAccept(invalid, result.proposedWeight)).toBe(false);
+    const html = render("ru", { ...book, cards: [invalid] });
+    expect(html).not.toContain("data-engine-target");
+    expect(html).not.toContain("data-engine-accept=");
+  }
+});
+
+test("R03 · a source with false omitted by the API stays visible as uncounted", () => {
+  const skipped = { ...card.result.sources[1]!, done: [false, true] };
+  delete skipped.counted;
+  const result = {
+    ...card.result,
+    reason: "incomplete" as const,
+    status: "insufficient" as const,
+    proposedWeight: null,
+    proposedReps: [],
+    comparableCount: 1,
+    sources: [source, skipped],
+  };
+  const html = render("ru", { ...book, cards: [{ ...card, result }] });
+  expect(html).toContain('data-counted="true"');
+  expect(html).toContain('data-counted="false"');
+  expect(html).toContain(engineText.ru.uncounted);
+  expect(html).toContain(engineText.ru.oneMatch);
+});
+
+test("R03 · a personal baseline needs a completed increase and a current server invitation", () => {
+  function base(row: EngineCard) {
+    return renderToStaticMarkup(
+      createElement(WorkingWeight, {
+        profile,
+        program,
+        book: { ...book, cards: [row] },
+        busy: false,
+        onCommand: () => {
+          throw new Error("Missing consent");
+        },
+      }),
+    );
+  }
+  const applied: EngineCard = {
+    ...card,
+    decision: "applied",
+    acceptedWeight: 52.5,
+    sessionId: crypto.randomUUID(),
+    baseline: {
+      status: "available",
+      sessionRevision: 4,
+      programVersion: program.version,
+    },
+  };
+  expect(base(applied)).toContain("data-open-base");
+  expect(base(applied)).not.toContain("data-confirm-base");
+  for (const blocked of [
+    { ...applied, decision: "accepted" as const },
+    { ...applied, sessionId: null },
+    { ...applied, baseline: null },
+    { ...applied, result: { ...applied.result, ruleVersion: "ENIX-PROG-01" } },
+    { ...applied, result: { ...applied.result, reason: "addRep" as const } },
+    { ...applied, expiredReason: "sourceChanged" as const },
+    {
+      ...applied,
+      baseline: { ...applied.baseline!, programVersion: program.version - 1 },
+    },
+  ])
+    expect(base(blocked)).not.toContain("data-open-base");
+  const saved = base({
+    ...applied,
+    baseline: { ...applied.baseline!, status: "saved" },
+  });
+  expect(saved).toContain(engineText.ru.baseNote);
+  expect(saved).not.toContain("data-open-base");
 });
 
 test.each(["ru", "en"] as const)(

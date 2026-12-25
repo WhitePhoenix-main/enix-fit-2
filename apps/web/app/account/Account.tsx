@@ -28,6 +28,7 @@ import { HomeHelp } from "./HomeHelp";
 import { Coach } from "../coach/Coach";
 import { Friends } from "../social/Friends";
 import { timeZones } from "./calendar";
+import { GymTripProvider } from "../engine/GymTrip";
 import { LibraryScreen } from "../library/LibraryScreen";
 import { LocalContext } from "../offline/useDevice";
 import { DeviceSettings, SyncStatus, Unlock } from "../offline/Controls";
@@ -418,7 +419,12 @@ export function Account() {
         </main>
       ) : (
         <LocalContext.Provider value={state.storage.device}>
-          <Member key={profile.id} state={state} />
+          <GymTripProvider
+            key={profile.id}
+            destination={state.gymFor ?? state.engineFor}
+          >
+            <Member state={state} />
+          </GymTripProvider>
         </LocalContext.Provider>
       )}
     </div>
@@ -478,7 +484,8 @@ function Member({ state }: { state: AccountState }) {
           />
         ) : screen === "library" ? (
           <LibraryScreen
-            key={profile.id}
+            key={state.gymFor ?? profile.id}
+            gymFor={state.gymFor}
             profile={profile}
             offline={offline || state.localOnly}
             recheck={state.recheck}

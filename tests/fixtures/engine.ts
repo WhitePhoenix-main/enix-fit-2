@@ -85,6 +85,8 @@ export function example(
     slots,
   };
   const bench = library.exercises.find((e) => e.id === item.exerciseId)!;
+  if (bench.load !== "total")
+    throw new Error("Expected a total-load bench press");
   const sources: EngineSource[] = [
     "2026-12-01T10:00:00Z",
     "2026-12-08T10:05:00Z",
@@ -100,6 +102,7 @@ export function example(
     rir: [2.5, 2],
     rpe: [7, 8],
     unit,
+    counted: true,
   }));
   const card: EngineCard = {
     id: id(),
@@ -127,7 +130,9 @@ export function example(
     sessionId: null,
     acceptedWeight: null,
     result: {
-      ruleVersion: "ENIX-PROG-01",
+      ruleVersion: "ENIX-PROG-02",
+      load: bench.load,
+      comparableCount: sources.length,
       status: "suggest",
       reason: "increase",
       originalWeight: base,

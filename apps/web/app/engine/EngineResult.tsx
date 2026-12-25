@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type {
   EngineCard,
   EngineSource,
@@ -7,7 +8,13 @@ import type {
   Profile,
 } from "@enix/api-client";
 import { engineText, libraryText, scheduleText } from "@enix/i18n";
-import { sourceFacts } from "./engineModel";
+import { Button } from "@enix/ui";
+import {
+  currentRule,
+  sourceFacts,
+  validTarget,
+  verifiedCount,
+} from "./engineModel";
 
 type Language = Profile["locale"];
 type Unit = EngineCard["unit"];
@@ -140,6 +147,13 @@ function Evidence({ card, profile, library }: Props) {
   const { locale } = profile;
   const t = engineText[locale];
   const { result, unit, options } = card;
+  const counted =
+    result.ruleVersion === currentRule &&
+    result.comparableCount != null &&
+    ((card.decision !== "open" && card.decision !== "accepted") ||
+      (result.comparableCount === 0 &&
+        !result.sources.some((row) => row.counted)) ||
+      verifiedCount(card) != null);
   const gym = library.gyms.find((g) => g.id === card.gymId);
   const equipment: Record<string, string> = libraryText[locale].equipmentNames;
   const settings = [
@@ -158,6 +172,10 @@ function Evidence({ card, profile, library }: Props) {
   return (
     <div className="engine-stack engine-evidence">
       <h4>{t.details}</h4>
+      <p className="engine-meta">
+        {t.version} {card.reference.version} ·{" "}
+        <time dateTime={card.createdAt}>{when(card.createdAt, profile)}</time>
+      </p>
       <dl>
         <div>
           <dt>{t.rule}</dt>
@@ -194,21 +212,24 @@ function Evidence({ card, profile, library }: Props) {
       <h4>{t.sources}</h4>
       {result.sources.length ? (
         <div className="engine-sources">
-          {result.sources.map((row) => (
+          {result.sources.map((row, i) => (
             <Source
               source={row}
-              key={row.sessionId + row.entryId}
+              key={row.sessionId + row.entryId + i}
               profile={profile}
-              showCount={result.comparableCount != null}
+              showCount={counted}
             />
           ))}
         </div>
       ) : (
         <p className="engine-meta">{t.noSources}</p>
       )}
-      <p className="engine-meta">
-        {result.ruleVersion === "ENIX-PROG-01" ? t.limit : t.positionLimit}
-      </p>
+      {result.ruleVersion === "ENIX-PROG-01" && (
+        <p className="engine-meta">{t.limit}</p>
+      )}
+      {result.ruleVersion === currentRule && (
+        <p className="engine-meta">{t.positionLimit}</p>
+      )}
     </div>
   );
 }
@@ -219,7 +240,17 @@ export function Evaluation({
   library,
   children,
   restricted,
-}: Props & { restricted: boolean }) {
+  historical = false,
+  changed = false,
+  weight,
+}: Props & {
+  restricted: boolean;
+  historical?: boolean;
+  changed?: boolean;
+  weight?: number | null;
+}) {
+  const [details, toggle] = useState(false);
+  const detailsId = useId();
   const { locale } = profile;
   const t = engineText[locale];
   const { result, decision, unit, acceptedWeight } = card;
@@ -229,6 +260,31 @@ export function Evaluation({
     (decision === "accepted" || decision === "applied") &&
     acceptedWeight !== null;
   const goals = result.goals.filter((goal) => goal.kind === "work");
+  const active = !restricted && !historical && !changed;
+  const count = active ? verifiedCount(card) : null;
+  const shownWeight = selected
+    ? acceptedWeight
+    : (weight ?? result.proposedWeight);
+  const reps = result.proposedReps;
+  const even = reps.every((value) => value === reps[0]);
+  const target =
+    active && shownWeight !== null && validTarget(card, shownWeight)
+      ? mass(shownWeight, unit, locale) +
+        " × " +
+        (even ? reps[0] : reps.join(" / "))
+      : null;
+  const invalid = active && result.status === "suggest" && !target;
+  const upper = goals[0]?.repsMax;
+  const atMax =
+    result.reason === "increase" &&
+    count === 2 &&
+    result.originalWeight != null &&
+    upper != null &&
+    goals.every((goal) => goal.repsMax === upper) &&
+    result.sources.every((source) =>
+      goals.every((_, i) => source.reps[i] === upper),
+    );
+  const load = result.load && libraryText[locale].loads[result.load];
   return (
     <article
       className="engine-stack engine-result"
@@ -238,11 +294,51 @@ export function Evaluation({
       data-engine-decision={decision}
       data-engine-restricted={restricted ? "" : undefined}
     >
-      <div className="engine-row">
-        <h3>{restricted ? t.previous : t.status[result.status]}</h3>
-        <span className="engine-badge">
-          {decisionText(card, locale, restricted)}
-        </span>
+      <div className="engine-summary">
+        <div className="engine-row">
+          <h3>
+            {historical || restricted || changed || invalid
+              ? t.previous
+              : target
+                ? t.oneWorkout
+                : ["noGym", "equipment", "step"].includes(result.reason)
+                  ? t.checkGym
+                  : t.status[result.status]}
+          </h3>
+          <span className="engine-badge">
+            {decisionText(card, locale, restricted)}
+          </span>
+        </div>
+        {target && (
+          <>
+            <strong data-engine-target>{target}</strong>
+            <p className="engine-meta">
+              {even ? t.work + " · " + reps.length : t.bySet}
+              {load && " · " + load}
+            </p>
+          </>
+        )}
+        {count && !target && !invalid && (
+          <strong data-comparable={count} data-engine-progress>
+            {count === 1 ? t.oneMatch : t.twoMatches}
+          </strong>
+        )}
+        {!card.expiredReason && !restricted && (
+          <p className="engine-reason">
+            {invalid
+              ? t.stale
+              : atMax && result.originalWeight != null
+                ? t.upperRange +
+                  " (" +
+                  mass(result.originalWeight, unit, locale) +
+                  " × " +
+                  upper +
+                  ")."
+                : result.reason === "needTwo" && count !== 1
+                  ? t.moreEvidence
+                  : t.reason[result.reason]}
+          </p>
+        )}
       </div>
       {restricted && (
         <p className="engine-plan">
@@ -253,77 +349,73 @@ export function Evaluation({
               : t.pausedReview}
         </p>
       )}
-      <div>
-        <strong>{locale === "ru" ? card.nameRu : card.nameEn}</strong>
-        <p className="engine-meta">
-          {t.version} {card.reference.version} ·{" "}
-          <time dateTime={card.createdAt}>{when(card.createdAt, profile)}</time>
-        </p>
-      </div>
-      {card.expiredReason ? (
-        <p data-engine-expired>{t.expiredReason[card.expiredReason]}</p>
-      ) : (
-        <>
-          {decision !== "expired" &&
-            result.comparableCount != null &&
-            result.comparableCount > 0 &&
-            result.comparableCount ===
-              result.sources.filter((s) => s.counted).length && (
-              <strong data-comparable={result.comparableCount}>
-                {result.comparableCount === 1 ? t.oneMatch : t.twoMatches}
-              </strong>
-            )}
-          <p>{t.reason[result.reason]}</p>
-        </>
-      )}
-      {goals.length > 0 && (
-        <div>
-          <h4>{t.work}</h4>
-          <ol className="engine-targets">
-            {goals.map((goal, i) => (
-              <li key={goal.id} data-engine-goal={goal.id}>
-                <span className="engine-index">{i + 1}</span>
-                <div>
-                  <small>{t.original}</small>
-                  <b>{goalText(goal, unit, locale)}</b>
-                  {result.originalReps[i] !== undefined && (
-                    <small>
-                      {t.draft} · {result.originalReps[i]}
-                    </small>
-                  )}
-                </div>
-                {proposal &&
-                  result.proposedWeight !== null &&
-                  result.proposedReps[i] !== undefined && (
-                    <div>
-                      <small>{t.proposal}</small>
-                      <b>
-                        {mass(result.proposedWeight, unit, locale)} ×{" "}
-                        {result.proposedReps[i]}
-                      </b>
-                      {selected &&
-                        (restricted ? (
-                          <small data-engine-prior-weight>
-                            {t.previouslySelected} ·{" "}
-                            {mass(acceptedWeight, unit, locale)} ×{" "}
-                            {result.proposedReps[i]}
-                          </small>
-                        ) : (
-                          <strong data-engine-accepted>
-                            {t.accepted} · {mass(acceptedWeight, unit, locale)}{" "}
-                            × {result.proposedReps[i]}
-                          </strong>
-                        ))}
-                    </div>
-                  )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      {decision === "expired" && <p className="engine-meta">{t.stale}</p>}
       {children}
-      <Evidence {...{ card, profile, library }} />
+      {!historical && (
+        <Button
+          variant="quiet"
+          className="engine-toggle"
+          data-engine-details
+          aria-expanded={details}
+          aria-controls={detailsId}
+          onClick={() => toggle(!details)}
+        >
+          {t.details}
+          <ChevronDown size={18} aria-hidden />
+        </Button>
+      )}
+      <div
+        className="engine-stack"
+        id={detailsId}
+        hidden={!historical && !details}
+      >
+        {goals.length > 0 && (
+          <div>
+            <h4>{t.work}</h4>
+            <ol className="engine-targets">
+              {goals.map((goal, i) => (
+                <li key={goal.id} data-engine-goal={goal.id}>
+                  <span className="engine-index">{i + 1}</span>
+                  <div>
+                    <small>{t.original}</small>
+                    <b>{goalText(goal, unit, locale)}</b>
+                    {result.originalReps[i] !== undefined && (
+                      <small>
+                        {t.draft} · {result.originalReps[i]}
+                      </small>
+                    )}
+                  </div>
+                  {proposal &&
+                    result.proposedWeight !== null &&
+                    result.proposedReps[i] !== undefined && (
+                      <div>
+                        <small>{t.proposal}</small>
+                        <b>
+                          {mass(result.proposedWeight, unit, locale)} ×{" "}
+                          {result.proposedReps[i]}
+                        </b>
+                        {selected &&
+                          (restricted ? (
+                            <small data-engine-prior-weight>
+                              {t.previouslySelected} ·{" "}
+                              {mass(acceptedWeight, unit, locale)} ×{" "}
+                              {result.proposedReps[i]}
+                            </small>
+                          ) : (
+                            <strong data-engine-accepted>
+                              {t.accepted} ·{" "}
+                              {mass(acceptedWeight, unit, locale)} ×{" "}
+                              {result.proposedReps[i]}
+                            </strong>
+                          ))}
+                      </div>
+                    )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        <Evidence {...{ card, profile, library }} />
+      </div>
     </article>
   );
 }

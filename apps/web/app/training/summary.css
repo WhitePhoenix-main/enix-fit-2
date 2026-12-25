@@ -1,0 +1,158 @@
+.workout-summary,
+.workout-summary dl,
+.summary-hero,
+.summary-comparison,
+.summary-volume,
+.summary-next,
+.summary-base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.workout-summary {
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.workout-summary .btn {
+  text-align: center;
+  text-decoration: none;
+  padding: 8px 12px;
+  white-space: normal;
+  min-height: 46px;
+}
+.workout-summary :is(a, button) {
+  scroll-margin-block: 84px 40px;
+}
+.workout-summary svg {
+  flex-shrink: 0;
+}
+.workout-summary .kicker {
+  color: var(--accent);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+.summary-hero h3 {
+  font:
+    800 clamp(28px, 6.6vw, 36px)/1.12 "Roboto Condensed Variable",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.workout-summary dl,
+.workout-summary dd {
+  margin: 0;
+}
+.summary-sync,
+.summary-comparison div,
+.summary-volume dl > div,
+.summary-next-goal {
+  display: flex;
+  align-items: baseline;
+  gap: 3px 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.summary-sync {
+  color: var(--muted);
+  align-items: center;
+  justify-content: start;
+  gap: 6px;
+}
+.workout-summary .summary-stats {
+  gap: 10px 6px;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.summary-stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.summary-stats dt {
+  font-size: 12px;
+}
+.summary-stats dd {
+  font-size: clamp(18px, 4.7vw, 22px);
+  font-weight: 800;
+}
+.summary-note,
+.summary-volume dt,
+.summary-stats dt,
+.summary-next-goal span {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.workout-summary .summary-note {
+  font-size: 13px;
+}
+.summary-volume dl > div,
+.summary-next-goal {
+  align-items: center;
+}
+.summary-volume dd,
+.summary-next-goal strong,
+.summary-comparison strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+.summary-comparison {
+  padding: 12px 14px;
+  border-radius: var(--button-radius);
+  background: var(--chip);
+}
+.summary-comparison div {
+  align-items: center;
+}
+.summary-comparison p {
+  font-size: 13px;
+}
+.summary-volume h3,
+.summary-comparison h3 {
+  font-size: 14px;
+  font-weight: 800;
+}
+.summary-next {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.summary-next h3 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.summary-next .btn {
+  margin-top: 6px;
+}
+.summary-next [data-summary-proposal] {
+  color: var(--accent);
+}
+.summary-base {
+  padding-block: 6px;
+}
+.summary-base .btn {
+  margin-top: 0;
+}
+@media (min-width: 620px) {
+  .workout-summary {
+    gap: 16px;
+    font-size: 15px;
+  }
+  .summary-next-goal strong,
+  .summary-volume dd {
+    font-size: 18px;
+  }
+  .summary-stats dt,
+  .summary-comparison h3,
+  .summary-volume h3,
+  .summary-comparison p,
+  .workout-summary .summary-note {
+    font-size: 14px;
+  }
+}

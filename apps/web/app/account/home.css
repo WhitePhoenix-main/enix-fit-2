@@ -166,6 +166,32 @@
   font-size: clamp(17px, 1.4vw, 22px);
   letter-spacing: -0.03em;
 }
+.today-suggestion,
+.today-focus [data-home-adjustments] {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.today-suggestion,
+.today-focus [data-home-adjustments] summary {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 800;
+  cursor: pointer;
+}
+.today-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.today-suggestion svg {
+  flex: none;
+}
+.today-focus [data-home-adjustments] summary {
+  padding-block: 11px;
+}
+.today-focus [data-home-adjustments] p + p {
+  margin-top: 8px;
+}
 .today-focus .focus-links {
   margin-top: auto;
   justify-content: space-between;

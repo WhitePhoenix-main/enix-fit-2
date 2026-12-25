@@ -10,6 +10,7 @@ import {
   type Profile,
   type TrainingLog,
   type WorkoutCommand,
+  type WorkoutSession,
 } from "@enix/api-client";
 type Failure = {
   kind: "saveError" | "invalid" | "conflict" | "localError";
@@ -28,6 +29,7 @@ export function useJournal(
   const key = ["training", userId] as const;
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
+  const [summaryId, showSummary] = useState<string | null>(null);
   const lock = useRef(false);
   const { data, error, refetch } = useQuery({
     queryKey: key,
@@ -56,24 +58,28 @@ export function useJournal(
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
+    function saved(result: WorkoutSession) {
+      if (request.action === "finish" && result.status === "completed")
+        showSummary(result.id);
+      if (request.action === "start") showSummary(null);
+      setFailure(null);
+      return result;
+    }
     try {
       if (device) {
         request = {
           ...request,
           occurredAt: request.occurredAt ?? new Date().toISOString(),
         };
-        const saved = await device.record(request);
-        setFailure(null);
-        return saved;
+        return saved(await device.record(request));
       }
       await client.cancelQueries({ queryKey: key });
-      const saved = await saveWorkout(userId, request);
+      const result = await saveWorkout(userId, request);
       await client.cancelQueries({ queryKey: key });
       client.setQueryData<TrainingLog>(key, (log) =>
-        log ? applySession(log, saved) : undefined,
+        log ? applySession(log, result) : undefined,
       );
-      setFailure(null);
-      return saved;
+      return saved(result);
     } catch (e) {
       if (device) {
         setFailure({
@@ -100,6 +106,8 @@ export function useJournal(
   }
   return {
     data: local?.data.log ?? data,
+    summaryId,
+    showSummary,
     protected: !!device,
     blocked: !!local?.issue || (!!device && !canOpenOffline(device.grant)),
     queued: !!local?.data.queue.length,

@@ -35,7 +35,7 @@ export function useProgression(
   const key = ["progression", id, program.revision, program.id, pro] as const;
   const [writing, wait] = useState(false);
   const [failure, fail] = useState<Failure | null>(null);
-  const [visible, toggle] = useState(false);
+  const [visible, toggle] = useState(state.engineFor === program.id);
   const lock = useRef(false);
   const query = useQuery({
     queryKey: key,
@@ -90,11 +90,14 @@ export function useProgression(
   }, [query.error, recheck]);
   useEffect(() => {
     if (visible && enabled && !offline) {
-      const header = document.querySelector<HTMLElement>(
-        "[data-engine-panel] h2",
-      );
-      header?.focus({ preventScroll: true });
-      header?.scrollIntoView({ block: "start" });
+      const frame = requestAnimationFrame(() => {
+        const header = document.querySelector<HTMLElement>(
+          "[data-engine-panel] h2",
+        );
+        header?.focus({ preventScroll: true });
+        header?.scrollIntoView({ block: "start" });
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [visible, enabled, offline]);
   async function send(command: EngineCommand) {
@@ -197,7 +200,10 @@ export function useProgression(
     needsRefresh: blocked || !!query.error || (storageFailed && preparing),
     retry: failure?.retry,
     panel: {
-      book: query.error || blocked ? undefined : current,
+      book:
+        offline || !enabled || query.error || blocked || query.isFetching
+          ? undefined
+          : current,
       busy: waiting || offline,
       error: warning,
       onCommand: (cmd: EngineCommand) => void send(cmd),

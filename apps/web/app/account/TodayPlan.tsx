@@ -6,7 +6,9 @@ import type {
   WorkoutCommand,
   WorkoutSession,
 } from "@enix/api-client";
-import { adjustmentText, homeText, scheduleText } from "@enix/i18n";
+import { appliedLabel, proposalLabel } from "../engine/adjustments";
+import { currentForItem, verifiedCount } from "../engine/engineModel";
+import { adjustmentText, engineText, homeText, scheduleText } from "@enix/i18n";
 import { Button, Notice, Panel } from "@enix/ui";
 import { useProgression } from "../engine/useProgression";
 import { plannedStart } from "../programs/model";
@@ -51,6 +53,20 @@ export function TodayPlan({
   const target = homeTarget(program, library, accepted, history, locale);
   const slot = program.next!;
   const plan = planSnapshot(program, slot);
+  const first = plan.day.items[0];
+  const decision =
+    first && !advice.warning && !advice.waiting && !plan.deload
+      ? currentForItem(
+          advice.panel.book,
+          plan.reference,
+          first,
+          program.plan.unit,
+          !!state.profile!.entitlements?.pro,
+        )
+      : null;
+  const count = decision?.decision === "open" && verifiedCount(decision);
+  const suggestion = proposalLabel(decision, locale);
+  const additional = accepted.filter((target) => target.itemId !== first?.id);
   const future =
     !!slot.date && slot.date > todayInZone(program.plan.timeZone, now);
   const startDay =
@@ -62,6 +78,7 @@ export function TodayPlan({
       timeZone: "UTC",
     }).format(new Date(slot.date + "T00:00:00Z"));
   const url = "#plans/" + program.id;
+  const engine = engineText[locale];
   function launch(original = false) {
     if (!locked)
       void start(
@@ -142,10 +159,42 @@ export function TodayPlan({
               </div>
             </dl>
             {target.load && <p>{target.load}</p>}
-            {accepted.length > 0 && !target.original && (
-              <p>
-                {adjustment.accepted} · {accepted.length}
-              </p>
+            {suggestion ? (
+              <a
+                data-home-suggestion
+                className="today-suggestion"
+                href={url + "/engine"}
+              >
+                <span>
+                  {engine.proposal} · {suggestion}
+                </span>
+                <ArrowRight size={16} />
+              </a>
+            ) : count === 1 ? (
+              <p data-home-comparable>{engine.oneMatch}</p>
+            ) : null}
+            {additional.length > 0 && (
+              <details data-home-adjustments>
+                <summary>
+                  {adjustment.accepted} · {additional.length}
+                </summary>
+                {additional.map((extra) => {
+                  const exerciseId = plan.day.items.find(
+                    (row) => row.id === extra.itemId,
+                  )?.exerciseId;
+                  const exercise = library.exercises.find(
+                    (ex) => ex.id === exerciseId,
+                  );
+                  return (
+                    <p key={extra.cardId}>
+                      {exercise?.[locale].name ?? schedule.unknown} ·{" "}
+                      <strong>
+                        {appliedLabel(extra, locale, program.plan.unit)}
+                      </strong>
+                    </p>
+                  );
+                })}
+              </details>
             )}
           </>
         ) : (

@@ -262,3 +262,39 @@ test("A03 · delayed book, retry and offline without a prepared device", async (
   await context.setOffline(false);
   await expect(page.locator("[data-home-start=plan]")).toBeEnabled();
 });
+
+test("R03 · an open suggestion on Today is separate from the planned weight and becomes unavailable offline", async ({
+  page,
+  context,
+}) => {
+  const e = homeExample();
+  e.card.decision = "open";
+  e.card.acceptedWeight = null;
+  const { commands } = await prepare(page, e);
+  await page.goto("/#home");
+  const suggestion = page.locator("[data-home-suggestion]");
+  await expect(suggestion).toContainText("52,5 кг");
+  await expect(page.locator("[data-home-target]")).toContainText("50 кг");
+  await expect(page.locator("[data-home-original]")).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(suggestion).toHaveCount(0);
+  await context.setOffline(false);
+  await suggestion.click();
+  await expect(page.locator("[data-engine-accept]")).toBeInViewport();
+  expect(commands).toHaveLength(0);
+});
+test("R03 · a recommendation for a later item is identified before start", async ({
+  page,
+}) => {
+  const e = homeExample("en", "light");
+  const days = e.program.plan.blocks[0]!.days;
+  days[0]!.items.unshift(structuredClone(days[1]!.items[0]!));
+  await prepare(page, e);
+  await page.goto("/#home");
+  await expect(page.locator("[data-home-target]")).not.toContainText("115 lb");
+  await page.locator("[data-home-adjustments] summary").press("Enter");
+  await expect(page.locator("[data-home-adjustments]")).toContainText(
+    "Barbell bench press",
+  );
+  await expect(page.locator("[data-home-adjustments]")).toContainText("115 lb");
+});

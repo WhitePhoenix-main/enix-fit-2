@@ -13,8 +13,25 @@
 .engine-panel * {
   min-width: 0;
 }
-.engine-panel :is(button, input, select, summary, [tabindex]) {
+.engine-panel :is(a, button, input, select, summary, [tabindex]) {
   scroll-margin-block: 96px;
+}
+.engine-panel [hidden] {
+  display: none;
+}
+.engine-panel [data-engine-current]:focus {
+  outline: none;
+}
+.engine-panel .engine-gym-link {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  text-underline-offset: 4px;
 }
 .engine-panel svg {
   flex: none;
@@ -82,6 +99,21 @@
 .engine-setting .segment button {
   min-height: 44px;
 }
+.engine-panel .btn.engine-toggle {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 46px;
+  color: var(--ink);
+  background-color: var(--chip);
+  text-align: left;
+}
+.engine-toggle svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.engine-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
 .engine-setting .engine-meta {
   margin-top: 6px;
 }
@@ -141,6 +173,10 @@
 .engine-buttons .btn {
   flex: 1 1 auto;
 }
+.engine-actions .engine-buttons .btn {
+  flex: 1 0 100%;
+  min-height: 48px;
+}
 .engine-previous {
   display: grid;
   gap: 7px;
@@ -160,7 +196,25 @@
   border-top: 1px solid var(--line);
   padding-top: var(--space);
 }
-.engine-result[data-engine-status="suggest"]:not([data-engine-restricted]) h3 {
+.engine-summary {
+  display: grid;
+  gap: 5px;
+}
+.engine-summary .engine-reason {
+  margin-top: 5px;
+  font-size: 15px;
+}
+.engine-summary [data-engine-target] {
+  font-size: clamp(29px, 6cqi, 42px);
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  color: var(--accent);
+}
+.engine-summary [data-engine-progress] {
+  font-size: clamp(20px, 5cqi, 29px);
+  line-height: 1.25;
+  font-weight: 800;
   color: var(--accent);
 }
 .engine-badge {
@@ -297,6 +351,9 @@
   }
 }
 @container engine (min-width: 560px) {
+  .engine-actions .engine-buttons .btn {
+    flex: 1 1 0;
+  }
   .engine-setting {
     grid-template-columns: minmax(244px, 1fr) minmax(0, 1.25fr);
     align-items: center;
@@ -316,7 +373,7 @@
   align-items: center;
   color: var(--accent);
   font-weight: 680;
-  min-height: 36px;
+  min-height: 44px;
 }
 .engine-meta .engine-tier-link:hover {
   text-decoration: underline;

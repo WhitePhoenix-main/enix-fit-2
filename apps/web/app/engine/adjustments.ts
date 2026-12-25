@@ -1,10 +1,12 @@
 import type {
   AppliedTarget,
   EngineBook,
+  EngineCard,
   PlanSnapshot,
   ProgramView,
 } from "@enix/api-client";
 import { planSnapshot } from "../programs/schedule";
+import { currentRule, validTarget, canAccept } from "./engineModel";
 import { basicStrategy } from "../programs/tier";
 
 export type SavedTargets = {
@@ -29,11 +31,9 @@ export function acceptedOnly(book: EngineBook): SavedTargets {
       book.mode === "adaptive"
         ? book.cards.flatMap((card) => {
             if (
-              card.restricted ||
               card.decision !== "accepted" ||
-              card.sessionId !== null ||
-              card.result.status !== "suggest" ||
-              card.acceptedWeight == null
+              card.acceptedWeight == null ||
+              !validTarget(card, card.acceptedWeight)
             )
               return [];
             return [
@@ -80,6 +80,7 @@ export function forNext(
       decisions.length !== 1 ||
       (!pro && !basicStrategy(decisions[0]?.strategy)) ||
       !target ||
+      target.ruleVersion !== currentRule ||
       !Number.isFinite(target.weight) ||
       target.weight <= 0
     )
@@ -123,6 +124,22 @@ export function draftValues(plan: PlanSnapshot, targets: AppliedTarget[]) {
     );
   });
 }
+export function proposalLabel(card: EngineCard | null, locale: "ru" | "en") {
+  const weight = card?.result.proposedWeight;
+  if (!card || weight == null || !canAccept(card, weight)) return null;
+  return appliedLabel(
+    {
+      cardId: card.id,
+      itemId: card.itemId,
+      ruleVersion: card.result.ruleVersion,
+      weight,
+      reps: card.result.proposedReps,
+    },
+    locale,
+    card.unit,
+  );
+}
+
 export function appliedLabel(
   target: AppliedTarget,
   locale: "ru" | "en",

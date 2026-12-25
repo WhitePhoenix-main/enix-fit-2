@@ -1,28 +1,31 @@
 import { useEffect, useState } from "react";
-import { Button, Notice, Panel, Sheet } from "@enix/ui";
+import { Button, Notice, Panel } from "@enix/ui";
 import { accountText, libraryText, workoutText } from "@enix/i18n";
 import { ArrowRight, LibraryBig, Play } from "lucide-react";
-import type { Profile, WorkoutSession } from "@enix/api-client";
-import { command, startData, stats } from "./model";
+import type { WorkoutSession } from "@enix/api-client";
+import type { AccountState } from "../account/session";
+import { Summary } from "./Summary";
+import { command, startData } from "./model";
 import type { Journal } from "./useJournal";
 import { History } from "./History";
 import { Active } from "./Active";
 import "./training.css";
 
 type Props = {
-  profile: Profile;
+  state: AccountState;
   offline: boolean;
   date: string;
   journal: Journal;
 };
 
-export function Training({ profile, offline, date, journal }: Props) {
+export function Training({ state, offline, date, journal }: Props) {
+  const profile = state.profile!;
   const { data, busy, failure, error } = journal;
   const { locale, theme, timeZone } = profile;
   const t = workoutText[locale];
   const account = accountText[locale];
   const [editing, edit] = useState<string | null>(null);
-  const [summary, summarize] = useState<WorkoutSession | null>(null);
+  const summary = data?.history.find((s) => s.id === journal.summaryId);
   const current = data?.active ?? data?.history.find((s) => s.id === editing);
   const blocked = busy || offline || !!failure || journal.blocked;
   useEffect(() => {
@@ -96,12 +99,7 @@ export function Training({ profile, offline, date, journal }: Props) {
           blocked={blocked}
           history={data.history}
           onClose={() => edit(null)}
-          send={async (body) => {
-            const result = await journal.send(body);
-            if (result?.status === "completed" && body.action === "finish")
-              summarize(result);
-            return result;
-          }}
+          send={journal.send}
         />
       ) : (
         <>
@@ -124,6 +122,7 @@ export function Training({ profile, offline, date, journal }: Props) {
               busy={blocked}
               onRepeat={(s) => void start(s)}
               onEdit={(s) => edit(s.id)}
+              onSummary={journal.showSummary}
             />
           ) : (
             <Panel className="training-intro-history">
@@ -146,25 +145,14 @@ export function Training({ profile, offline, date, journal }: Props) {
           )}
         </>
       )}
-      {summary && (
-        <Sheet
-          title={t.finished}
-          theme={theme}
-          locale={locale}
-          label={libraryText[locale].close}
-          onClose={() => summarize(null)}
-        >
-          <div className="work-sheet">
-            <h3>{summary.data.title}</h3>
-            <p>
-              {t.done} · {stats(summary.data).done}
-            </p>
-            <p>
-              {t.skipped} · {stats(summary.data).left}
-            </p>
-            <Button onClick={() => summarize(null)}>{t.closeEdit}</Button>
-          </div>
-        </Sheet>
+      {summary && !current && (
+        <Summary
+          key={summary.id}
+          session={summary}
+          journal={journal}
+          state={state}
+          close={() => journal.showSummary(null)}
+        />
       )}
     </div>
   );

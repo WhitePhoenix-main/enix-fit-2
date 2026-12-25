@@ -88,7 +88,7 @@ export function Dashboard({
   if (screen === "plans")
     return (
       <Programs
-        key={state.programId}
+        key={state.engineFor ? "engine/" + state.engineFor : state.programId}
         state={state}
         journal={journal}
         date={date}
@@ -97,7 +97,7 @@ export function Dashboard({
   if (screen === "workout")
     return (
       <Training
-        profile={profile}
+        state={state}
         offline={state.offline && !journal.protected}
         date={date}
         journal={journal}

@@ -71,6 +71,17 @@ describe("one workout decisions", () => {
       ).toEqual([]);
     expect(acceptedOnly({ ...engine, mode: "manual" }).items).toEqual([]);
   });
+  it("keeps an old or unverifiable decision out of a new workout and the device cache", () => {
+    const { program, engine, card, saved } = approved();
+    const previous = structuredClone(saved);
+    previous.items[0]!.target.ruleVersion = "ENIX-PROG-01";
+    expect(forNext(program, previous)).toEqual([]);
+    card.result.sources[0]!.counted = false;
+    expect(acceptedOnly(engine).items).toEqual([]);
+    card.result.sources[0]!.counted = true;
+    card.result.ruleVersion = "ENIX-PROG-01";
+    expect(acceptedOnly(engine).items).toEqual([]);
+  });
   it("does not apply unknown, inconsistent or duplicate targets", () => {
     const { program, saved, card } = approved();
     const decision = saved.items[0]!;

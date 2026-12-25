@@ -226,5 +226,123 @@ window.enixReview = {
       ],
       after: "r02/skipped-dark-ru-390.webp",
     },
+    {
+      id: "summary",
+      stage: "R03",
+      title: ["Итог дня A и следующая цель", "Day A summary and next target"],
+      note: [
+        "Жим 50 кг, 2 × 8. Второй подход прибавил один повтор. Впереди день B с приседаниями.",
+        "50 kg bench press for two sets of eight. The second set gained one rep. Day B starts with squats.",
+      ],
+      before: "r03/summary-dark-ru-390-before.webp",
+      after: "r03/summary-dark-ru-390.webp",
+    },
+    {
+      id: "summary-lb",
+      stage: "R03",
+      title: ["Длительность и объём в фунтах", "Time and volume in pounds"],
+      note: [
+        "Итог без пауз, один сопоставимый результат и ближайший день программы. Десктоп, EN.",
+        "Elapsed time excludes pauses. One matching set and the next day of the plan. Desktop, EN.",
+      ],
+      before: "r03/summary-light-en-1440-before.webp",
+      after: "r03/summary-light-en-1440.webp",
+    },
+    {
+      id: "suggestion",
+      stage: "R03",
+      title: [
+        "Разовая цель и выбор спортсмена",
+        "One-time target and athlete choice",
+      ],
+      note: [
+        "Та же пара выполнений с 50 кг. Слева прежняя карточка ENIX-PROG-01, справа расчёт по версии 02.",
+        "Same two workouts at 50 kg. The original ENIX-PROG-01 card is compared with version 02.",
+      ],
+      before: "r03/suggestion-dark-ru-390-before.webp",
+      after: "r03/suggestion-dark-ru-390.webp",
+    },
+    {
+      id: "suggestion-en",
+      stage: "R03",
+      title: ["Цель и расписание", "Target beside schedule"],
+      note: [
+        "Десктоп, EN. Переход со старой версии правила на 02 при тех же весах и повторах.",
+        "Desktop, EN. Same weights and reps, with the original rule and version 02.",
+      ],
+      before: "r03/suggestion-light-en-1440-before.webp",
+      after: "r03/suggestion-light-en-1440.webp",
+    },
+    {
+      id: "evidence",
+      stage: "R03",
+      title: ["Засчитанные занятия", "Counted workouts"],
+      note: [
+        "В версии 02 видно, какие источники вошли в расчёт. Даты, номера ревизий, подходы и шаг можно сверить.",
+        "Version 02 marks the inputs that count. Dates, revisions, sets and weight increments are visible.",
+      ],
+      before: "r03/evidence-dark-ru-390-before.webp",
+      after: "r03/evidence-dark-ru-390.webp",
+    },
+    {
+      id: "base-confirm",
+      stage: "R03",
+      title: ["Решение о рабочем весе", "Working weight decision"],
+      note: [
+        "Отдельное подтверждение для будущих занятий личной программы. Шаг 50 → 52,5 кг.",
+        "A separate decision for future workouts in the personal program. From 50 to 52.5 kg.",
+      ],
+      after: "r03/confirm-base-dark-ru-390.webp",
+    },
+    {
+      id: "mixed",
+      stage: "R03",
+      title: ["Три способа учёта", "Three types of load"],
+      note: [
+        "Один факт после повтора команды. Вес снаряда, вес каждой гантели и отжимания показаны раздельно.",
+        "One workout after a retry. Total weight, weight per dumbbell and bodyweight reps are separate.",
+      ],
+      after: "r03/mixed-dark-ru-360.webp",
+    },
+    {
+      id: "one-match",
+      stage: "R03",
+      title: ["Одно занятие из двух", "One matching workout"],
+      note: [
+        "Free с локальным API. Подтверждена только первая попытка, план ещё 50 кг.",
+        "Free with local API. The first attempt counts and the plan remains at 50 kg.",
+      ],
+      after: "r03/today-one-dark-ru-390.webp",
+    },
+    {
+      id: "double",
+      stage: "R03",
+      title: ["Расчёт после занятия", "Calculation after a workout"],
+      note: [
+        "Free с локальным API. Два выполнения по 2 × 8 дают предложение 52,5 кг на 2 × 6. Решение впереди.",
+        "Free with local API. Two sessions of 2 × 8 lead to a suggestion of 52.5 kg for 2 × 6. Approval is still pending.",
+      ],
+      after: "r03/summary-double-dark-ru-390.webp",
+    },
+    {
+      id: "pending",
+      stage: "R03",
+      title: ["Итог на устройстве", "On-device summary"],
+      note: [
+        "Офлайн после разового принятия. Один подход выполнен с 52,5 кг, второй пропущен. Ближайшая цель ждёт синхронизации.",
+        "Offline after a one-time increase. One set at 52.5 kg, one skipped. The next target waits for sync.",
+      ],
+      after: "r03/pending-dark-ru-390.webp",
+    },
+    {
+      id: "gym",
+      stage: "R03",
+      title: ["К настройке зала", "Set up the gym"],
+      note: [
+        "Локальный API. Двух занятий достаточно для сравнения. Чтобы выбрать доступный вес, нужен зал.",
+        "Local API. Two matches are available. The gym is needed to select a weight.",
+      ],
+      after: "r03/no-gym-dark-ru-390.webp",
+    },
   ],
 };

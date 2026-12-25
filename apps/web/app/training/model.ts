@@ -119,7 +119,7 @@ function previousRows(
   earlier: readonly WorkoutSession[],
   entry: WorkoutEntry,
   { exercise, unit, entries, plan }: HintContext,
-): (WorkoutSet | undefined)[] {
+) {
   const sameExercise = (e: WorkoutEntry) => e.exerciseId === entry.exerciseId;
   const sameItem = (i: PlanItem) =>
     i.id === entry.id &&
@@ -145,7 +145,7 @@ function previousRows(
     !linked.length &&
     entries.some((e) => e.id !== entry.id && sameExercise(e))
   )
-    return [];
+    return;
   const [source, next] = linked.length
     ? linked
     : history.filter(
@@ -158,13 +158,13 @@ function previousRows(
     !source ||
     (next && Date.parse(source.startedAt) === Date.parse(next.startedAt))
   )
-    return [];
+    return;
   const [prior, duplicate] = source.data.entries.filter(
     (e) => sameExercise(e) && (!linked.length || e.id === entry.id),
   );
-  if (!prior || duplicate) return [];
+  if (!prior || duplicate) return;
   const priorItem = linked[0]?.plan?.day.items.find(sameItem);
-  if (linked.length && !priorItem) return [];
+  if (linked.length && !priorItem) return;
   const info = snapshot(source, prior);
   if (
     !info ||
@@ -173,24 +173,40 @@ function previousRows(
     info.equipment.length !== exercise.equipment.length ||
     !info.equipment.every((key) => exercise.equipment.includes(key))
   )
-    return [];
-  return pairRows(entry, prior, item, priorItem);
+    return;
+  return {
+    source,
+    prior,
+    item,
+    priorItem,
+    rows: pairRows(entry, prior, item, priorItem),
+  };
+}
+
+type HintSession = Pick<WorkoutSession, "unit" | "plan" | "data" | "snapshots">;
+
+export function previousMatch(
+  earlier: readonly WorkoutSession[],
+  current: HintSession,
+  entry: WorkoutEntry,
+) {
+  const info = snapshot(current, entry);
+  if (!info) return;
+  const matched = previousRows(earlier, entry, {
+    exercise: info,
+    unit: current.unit,
+    entries: current.data.entries,
+    plan: current.plan,
+  });
+  if (matched) return { ...matched, exercise: info };
 }
 
 export function previous(
   earlier: readonly WorkoutSession[],
-  current: Pick<WorkoutSession, "unit" | "plan" | "data" | "snapshots">,
+  current: HintSession,
   entry: WorkoutEntry,
 ) {
-  const info = snapshot(current, entry);
-  return info
-    ? previousRows(earlier, entry, {
-        exercise: info,
-        unit: current.unit,
-        entries: current.data.entries,
-        plan: current.plan,
-      })
-    : [];
+  return previousMatch(earlier, current, entry)?.rows ?? [];
 }
 
 export function additionalSet(
@@ -223,11 +239,11 @@ export function freshEntry(
     notes: "",
     sets: [freshSet()],
   };
-  const [hint] = previousRows(earlier, entry, {
+  const hint = previousRows(earlier, entry, {
     exercise,
     unit,
     entries: otherEntries,
-  });
+  })?.rows[0];
   if (hint) entry.sets[0] = asDraft(hint);
   return entry;
 }

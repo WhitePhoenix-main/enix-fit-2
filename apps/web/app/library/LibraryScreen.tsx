@@ -1,4 +1,5 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState, useContext, useRef } from "react";
+import { useGymSelection } from "../engine/GymTrip";
 import { LocalContext, useDeviceState } from "../offline/useDevice";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -35,11 +36,19 @@ type Modal =
   | { view: "create" }
   | { view: "gyms" }
   | { view: "gym"; gym?: Gym };
-type Props = { profile: Profile; offline: boolean; recheck: () => void };
+type Props = {
+  profile: Profile;
+  offline: boolean;
+  recheck: () => void;
+  gymFor?: string | null;
+};
 const expired = (err: unknown) =>
   err instanceof AccountError && [401, 403, 409].includes(err.status);
 
-export function LibraryScreen({ profile, offline, recheck }: Props) {
+export function LibraryScreen({ profile, offline, recheck, gymFor }: Props) {
+  const selectGym = useGymSelection();
+  const opened = useRef(false);
+  const returnLink = useRef<HTMLAnchorElement>(null);
   const { id: userId, locale, theme, unit } = profile;
   const t = libraryText[locale];
   const client = useQueryClient();
@@ -66,6 +75,11 @@ export function LibraryScreen({ profile, offline, recheck }: Props) {
   }, [device, live]);
   const [filters, setFilters] = useState<Filters>(empty);
   const [modal, open] = useState<Modal | null>(null);
+  useEffect(() => {
+    if (!gymFor || !live || opened.current || offline) return;
+    opened.current = true;
+    open(live.gyms.length ? { view: "gyms" } : { view: "gym" });
+  }, [live, gymFor, offline]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState("");
@@ -134,9 +148,14 @@ export function LibraryScreen({ profile, offline, recheck }: Props) {
           : (item?.[locale].name ?? "");
   return (
     <div className="library">
-      <a href="#workout" className="lib-back">
+      <a
+        ref={returnLink}
+        href={gymFor ? "#plans/" + gymFor + "/engine" : "#workout"}
+        className="lib-back"
+        data-return-engine={gymFor ? "" : undefined}
+      >
         <ArrowLeft size={17} />
-        {t.back}
+        {gymFor ? t.backToEngine : t.back}
       </a>
       <div className="lib-head">
         <h1 tabIndex={-1}>{t.title}</h1>
@@ -362,6 +381,12 @@ export function LibraryScreen({ profile, offline, recheck }: Props) {
                         setFilters({ ...empty, gym: g.id });
                         show(null);
                         setStatus(t.gymSaved);
+                        if (gymFor) {
+                          selectGym?.(g.id);
+                          requestAnimationFrame(() =>
+                            returnLink.current?.focus(),
+                          );
+                        }
                       },
                     )
                   }

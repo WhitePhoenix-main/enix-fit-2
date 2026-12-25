@@ -3,6 +3,14 @@ const ru = {
   uncounted: "Не засчитано",
   oneMatch: "Есть 1 из 2 занятий",
   twoMatches: "Есть 2 из 2 занятий",
+  settings: "Параметры расчёта",
+  gymSetup: "Настроить зал",
+  checkGym: "Проверьте зал",
+  bySet: "Повторы по подходам",
+  upperRange: "Дважды подряд все подходы выполнены по верхней границе",
+  moreEvidence: "Для сравнения нужны два занятия с одинаковыми целями.",
+  previousRule: "Расчёт по прежней версии правила",
+  oneWorkout: "На одну тренировку",
   afterIncrease: "После разовой прибавки",
   base: "Рабочий вес в программе",
   baseSaved: "Новый рабочий вес сохранён",
@@ -10,9 +18,9 @@ const ru = {
     "В личной программе изменится вес рабочих подходов только у этого упражнения в указанном дне. Диапазон повторений, разминка и прошедшие занятия сохранятся.",
   baseQuestion: "Сохранить вес для следующих занятий?",
   keepBase: "Оставить прежний вес",
-  setBase: "Сохранить новый вес",
+  setBase: "Сохранить вес в программе",
   baseNote:
-    "Занятие с новым весом учитывается при следующем расчёте, если его данные по-прежнему сопоставимы.",
+    "Первое из двух занятий — тренировка с разовой прибавкой, если данные по-прежнему сопоставимы. Попытки с прежним весом в пару не входят.",
   newVersion:
     "Обновите программу, чтобы увидеть новую версию с сохранённым весом.",
   expiredReason: {
@@ -67,8 +75,7 @@ const ru = {
   gym: "Зал",
   noGym: "Без зала",
   missingGym: "Зал недоступен",
-  gymHelp:
-    "Для подбора веса добавьте зал и доступные веса в библиотеке упражнений.",
+  gymHelp: "Для подбора веса укажите инвентарь и доступные веса.",
   strategy: "Стратегия",
   maxStep: "Максимальный шаг",
   percent: "Прирост, %",
@@ -84,8 +91,7 @@ const ru = {
   accepted: "Выбрано",
   initial:
     "Выберите упражнение и проверьте параметры. Расчёт учитывает только рабочие подходы.",
-  scope:
-    "Только для этой тренировки. Разминка, программа и прошлые результаты сохранятся без изменений.",
+  scope: "Программа, разминка и прошлые результаты не изменятся.",
   limit:
     "Правило сравнивает два последних выполнения упражнения среди 50 завершённых тренировок. RIR и RPE — ваши субъективные оценки.",
   decision: {
@@ -142,9 +148,9 @@ const ru = {
       "Проверьте наличие всего инвентаря и исходного веса в выбранном зале.",
     step: "В зале нет подходящего веса в пределах разрешённого шага.",
     increase:
-      "В обеих тренировках выполнены условия стратегии. Для нового веса выбрана нижняя граница повторений.",
+      "В обоих занятиях выполнены условия стратегии. С новым весом начните с нижней границы повторений.",
     addRep:
-      "К первому подходу ниже верхней границы добавлено одно повторение при прежнем весе.",
+      "К первому подходу ниже верхней границы добавлен один повтор при прежнем весе.",
   },
   strategyHelp: {
     manual: "Оставляет исходные цели без предложений.",
@@ -196,6 +202,14 @@ const en: typeof ru = {
   uncounted: "Not counted",
   oneMatch: "1 of 2 workouts",
   twoMatches: "2 of 2 workouts",
+  settings: "Evaluation settings",
+  gymSetup: "Set up gym",
+  checkGym: "Check gym settings",
+  bySet: "Reps by set",
+  upperRange: "Every set reached the top of the rep range in both workouts",
+  moreEvidence: "Two workouts with matching targets are needed.",
+  previousRule: "Calculated with an earlier rule",
+  oneWorkout: "For one workout",
   afterIncrease: "After a one-time increase",
   base: "Working weight in your plan",
   baseSaved: "New working weight saved",
@@ -203,9 +217,9 @@ const en: typeof ru = {
     "Only the working weight for this exercise on this day in your personal plan will change. The rep range, warm-ups and previous sessions stay the same.",
   baseQuestion: "Keep this weight for future workouts?",
   keepBase: "Keep previous weight",
-  setBase: "Save new weight",
+  setBase: "Save weight to plan",
   baseNote:
-    "The workout at the new weight will count in the next evaluation if the records still match.",
+    "The workout with the one-time increase counts as the first of a new pair if the data still matches. Workouts at the previous weight are excluded.",
   newVersion:
     "Refresh your program to see the new version with the saved weight.",
   expiredReason: {
@@ -260,8 +274,7 @@ const en: typeof ru = {
   gym: "Gym",
   noGym: "No gym",
   missingGym: "Gym unavailable",
-  gymHelp:
-    "To find a weight, add a gym and available weights in the exercise library.",
+  gymHelp: "Enter the equipment and weights available at your gym.",
   strategy: "Strategy",
   maxStep: "Maximum step",
   percent: "Increase, %",
@@ -277,8 +290,7 @@ const en: typeof ru = {
   accepted: "Selected",
   initial:
     "Choose an exercise and review the settings. Only working sets count.",
-  scope:
-    "For this workout only. Warm-ups, the program and previous results stay unchanged.",
+  scope: "Your program, warm-ups and past results stay the same.",
   limit:
     "The rule compares the last two performances of this exercise in 50 completed workouts. RIR and RPE are your own ratings.",
   decision: {

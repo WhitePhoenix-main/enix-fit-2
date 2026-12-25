@@ -4,10 +4,14 @@ import type {
   EngineCommand,
   EngineSource,
   PlanItem,
+  PlanGoal,
   PlanReference,
   RuleOptions,
 } from "@enix/api-client";
 import { basicStrategy } from "../programs/tier";
+
+// Older decisions remain readable in history, including their original rule.
+export const currentRule = "ENIX-PROG-02";
 
 // The book may reflect a more recent downgrade than the profile in this tab.
 export function proRules(pro: boolean, book?: EngineBook) {
@@ -143,26 +147,109 @@ export function currentCard(
   reference: PlanReference,
   itemId: string,
 ) {
-  const match = (row: EngineCard) =>
-    row.reference.programId === reference.programId &&
-    row.reference.version === reference.version &&
-    row.reference.slotId === reference.slotId &&
-    row.itemId === itemId;
+  const active = cards.filter(
+    (row) =>
+      row.reference.programId === reference.programId &&
+      row.reference.version === reference.version &&
+      row.reference.slotId === reference.slotId &&
+      row.itemId === itemId &&
+      !row.expiredReason &&
+      row.sessionId === null &&
+      row.result.ruleVersion === currentRule &&
+      (row.decision === "open" || row.decision === "accepted"),
+  );
   // The capped list can include still-active accepted cards beyond recent decisions.
+  return active.length === 1 ? active[0] : undefined;
+}
+
+export function matchesItem(card: EngineCard, item: PlanItem, unit: string) {
+  const goals = item.sets.filter((g) => g.kind === "work");
+  const saved = card.result.goals.filter((g) => g.kind === "work");
   return (
-    cards.find(
-      (row) =>
-        match(row) && (row.decision === "open" || row.decision === "accepted"),
-    ) ?? cards.find(match)
+    card.itemId === item.id &&
+    card.exerciseId === item.exerciseId &&
+    card.unit === unit &&
+    goals.length === saved.length &&
+    goals.every((goal, i) => {
+      const row = saved[i]!;
+      return (
+        row.id === goal.id &&
+        row.weight === goal.weight &&
+        row.repsMin === goal.repsMin &&
+        row.repsMax === goal.repsMax &&
+        row.rir === goal.rir &&
+        row.rpe === goal.rpe
+      );
+    })
   );
 }
 
-export function weightChoices(card: EngineCard): number[] {
+export function currentForItem(
+  book: EngineBook | undefined,
+  reference: PlanReference,
+  item: PlanItem,
+  unit: string,
+  pro: boolean,
+) {
+  if (book?.mode !== "adaptive") return null;
+  const card = currentCard(book.cards, reference, item.id);
+  return card &&
+    matchesItem(card, item, unit) &&
+    !restrictedCard(card, proRules(pro, book))
+    ? card
+    : null;
+}
+
+function inRange(goal: PlanGoal, reps: number | null | undefined) {
+  return (
+    reps != null &&
+    Number.isInteger(reps) &&
+    reps >= goal.repsMin &&
+    reps <= goal.repsMax
+  );
+}
+
+// Counted comes from the API. Never infer eligibility from a good-looking pair
+// of numbers or count the same workout twice.
+export function verifiedCount(card: EngineCard) {
+  const { comparableCount, sources, goals, ruleVersion } = card.result;
+  if (
+    ruleVersion !== currentRule ||
+    card.expiredReason ||
+    (card.decision !== "open" && card.decision !== "accepted") ||
+    (comparableCount !== 1 && comparableCount !== 2) ||
+    sources.length > 2 ||
+    new Set(sources.map((source) => source.sessionId)).size !== sources.length
+  )
+    return null;
+  const counted = sources.filter((source) => source.counted === true);
+  const work = goals.filter((goal) => goal.kind === "work");
+  if (
+    !work.length ||
+    counted.length !== comparableCount ||
+    !counted.every(
+      (source) =>
+        source.entryId === card.itemId &&
+        source.unit === card.unit &&
+        source.setIds.length === work.length &&
+        work.every(
+          (goal, i) =>
+            source.setIds[i] === goal.id &&
+            source.done[i] === true &&
+            source.weights[i] === goal.weight &&
+            inRange(goal, source.reps[i]),
+        ),
+    )
+  )
+    return null;
+  return comparableCount;
+}
+
+function availableSteps(card: EngineCard): number[] {
   const { status, originalWeight, proposedWeight, availableWeights } =
     card.result;
   if (
     card.restricted ||
-    card.decision !== "open" ||
     status !== "suggest" ||
     originalWeight === null ||
     proposedWeight === null ||
@@ -182,20 +269,36 @@ export function weightChoices(card: EngineCard): number[] {
     .sort((a, b) => a - b);
 }
 
-export function canAccept(card: EngineCard, weight: number | null) {
+export function weightChoices(card: EngineCard): number[] {
+  return card.decision === "open" ? availableSteps(card) : [];
+}
+
+export function validTarget(card: EngineCard, weight: number | null) {
   const { status, originalWeight, proposedWeight, proposedReps } = card.result;
+  const work = card.result.goals.filter((goal) => goal.kind === "work");
   if (
     card.restricted ||
-    card.decision !== "open" ||
+    !card.gymId ||
+    (card.decision === "accepted" && card.acceptedWeight !== weight) ||
+    card.sessionId !== null ||
+    verifiedCount(card) !== 2 ||
     status !== "suggest" ||
     proposedWeight === null ||
     originalWeight === null ||
     !proposedReps.length ||
-    weight === null
+    proposedReps.length !== work.length ||
+    !work.every((goal, i) => inRange(goal, proposedReps[i])) ||
+    weight === null ||
+    !Number.isFinite(weight) ||
+    weight <= 0
   )
     return false;
   if (originalWeight === proposedWeight) return weight === originalWeight;
-  return weightChoices(card).includes(weight);
+  return availableSteps(card).includes(weight);
+}
+
+export function canAccept(card: EngineCard, weight: number | null) {
+  return card.decision === "open" && validTarget(card, weight);
 }
 
 export function sameInputs(

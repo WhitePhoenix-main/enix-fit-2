@@ -633,7 +633,12 @@ export function Programs({ state, journal, date }: Props) {
             stalled ||
             (offline && !device)
           }
-          offline={offlineEdit}
+          offline={
+            offlineEdit ||
+            pending ||
+            state.localOnly ||
+            (!!local && local.phase !== "ready")
+          }
           active={!!journal.data.active}
           onBack={back}
           onOptimize={() => go({ kind: "planner", original: selected })}

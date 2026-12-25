@@ -1,3 +1,4 @@
+import { capture } from "./capture";
 import { testTier } from "./testTier";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -26,7 +27,22 @@ const click = (page: Page, key: string) =>
   page.locator("[data-" + key + "]").click();
 const field = (page: Page, key: string) => page.locator('[name="' + key + '"]');
 const submit = (page: Page) => page.locator('form [type="submit"]').click();
+async function showSettings(page: Page) {
+  const toggle = page.locator("[data-engine-settings]");
+  await expect(page.locator("[data-engine-item]")).toBeVisible();
+  if (
+    (await toggle.count()) &&
+    (await toggle.getAttribute("aria-expanded")) === "false"
+  )
+    await toggle.click();
+  await expect(page.locator("[data-engine-strategy]")).toBeVisible();
+}
+async function chooseGym(page: Page, gym: Gym) {
+  await showSettings(page);
+  await page.locator("[data-engine-gym]").selectOption(gym.id);
+}
 async function command(page: Page, key: string): Promise<EngineBook> {
+  if (key === "evaluate" || key.startsWith("mode=")) await showSettings(page);
   const waiting = page.waitForResponse(operation);
   await click(page, "engine-" + key);
   const response = await waiting;
@@ -48,7 +64,7 @@ async function shot(page: Page, name: string, anchor: string) {
     animations: "disabled",
   });
 }
-async function setupGym(page: Page, pro: boolean) {
+async function register(page: Page, pro: boolean) {
   await page.goto("/#register");
   await field(page, "email").fill(randomUUID() + "@example.invalid");
   await field(page, "password").fill(randomUUID());
@@ -58,6 +74,9 @@ async function setupGym(page: Page, pro: boolean) {
   await submit(page);
   await expect(page.locator('[data-account="home"]')).toBeVisible();
   if (pro) await testTier(page, "pro");
+}
+async function setupGym(page: Page, pro: boolean) {
+  await register(page, pro);
   const csrf = await page.request.get("/api/v1/auth/csrf");
   const { token } = await csrf.json();
   const seed = await page.request.post("/api/v1/gyms", {
@@ -78,6 +97,10 @@ async function setupGym(page: Page, pro: boolean) {
 }
 async function create(page: Page, pro = true) {
   const gym = await setupGym(page, pro);
+  const plan = await createPlan(page);
+  return { plan, gym };
+}
+async function createPlan(page: Page) {
   await click(page, "new-program");
   await page.locator("[data-builder-name]").fill("Силовая программа");
   await click(page, 'builder-day="0"');
@@ -98,7 +121,7 @@ async function create(page: Page, pro = true) {
   await click(page, "builder-save");
   const plan: ProgramView = await (await saved).json();
   await expect(page.locator("[data-start-plan]")).toBeEnabled();
-  return { plan, gym };
+  return plan;
 }
 async function evaluate(page: Page, reason: string) {
   const book = await command(page, "evaluate");
@@ -106,6 +129,19 @@ async function evaluate(page: Page, reason: string) {
   await expect(
     page.locator('[data-engine-card="' + book.cards[0]!.id + '"]').first(),
   ).toHaveAttribute("data-engine-reason", reason);
+  const result = book.cards[0]!.result;
+  const current = page.locator("[data-engine-current]");
+  if (reason === "needTwo") {
+    expect(result.comparableCount).toBe(1);
+    expect(result.sources.filter((source) => source.counted)).toHaveLength(1);
+    await expect(current.locator("[data-engine-progress]")).toHaveText(
+      "Есть 1 из 2 занятий",
+    );
+  }
+  if (reason === "noHistory") {
+    expect(result.comparableCount).toBe(0);
+    await expect(current.locator("[data-engine-progress]")).toHaveCount(0);
+  }
   return book.cards[0]!;
 }
 async function log(page: Page): Promise<TrainingLog> {
@@ -151,16 +187,14 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
     "true",
   );
   expect((await command(page, 'mode="adaptive"')).mode).toBe("adaptive");
-  const selectGym = () =>
-    page.locator("[data-engine-gym]").selectOption(gym.id);
-  await selectGym();
+  await chooseGym(page, gym);
   await evaluate(page, "noHistory");
   await shot(page, "first", "[data-engine-current]");
   await perform(page, plan.id);
-  await selectGym();
+  await chooseGym(page, gym);
   await evaluate(page, "needTwo");
   await perform(page, plan.id);
-  await selectGym();
+  await chooseGym(page, gym);
   const suggested = await evaluate(page, "increase");
   expect(suggested.result).toMatchObject({
     proposedWeight: 52.5,
@@ -173,6 +207,7 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
     [8, 8],
   ]);
   await shot(page, "suggest", "[data-engine-current]");
+  await expect(page.locator("[data-engine-keep]")).toBeEnabled();
   expect((await command(page, "reject")).cards[0]!.decision).toBe("rejected");
   expect((await log(page)).history).toHaveLength(2);
   const strategy = page.locator("[data-engine-strategy]");
@@ -183,15 +218,20 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
     ["total", "increase"],
     ["custom", "increase"],
   ] as const) {
+    await showSettings(page);
     await strategy.selectOption(value);
     await evaluate(page, reason);
   }
+  await showSettings(page);
   await strategy.selectOption("percentage");
   await page.locator("[data-engine-percent]").fill("10");
   await page.locator("[data-engine-step]").fill("5");
   const percent = await evaluate(page, "increase");
   expect(percent.result.proposedWeight).toBe(55);
+  const target = page.locator("[data-engine-current] [data-engine-target]");
+  await expect(target).toHaveText("55 кг × 6");
   await page.locator("[data-engine-weight]").selectOption("52.5");
+  await expect(target).toHaveText("52,5 кг × 6");
   const approved = (await command(page, "accept")).cards[0]!;
   expect(approved).toMatchObject({
     decision: "accepted",
@@ -247,10 +287,29 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
     sessionId: active.id,
     decision: "applied",
   });
+  await context.setOffline(true);
   await page.locator(".working-set .edit-line").first().click();
   await page.getByRole("dialog").locator("[type=submit]").click();
   await click(page, "finish");
   await click(page, "confirm");
+  const summary = page.locator("[data-summary]");
+  await expect(summary.locator("[data-summary-pending]")).toBeVisible();
+  await expect(
+    summary.locator(
+      "[data-summary-plan],[data-summary-proposal],[data-summary-calculate]",
+    ),
+  ).toHaveCount(0);
+  await expect(summary.locator('[data-summary-volume="total"]')).toContainText(
+    "315 кг",
+  );
+  await capture(page, "test-results/engine/pending-dark-ru-390", {
+    width: 390,
+    height: 844,
+  });
+  await context.setOffline(false);
+  await expect(summary.locator("[data-summary-next]")).toBeVisible({
+    timeout: 20000,
+  });
   await page.getByRole("button", { name: "К истории", exact: true }).click();
   await expect(page.locator("[data-sync]")).toHaveAttribute(
     "data-sync",
@@ -273,6 +332,79 @@ test("E01–E03 · verify two performances, decline, change one target, restart 
   const logAfter = await log(page);
   expect(logAfter.history).toHaveLength(3);
   expect(logAfter.history[0]!.plan).toEqual(active.plan);
+});
+
+test("R03 · configure a missing gym, return to the same plan and recalculate with the preserved step", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.ENIX_LIVE !== "1", "Requires migrated local API");
+  expect(new URL(baseURL!).origin).toMatch(
+    /^http:\/\/(127\.0\.0\.1|localhost):3000$/,
+  );
+  await register(page, false);
+  await section(page, "plans");
+  const plan = await createPlan(page);
+  await click(page, "open-engine");
+  await command(page, 'mode="adaptive"');
+  await perform(page, plan.id);
+  await perform(page, plan.id);
+
+  const panel = page.locator("[data-engine-panel]");
+  const gym = panel.locator("[data-engine-gym]");
+  const strategy = panel.locator("[data-engine-strategy]");
+  const step = panel.locator("[data-engine-step]");
+  await showSettings(page);
+  await expect(gym).toHaveValue("");
+  await strategy.selectOption("linear");
+  await step.fill("3,75");
+  const missing = await evaluate(page, "noGym");
+  expect(missing.gymId).toBeNull();
+  expect(missing.result.comparableCount).toBe(2);
+  await expect(panel.locator("[data-engine-accept]")).toHaveCount(0);
+  await shot(page, "no-gym", "[data-engine-current]");
+  await panel.locator("[data-engine-gym-setup]").click();
+  await expect(page).toHaveURL(new RegExp("#library/gym/" + plan.id + "$"));
+
+  const editor = page.getByRole("dialog");
+  await editor.locator("[name=name]").fill("Зал для жима");
+  const items = editor.locator(".gym-item");
+  await items.first().locator("select").first().selectOption("barbell");
+  await items.first().locator("[name=weights]").fill("50 52,5 53,75 55");
+  await editor
+    .getByRole("button", { name: "Добавить инвентарь", exact: true })
+    .click();
+  await items.nth(1).locator("select").first().selectOption("bench");
+  const creating = page.waitForResponse("**/api/v1/gyms");
+  await editor.locator('[type="submit"]').click();
+  const response = await creating;
+  expect(response.ok()).toBe(true);
+  const created: Gym = await response.json();
+  await expect(editor).toHaveCount(0);
+  await page.locator("[data-return-engine]").click();
+  await expect(page).toHaveURL(new RegExp("#plans/" + plan.id + "/engine$"));
+  await expect(panel).toBeVisible();
+  await showSettings(page);
+  await expect(gym).toHaveValue(created.id);
+  await expect(strategy).toHaveValue("linear");
+  await expect(step).toHaveValue(/^3[,.]75$/);
+  const proposal = await evaluate(page, "increase");
+  expect(proposal).toMatchObject({
+    reference: missing.reference,
+    itemId: missing.itemId,
+    gymId: created.id,
+    options: { strategy: "linear", maxStep: 3.75 },
+    result: { proposedWeight: 53.75, proposedReps: [6, 6] },
+    decision: "open",
+  });
+  await expect(panel.locator("[data-engine-target]")).toContainText(
+    "53,75 кг × 6",
+  );
+  await expect(page.locator("[data-accepted-targets]")).toHaveCount(0);
+  await expect(panel.locator("[data-engine-accept]")).toBeEnabled();
+  const journal = await log(page);
+  expect(journal.active).toBeNull();
+  expect(journal.history).toHaveLength(2);
 });
 
 test("@baseline A–B–A–B–A–B–A–B–A · the dumbbell template keeps the last two attempts in each position", async ({
@@ -306,7 +438,7 @@ test("@baseline A–B–A–B–A–B–A–B–A · the dumbbell template keeps
     await click(page, "open-engine");
     if (n === 0) await command(page, 'mode="adaptive"');
     await page.locator("[data-engine-item]").selectOption(item.id);
-    await page.locator("[data-engine-gym]").selectOption(gym.id);
+    await chooseGym(page, gym);
     const expected =
       n < 2
         ? "noHistory"
@@ -361,10 +493,69 @@ test("@baseline DP-B · Free can keep the starting plan or save a completed one-
   const { gym, plan } = await create(page, false);
   await click(page, "open-engine");
   await command(page, 'mode="adaptive"');
-  await perform(page, plan.id);
-  await perform(page, plan.id);
-  await page.locator("[data-engine-gym]").selectOption(gym.id);
-  const proposal = await evaluate(page, "increase");
+  // Both attempts start from Today. Only an explicit calculation creates a card.
+  for (const n of [1, 2]) {
+    await section(page, "home");
+    await expect(page.locator("[data-home-target]")).toContainText("50 кг");
+    if (n === 2) {
+      await expect(page.locator("[data-home-previous]")).toHaveText(
+        "50 кг · 2 × 8",
+      );
+      await expect(page.locator("[data-home-comparable]")).toHaveText(
+        "Есть 1 из 2 занятий",
+      );
+      await capture(page, "test-results/engine/today-one-dark-ru-390", {
+        width: 390,
+        height: 844,
+      });
+    }
+    await page.locator('[data-home-start="plan"]').tap();
+    const sets = page.locator(".working-set");
+    await expect(sets).toHaveCount(2);
+    for (const row of await sets.all()) {
+      if (n === 2)
+        await expect(row.locator("[data-previous]")).toHaveText("50 кг × 8");
+      await row.locator(".edit-line").tap();
+      const dialog = page.getByRole("dialog");
+      await dialog.locator("[name=reps]").fill("8");
+      await dialog.locator("[type=submit]").tap();
+      await expect(row).toHaveAttribute("data-done", "true");
+    }
+    await click(page, "finish");
+    await click(page, "confirm");
+    await expect(page.locator('[data-summary-volume="total"]')).toContainText(
+      "800 кг",
+    );
+    const result = page.waitForResponse(operation);
+    await click(page, "summary-calculate");
+    const book: EngineBook = await (await result).json();
+    expect(book.cards[0]!.result.comparableCount).toBe(n);
+    await expect(page.locator("[data-summary-comparable]")).toContainText(
+      n + " из 2",
+    );
+    if (n === 1) {
+      await expect(page.locator("[data-summary-proposal]")).toHaveCount(0);
+      await page
+        .getByRole("button", { name: "К истории", exact: true })
+        .click();
+    } else {
+      await expect(page.locator("[data-summary-proposal]")).toContainText(
+        "52,5 кг",
+      );
+      await capture(page, "test-results/engine/summary-double-dark-ru-390", {
+        width: 390,
+        height: 844,
+      });
+      await click(page, "summary-plan");
+      await expect(page.locator("[data-engine-accept]")).toBeInViewport();
+      await expect(page.locator("[data-engine-current]")).toContainText(
+        "52,5 кг",
+      );
+    }
+  }
+  const proposal = (
+    (await (await page.request.get("/api/v1/engine")).json()) as EngineBook
+  ).cards[0]!;
   expect(proposal.result).toMatchObject({
     comparableCount: 2,
     originalWeight: 50,
@@ -384,15 +575,15 @@ test("@baseline DP-B · Free can keep the starting plan or save a completed one-
   }
   await click(page, "finish");
   await click(page, "confirm");
-  await page.getByRole("button", { name: "К истории", exact: true }).click();
+  await expect(page.locator("[data-summary-base]")).toBeVisible();
+  await click(page, "summary-base");
+  await expect(page.locator("[data-open-base]")).toBeVisible();
   const before = (await log(page)).history;
   expect(before).toHaveLength(3);
   expect(before[0]!.plan?.day.items[0]!.sets[0]!.weight).toBe(50);
   expect(before[0]!.plan?.adjustments?.[0]?.cardId).toBe(accepted.id);
-  await section(page, "plans");
-  await click(page, 'open-program="' + plan.id + '"');
   await click(page, "open-engine");
-  await page.locator("[data-engine-gym]").selectOption(gym.id);
+  await chooseGym(page, gym);
   await evaluate(page, "oneTime");
   await click(page, "open-base");
   await expect(page.getByRole("dialog")).toContainText("50 кг → 52,5 кг");
@@ -423,7 +614,7 @@ test("@baseline DP-B · Free can keep the starting plan or save a completed one-
     updated.plan.blocks[0]!.days[0]!.items[0]!.sets.map((s) => s.weight),
   ).toEqual([52.5, 52.5]);
   expect((await log(page)).history).toEqual(before);
-  await page.locator("[data-engine-gym]").selectOption(gym.id);
+  await chooseGym(page, gym);
   const next = await evaluate(page, "needTwo");
   expect(next.result.comparableCount).toBe(1);
   expect(next.result.sources).toMatchObject([
@@ -447,7 +638,7 @@ test("L01 · a downgraded user can revoke a previously accepted Pro adjustment",
   await command(page, 'mode="adaptive"');
   await perform(page, plan.id);
   await perform(page, plan.id);
-  await page.locator("[data-engine-gym]").selectOption(gym.id);
+  await chooseGym(page, gym);
   await page.locator("[data-engine-strategy]").selectOption("percentage");
   await page.locator("[data-engine-percent]").fill("10");
   await page.locator("[data-engine-step]").fill("5");
