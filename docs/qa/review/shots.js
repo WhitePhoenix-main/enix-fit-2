@@ -738,5 +738,77 @@ window.enixReview = {
       before: "r06/consent-dark-ru-360-before.webp",
       after: "r06/consent-dark-ru-360.webp",
     },
+    {
+      id: "trial-plan",
+      stage: "R07",
+      title: ["Три подхода и следующая цель", "Three sets and the next target"],
+      note: [
+        "Сайт · 3 × 60 × 8 дают 1 440 кг. Под итогом отдельный пример DP-B по двум условным занятиям.",
+        "Website · 3 × 60 × 8 gives 1,440 kg. A separate DP-B example below uses two sample workouts.",
+      ],
+      before: "r07/volume-dark-ru-390-before.webp",
+      after: "r07/volume-dark-ru-390.webp",
+    },
+    {
+      id: "trial-en",
+      stage: "R07",
+      title: ["Пример в фунтах", "Pound example"],
+      note: [
+        "На сайте для фунтов задан отдельный пример. Два раза по 2 × 8 с 110 фунтами, затем 115 с шагом 5.",
+        "The lb example has its own sample data. After two sessions of 2 × 8 at 110 lb, the next weight is 115 lb.",
+      ],
+      after: "r07/volume-lb-light-en-390.webp",
+    },
+    {
+      id: "trial-wide",
+      stage: "R07",
+      title: ["Проба на большом экране", "Desktop trial"],
+      note: [
+        "Главное действие открывает пустой план. Расчёт объёма и шаг веса остаются видимыми.",
+        "The primary action opens a blank plan. Volume and the weight increment stay visible.",
+      ],
+      after: "r07/volume-dark-ru-1440.webp",
+    },
+    {
+      id: "trial-blank",
+      stage: "R07",
+      title: ["Свой план с нуля", "Start a blank plan"],
+      note: [
+        "Живой API · после регистрации с сайта поля пусты. На сервере нет программ и занятий.",
+        "Live API · fields are blank after registration from the website. No programs or workouts on the server.",
+      ],
+      after: "r07/live-blank-light-en-390.webp",
+    },
+    {
+      id: "weekly-example",
+      stage: "R07",
+      title: ["Пример сравнения недель", "Weekly comparison example"],
+      note: [
+        "Free · переход из отчёта. Видны подпись примера, условные недели и возврат в отчёт.",
+        "Free · reached from a report. A labelled example, two sample weeks and a link back.",
+      ],
+      before: "r07/subscription-dark-ru-390-before.webp",
+      after: "r07/subscription-dark-ru-390.webp",
+    },
+    {
+      id: "weekly-wide",
+      stage: "R07",
+      title: ["Пример и текущие права", "Example and current access"],
+      note: [
+        "Пример в светлой теме визуально отделён от текущих прав и таблицы тарифов.",
+        "Light theme · the example sits apart from the current access and plan comparison.",
+      ],
+      after: "r07/subscription-light-en-1440.webp",
+    },
+    {
+      id: "report-return",
+      stage: "R07",
+      title: ["Вернуться к тому же упражнению", "Return to the same exercise"],
+      note: [
+        "Free · свои даты, раздел «Сила», тяга гантелей и повторы. После смены порядка строк упражнение осталось тем же.",
+        "Free · custom dates, Strength, dumbbell row and reps. Selection survives reordering of the exercise list.",
+      ],
+      after: "r07/returned-dark-ru-390.webp",
+    },
   ],
 };

@@ -4,6 +4,7 @@ import {
   rangeState,
   datePair,
   periods,
+  singlePeriod,
 } from "../../apps/web/app/analytics/ranges";
 describe("calendar days in the report", () => {
   it.each(periods)("uses two consecutive civil periods of %i days", (n) => {
@@ -51,6 +52,23 @@ describe("calendar days in the report", () => {
   ])("rejects malformed or reversed %s", (from) => {
     expect(rangeState({ ...preset("2025-04-01", 28), from }).valid).toBe(false);
   });
+  it.each([
+    ["2024-02-29", "2024-03-03", "2024-02-25", "2024-02-28"],
+    ["1970-01-01", "1970-01-07", "1970-01-08", "1970-01-14"],
+    ["2026-01-01", "2026-01-01", "2025-12-31", "2025-12-31"],
+    ["2024-01-01", "2024-12-31", "2022-12-31", "2023-12-31"],
+  ] as const)(
+    "retains custom Free dates starting %s on a Pro upgrade",
+    (from, to, compareFrom, compareTo) => {
+      const dates = singlePeriod({ from, to });
+      expect(dates).toEqual({ from, to, compareFrom, compareTo });
+      expect(rangeState(dates)).toEqual({
+        valid: true,
+        overlap: false,
+        different: false,
+      });
+    },
+  );
   it("does not shift midnight to local time", () => {
     expect(datePair("en", "2024-01-01", "2024-01-01")).toBe("Jan 1, 2024");
     expect(datePair("ru", "2024-01-01", "2024-02-01")).toMatch(/янв.*фев/);

@@ -4,11 +4,18 @@ import { billingText } from "@enix/i18n";
 import { Button, Notice, Panel } from "@enix/ui";
 import type { AccountState } from "../account/session";
 import "./billing.css";
+import { WeekComparison } from "./WeekComparison";
 
 const tiers = ["Free", "Pro", "Trainer"] as const;
 const required = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2] as const;
 
-export function Subscription({ state }: { state: AccountState }) {
+export function Subscription({
+  state,
+  fromReport = false,
+}: {
+  state: AccountState;
+  fromReport?: boolean;
+}) {
   const { profile, refreshFailed, retry, refreshProfile } = state;
   const [verified, setVerified] = useState(false);
   useEffect(() => {
@@ -42,9 +49,13 @@ export function Subscription({ state }: { state: AccountState }) {
       : null;
   return (
     <div className="billing" data-subscription>
-      <a className="billing-back" href="#profile">
+      <a
+        className="billing-back"
+        data-report-return={fromReport ? "" : undefined}
+        href={fromReport ? "#progress" : "#profile"}
+      >
         <ArrowLeft size={17} />
-        {t.back}
+        {fromReport ? t.backToReport : t.back}
       </a>
       <header className="account-title">
         <h1 tabIndex={-1}>{t.title}</h1>
@@ -59,28 +70,34 @@ export function Subscription({ state }: { state: AccountState }) {
         </Button>
       </header>
       <div className="billing-grid">
-        <div className="billing-status" aria-live="polite">
-          {offline ? (
-            <Notice kind="offline">{t.offline}</Notice>
-          ) : checking ? (
-            <Notice kind="loading">{t.loading}</Notice>
-          ) : current === null ? (
-            <Notice kind="error">{t.failed}</Notice>
-          ) : (
-            <Panel className="billing-current" data-current-tier={access?.tier}>
-              <div>
-                <ShieldCheck size={18} />
-                {t.current}
-              </div>
-              <h2>{tiers[current]}</h2>
-              <p>{[t.basic, t.pro, t.trainer][current]}</p>
-              {until && expiry && (
-                <p className="billing-expiry">
-                  {t.activeUntil} <time dateTime={expiry}>{until}</time>
-                </p>
-              )}
-            </Panel>
-          )}
+        <div className="billing-status">
+          {fromReport && <WeekComparison locale={locale} />}
+          <div aria-live="polite">
+            {offline ? (
+              <Notice kind="offline">{t.offline}</Notice>
+            ) : checking ? (
+              <Notice kind="loading">{t.loading}</Notice>
+            ) : current === null ? (
+              <Notice kind="error">{t.failed}</Notice>
+            ) : (
+              <Panel
+                className="billing-current"
+                data-current-tier={access?.tier}
+              >
+                <div>
+                  <ShieldCheck size={18} />
+                  {t.current}
+                </div>
+                <h2>{tiers[current]}</h2>
+                <p>{[t.basic, t.pro, t.trainer][current]}</p>
+                {until && expiry && (
+                  <p className="billing-expiry">
+                    {t.activeUntil} <time dateTime={expiry}>{until}</time>
+                  </p>
+                )}
+              </Panel>
+            )}
+          </div>
           <p>{t.details}</p>
           <p>{t.test}</p>
         </div>

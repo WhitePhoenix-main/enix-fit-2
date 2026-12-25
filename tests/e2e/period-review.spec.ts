@@ -31,6 +31,7 @@ async function open(page: Page, style: Style) {
     ["training", { userId, active: null, history: [] }],
     ["programs", { userId, programs: [] }],
   ]);
+  let swapped = false;
   const writes: string[] = [];
   await page.route("**/api/**", (route) => {
     const req = route.request(),
@@ -77,7 +78,7 @@ async function open(page: Page, style: Style) {
       points: [{ ...points[0]!, weight: 0 }],
       records: [],
     };
-    report.series = [bench, row, only];
+    report.series = swapped ? [row, bench, only] : [bench, row, only];
     for (const [i, w] of report.current.workouts.entries()) {
       if (i === 1) {
         w.durationMs = 0;
@@ -105,7 +106,13 @@ async function open(page: Page, style: Style) {
   });
   await page.goto("/#progress");
   await expect(page.locator("[data-report-result]")).toBeVisible();
-  return { writes, longName };
+  return {
+    writes,
+    longName,
+    swap: () => {
+      swapped = true;
+    },
+  };
 }
 
 for (const style of styles) {
@@ -207,6 +214,137 @@ for (const style of styles) {
       await expect(page.locator("[data-overview-chart]")).toHaveCount(0);
       await expect(page.locator("[data-overview-endpoints]")).toHaveCount(0);
       await expect(page.locator("[data-analytics-period]")).toHaveCount(0);
+      expect(writes).toEqual([]);
+    },
+  );
+}
+
+for (const style of styles) {
+  test(
+    "R07 · the original Free report survives plans and Back · " +
+      style.locale +
+      " · " +
+      style.theme,
+    async ({ page }, info) => {
+      const { writes, longName, swap } = await open(page, style);
+      const ru = style.locale === "ru";
+      const review = reviewMatrix({ page, info, group: "period", style });
+      const form = page.locator("[data-date-form]"),
+        custom = page.locator("[data-custom-period]");
+      await custom.click();
+      const start = "2026-03-08",
+        end = "2026-03-14";
+      await form.locator("[name=from]").fill(start);
+      await form.locator("[name=to]").fill(end);
+      await form.locator("[type=submit]").click();
+      await page.locator("[data-overview-series]").selectOption("1");
+      await page.locator("[data-open-strength]").click();
+      const reps = page.locator('[data-analytics-metric="reps"]');
+      await reps.click();
+      const selected = page.locator("[data-analytics-series]");
+      await expect(selected).toHaveValue("1");
+      const range = page.locator("[data-current-range]");
+      const original = await range.innerText();
+      const upgrade = page.locator("[data-tier-comparison]");
+      const example = page.locator("[data-week-example]");
+      const back = page.locator("[data-report-return]");
+      const stats = page.locator("[data-report-result]");
+      const baseline = await stats.innerText();
+      const before = async () => {
+        await expect(selected).toBeVisible();
+        await expect(page.locator(".stats-selector .stats-sub")).toContainText(
+          longName,
+        );
+        await expect(page.locator("[data-analytics-view]")).toHaveAttribute(
+          "data-analytics-view",
+          "strength",
+        );
+        await expect(reps).toHaveAttribute("aria-pressed", "true");
+        expect(await range.innerText()).toBe(original);
+        expect(await stats.innerText()).toBe(baseline);
+        await expect(custom).toHaveAttribute("aria-pressed", "true");
+        await expect(page.locator("[data-compare-range]")).toHaveCount(0);
+        await expect(example).toHaveCount(0);
+      };
+      await before();
+      await upgrade.focus();
+      await upgrade.press("Enter");
+      await expect(page.locator("[data-current-tier=free]")).toBeVisible();
+      expect(new URL(page.url()).hash).toBe("#subscription");
+      expect(page.url()).not.toContain(start);
+      await expect(example).toBeVisible();
+      await expect(example).toContainText(
+        ru ? "Пример отчёта Pro" : "Example Pro report",
+      );
+      await expect(
+        example.locator("[data-week-metric=sessions] td"),
+      ).toHaveText(["2", "3"]);
+      await expect(back).toBeVisible();
+      await expect(page.locator("[data-analytics-view]")).toHaveCount(0);
+      await expect(page.locator("[data-subscription] form")).toHaveCount(0);
+      await review("subscription", {
+        root: page.locator("[data-subscription]"),
+        controls: "[data-report-return],[data-refresh-tier]",
+        onSize: async () => {
+          await expect(back).toBeInViewport({ ratio: 1 });
+          await expect(example).toBeInViewport({ ratio: 1 });
+        },
+      });
+      const result = page.waitForRequest("**/api/v1/analytics?*");
+      await page.goBack();
+      const params = new URL((await result).url()).searchParams;
+      expect(params.get("from")).toBe(start);
+      expect(params.get("to")).toBe(end);
+      await expect(upgrade).toBeFocused();
+      await before();
+      await expect(selected).toHaveValue("1");
+      await custom.click();
+      await expect(form.locator("[name=from]")).toHaveValue(start);
+      await expect(form.locator("[name=to]")).toHaveValue(end);
+      await page.keyboard.press("Escape");
+      await upgrade.click();
+      await expect(back).toBeVisible();
+      swap();
+      await back.press("Enter");
+      await expect(upgrade).toBeFocused();
+      await before();
+      // Resolve by exercise, version, equipment and load even after a reorder.
+      await expect(selected).toHaveValue("0");
+      await review("returned", {
+        root: page.locator(".progress-screen"),
+        controls:
+          "[data-tier-comparison], [data-custom-period], [data-analytics-series]",
+      });
+      await page.locator('[data-period="7"]').click();
+      await expect(stats).toBeVisible();
+      await expect(
+        page.locator('[data-analytics-view="overview"]'),
+      ).toBeVisible();
+      await page.locator('[data-analytics-tab="muscles"]').click();
+      await upgrade.click();
+      await back.click();
+      await expect(page.locator('[data-period="7"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(page.locator("[data-analytics-view]")).toHaveAttribute(
+        "data-analytics-view",
+        "muscles",
+      );
+      await page.locator('nav [data-section="profile"]').click();
+      await page.locator("[data-open-subscription]").click();
+      await expect(page.locator("[data-current-tier=free]")).toBeVisible();
+      await expect(example).toHaveCount(0);
+      await expect(back).toHaveCount(0);
+      await page.locator('nav [data-section="progress"]').click();
+      await expect(page.locator('[data-period="28"]')).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(page.locator("[data-analytics-view]")).toHaveAttribute(
+        "data-analytics-view",
+        "overview",
+      );
       expect(writes).toEqual([]);
     },
   );

@@ -42,4 +42,5 @@ export { coachSetsText } from "./coachSets";
 export { transferText } from "./transfer";
 export { deletionText } from "./deletion";
 export { billingText } from "./billing";
+export { weekComparisonText } from "./weekComparison";
 export { socialText } from "./social";

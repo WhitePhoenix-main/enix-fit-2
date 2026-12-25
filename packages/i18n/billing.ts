@@ -1,6 +1,7 @@
 const ru = {
   title: "Подписка",
   back: "Профиль",
+  backToReport: "Вернуться к отчёту",
   current: "Текущий тариф",
   heading: "Возможности тарифов",
   refresh: "Обновить",
@@ -38,6 +39,7 @@ const ru = {
 const en: typeof ru = {
   title: "Subscription",
   back: "Profile",
+  backToReport: "Back to my report",
   current: "Current plan",
   heading: "Compare plans",
   refresh: "Refresh",

@@ -27,8 +27,30 @@ export type AnalysisSelection = {
   metric?: Metric;
 };
 
-export function AnalyticsView({ report, profile, onSource }: AnalyticsProps) {
-  const [selection, set] = useState<AnalysisSelection>({ tab: "overview" });
+export function resolveSelection(
+  report: AnalyticsProps["report"],
+  selection: AnalysisSelection,
+) {
+  const series =
+    report.series.find((s) => seriesKey(s) === selection.exercise) ??
+    report.series.find((s) => s.points.length) ??
+    report.series[0];
+  const metric: Metric =
+    series?.load === "bodyweight"
+      ? "reps"
+      : (selection.metric ?? (series ? preferredMetric(series) : "weight"));
+  return { series, selectedKey: series && seriesKey(series), metric };
+}
+
+type Picker = readonly [AnalysisSelection, (next: AnalysisSelection) => void];
+export function AnalyticsView({
+  report,
+  profile,
+  onSource,
+  picker,
+}: AnalyticsProps & { picker?: Picker }) {
+  const own = useState<AnalysisSelection>({ tab: "overview" });
+  const [selection, set] = picker ?? own;
   const strength = useRef<HTMLButtonElement>(null);
   const index = useMemo(
     () => ({
@@ -38,19 +60,11 @@ export function AnalyticsView({ report, profile, onSource }: AnalyticsProps) {
     [report],
   );
   if (report.userId !== profile.id) return null;
-  const { tab, exercise } = selection;
-  const series =
-    report.series.find((s) => seriesKey(s) === exercise) ??
-    report.series.find((s) => s.points.length) ??
-    report.series[0];
+  const { tab } = selection;
+  const { series, selectedKey, metric } = resolveSelection(report, selection);
   const lang = profile.locale,
     t = analyticsText[lang];
   const ctx = { report, lang, index, onSource };
-  const selectedKey = series && seriesKey(series);
-  const metric =
-    series?.load === "bodyweight"
-      ? "reps"
-      : (selection.metric ?? (series ? preferredMetric(series) : "weight"));
   const pick = (key: string) => set({ tab, exercise: key, metric: "weight" });
   const choose = (metric: Metric) =>
     set({ tab, exercise: selectedKey, metric });

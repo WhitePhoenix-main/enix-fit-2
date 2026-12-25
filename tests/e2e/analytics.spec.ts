@@ -1,3 +1,4 @@
+import { preset } from "../../apps/web/app/analytics/ranges";
 import { testTier } from "./testTier";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -197,6 +198,74 @@ test("E04 · compare three sessions, open the source, revise the rating and retu
   await click(page, 'analytics-tab="strength"');
   await expect(page.locator("[data-analytics-series]")).toBeVisible();
   await expect(page.locator("[data-analytics-trend]")).toHaveCount(0);
+  // Use three real workouts so the comparison example cannot substitute for them.
+  async function loadReport(action: () => Promise<void>) {
+    const reloading = page.waitForResponse(
+      (r) => r.url().includes("/api/v1/analytics?") && r.status() === 200,
+    );
+    await action();
+    const response = await reloading;
+    const value: AnalyticsReport = await response.json();
+    return {
+      value,
+      params: Object.fromEntries(new URL(response.url()).searchParams),
+    };
+  }
+  const initial = await loadReport(() => click(page, "report-refresh"));
+  const dates = preset(initial.value.current.to, 10);
+  const { from, to } = dates;
+  await click(page, "custom-period");
+  const form = page.locator("[data-date-form]");
+  await form.locator("[name=from]").fill(from);
+  await form.locator("[name=to]").fill(to);
+  await expect(form.locator("[name=compareFrom]")).toHaveCount(0);
+  const free = await loadReport(() => form.locator("[type=submit]").click());
+  expect(free.params).toEqual({ from, to });
+  expect(free.value.previous).toBeFalsy();
+  await expect(page.locator('[data-analytics-view="overview"]')).toBeVisible();
+  await click(page, 'analytics-tab="strength"');
+  await click(page, 'analytics-metric="estimate"');
+  const chosen = page.locator("[data-analytics-series] option:checked");
+  const exercise = await chosen.innerText();
+  expect(exercise).toContain("Жим штанги лёжа");
+  const currentLabel = await page.locator("[data-current-range]").innerText();
+  for (const tier of ["free", "pro"] as const) {
+    await click(page, "tier-comparison");
+    await expect(page.locator("[data-current-tier=free]")).toBeVisible();
+    await expect(page.locator("[data-week-example]")).toBeVisible();
+    if (tier === "pro") {
+      await testTier(page, "pro", false);
+      await click(page, "refresh-tier");
+      await expect(page.locator("[data-current-tier=pro]")).toBeVisible();
+    }
+    const restored = await loadReport(() => click(page, "report-return"));
+    expect(restored.params).toEqual(tier === "free" ? { from, to } : dates);
+    expect(restored.value.current).toEqual(free.value.current);
+    expect(restored.value.current.sessions).toBe(3);
+    if (tier === "pro")
+      expect(restored.value.previous).toMatchObject({
+        from: dates.compareFrom,
+        to: dates.compareTo,
+        sessions: 0,
+      });
+    else expect(restored.value.previous).toBeFalsy();
+    await expect(chosen).toHaveText(exercise);
+    await expect(page.locator("[data-current-range]")).toHaveText(currentLabel);
+    for (const key of [
+      "custom-period",
+      "analytics-tab=strength",
+      "analytics-metric=estimate",
+    ])
+      await expect(page.locator("[data-" + key + "]")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    await expect(page.locator("[data-compare-range]")).toHaveCount(
+      tier === "pro" ? 1 : 0,
+    );
+    await expect(page.locator("[data-week-example]")).toHaveCount(0);
+  }
+  expect((await log(page)).history).toHaveLength(3);
   await go(page, "profile");
   await click(page, "signout");
   await expect(page.locator("[data-account]")).toHaveAttribute(

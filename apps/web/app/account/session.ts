@@ -22,7 +22,10 @@ import { accountText } from "@enix/i18n";
 import { currentAccess } from "../billing/access";
 import { useDevice } from "../offline/useDevice";
 import {
+  authSwitchHref,
+  canOpenNewPlan,
   friendsRoute,
+  newPlanRoute,
   programRoute,
   engineRoute,
   gymRoute,
@@ -43,16 +46,18 @@ type Mode =
   | "loading"
   | "error";
 
-function currentScreen(
+export function currentScreen(
   hash: string,
-  profile: Profile | null | undefined,
+  profile: Pick<Profile, "onboarded"> | null | undefined,
   failed: boolean,
 ): Mode {
   if (profile === undefined) return failed ? "error" : "loading";
+  const planEntry = newPlanRoute(hash);
+  if (!profile && planEntry) return planEntry;
   if (!profile) return hash === "register" ? "register" : "login";
   if (!profile.onboarded) return "setup";
   if (friendsRoute(hash)) return "friends";
-  if (programRoute(hash)) return "plans";
+  if (planEntry || programRoute(hash)) return "plans";
   if (gymRoute(hash)) return "library";
   if (hash === "profile/device") return "profile";
   if (hash === "data/import") return "data";
@@ -70,6 +75,9 @@ function currentScreen(
     default:
       return "home";
   }
+}
+function clearPlanEntry(hash: string) {
+  return newPlanRoute(hash) ? "home" : hash;
 }
 type Display = Pick<Settings, "theme" | "locale">;
 const key = ["session"] as const;
@@ -94,6 +102,8 @@ export function useAccount() {
     refetchOnReconnect: true,
   });
   const [route, go] = useState("");
+  const planEntry = newPlanRoute(route);
+  const [planOwner, bindPlan] = useState<string | null>();
   const redirect = useRef<string | null>(null);
   const [guest, setGuest] = useState<Display>({ locale: "ru", theme: "dark" });
   useEffect(() => {
@@ -116,6 +126,7 @@ export function useAccount() {
   const generation = useRef(0);
   const recheck = useCallback(() => {
     generation.current++;
+    go(clearPlanEntry);
     setPreview(null);
     setMessage("session");
     void client.invalidateQueries({ queryKey: key });
@@ -136,6 +147,21 @@ export function useAccount() {
     : storage.waiting
       ? "loading"
       : currentScreen(route, profile, session.isError);
+  // undefined while resolving the first session, null for a visitor. Only
+  // this tab's explicit sign-in can transfer a visitor's request to a member.
+  useLayoutEffect(() => {
+    if (!planEntry || profile === undefined) return;
+    if (planOwner === undefined) bindPlan(profile?.id ?? null);
+    else if (planOwner !== (profile?.id ?? null)) go("home");
+  }, [planEntry, planOwner, profile]);
+  const takeNewPlan = useCallback(() => {
+    const account = client.getQueryData<Profile | null>(key);
+    if (!canOpenNewPlan(route, location.hash, planOwner, account?.id))
+      return false;
+    bindPlan(undefined);
+    go("plans");
+    return true;
+  }, [client, planOwner, route]);
   const refresh = session.refetch;
   const expiresAt = sourceProfile?.entitlements?.expiresAt;
   // Expiry can change while an editor is open. The API remains authoritative for every action.
@@ -164,6 +190,7 @@ export function useAccount() {
   const deviceRoute = screen === "profile" && route === "profile/device";
   const importRoute = screen === "data" && route === "data/import";
   const destination =
+    planEntry ||
     gymFor ||
     deviceRoute ||
     importRoute ||
@@ -187,12 +214,14 @@ export function useAccount() {
       setSaved(false);
       setDeleteAt(null);
       setRestored(false);
+      bindPlan(undefined);
       go(location.hash.slice(1));
       window.scrollTo(0, 0);
     }
     function refresh() {
       storage.clear();
       generation.current++;
+      go(clearPlanEntry);
       setPreview(null);
       setMessage(null);
       setSaved(false);
@@ -262,6 +291,8 @@ export function useAccount() {
         void client.resetQueries({ queryKey: key });
         return;
       }
+      const continuePlan = planEntry && result && location.hash === "#" + route;
+      if (continuePlan) bindPlan(result.id);
       client.setQueryData<Profile | null>(key, result);
       setDeleteAt(null);
       setPreview(intent === "register" ? guest : null);
@@ -272,7 +303,8 @@ export function useAccount() {
         setGuest({ locale: prefs.locale, theme: prefs.theme });
         go("login");
       } else if (intent === "save" && screen === "profile") setSaved(true);
-      else go(intent === "login" && friends?.focusId ? route : "home");
+      else if (!continuePlan)
+        go(intent === "login" && friends?.focusId ? route : "home");
       channel.current?.postMessage("refresh");
     } catch (error) {
       if (generation.current !== revision) return;
@@ -293,6 +325,7 @@ export function useAccount() {
         (code === 401 && intent !== "login" && intent !== "restore")
       ) {
         setPreview(null);
+        go(clearPlanEntry);
         void client.resetQueries({ queryKey: key });
         setMessage("session");
       } else if (code === 429) setMessage("busy");
@@ -314,6 +347,8 @@ export function useAccount() {
     profile,
     storage,
     screen,
+    authSwitchHref: authSwitchHref(route, screen === "register"),
+    takeNewPlan: planEntry && planOwner === profile?.id ? takeNewPlan : null,
     friends,
     programId,
     gymFor,

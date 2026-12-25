@@ -105,6 +105,9 @@ export function Dashboard({
     );
   if (screen === "body")
     return <Body key={profile.id} date={date} state={state} />;
-  if (screen === "progress") return <Progress state={state} date={date} />;
+  if (screen === "progress" || screen === "subscription")
+    return (
+      <Progress key={profile.id + "/" + timeZone} state={state} date={date} />
+    );
   return <Home state={state} journal={journal} />;
 }

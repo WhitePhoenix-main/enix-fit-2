@@ -9,7 +9,10 @@ import type {
   ProgressPeriod,
   ActivitySession,
 } from "@enix/api-client";
-import { AnalyticsView } from "../../apps/web/app/analytics/AnalyticsView";
+import {
+  AnalyticsView,
+  resolveSelection,
+} from "../../apps/web/app/analytics/AnalyticsView";
 import { Muscles } from "../../apps/web/app/analytics/Overview";
 import { Strength } from "../../apps/web/app/analytics/Strength";
 import {
@@ -230,6 +233,31 @@ test("series identify independent exercise versions, equipment, sides and unit c
   expect(seriesLabel(body, "ru")).not.toBe(
     seriesLabel({ ...body, unit: "lb" }, "ru"),
   );
+});
+test("a refreshed report resolves the selected exercise by variant instead of position", () => {
+  const view = {
+    tab: "strength",
+    exercise: seriesKey(series),
+    metric: "estimate",
+  } as const;
+  const other = { ...series, unit: "lb" };
+  const changed = { ...series, points: [point({ weight: 55 })] };
+  const chosen = resolveSelection(
+    { ...report, series: [other, changed] },
+    view,
+  );
+  expect(chosen.series).toBe(changed);
+  expect(chosen.selectedKey).toBe(view.exercise);
+  expect(chosen.metric).toBe("estimate");
+  const body = { ...series, load: "bodyweight" };
+  expect(resolveSelection({ ...report, series: [body] }, view)).toEqual({
+    series: body,
+    selectedKey: seriesKey(body),
+    metric: "reps",
+  });
+  expect(
+    resolveSelection({ ...report, series: [] }, view).series,
+  ).toBeUndefined();
 });
 test("the chart uses one scale for both periods, preserving missing and zero measurements", () => {
   const a = [{ date: workout.date, value: 0 }],

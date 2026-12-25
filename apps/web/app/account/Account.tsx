@@ -19,7 +19,6 @@ import { Button, Field, Notice, Panel, Segment, Wordmark } from "@enix/ui";
 import { type Settings } from "@enix/api-client";
 import { deletionText, workoutText } from "@enix/i18n";
 import { useJournal } from "../training/useJournal";
-import { Subscription } from "../billing/Subscription";
 import { billingText } from "@enix/i18n";
 import { DataPage, PendingDeletion } from "./DataPage";
 import { useAccount, type AccountState } from "./session";
@@ -157,7 +156,23 @@ function Auth({ state }: { state: AccountState }) {
               </form>
               <p className="auth-switch">
                 {registration ? t.existing : t.noAccount}{" "}
-                <a href={registration ? "#login" : "#register"}>
+                <a
+                  href={state.authSwitchHref}
+                  onClick={(event) => {
+                    // Login and registration are steps of the same visit from the trial.
+                    if (
+                      state.authSwitchHref.startsWith("#plans/new") &&
+                      event.button === 0 &&
+                      !event.ctrlKey &&
+                      !event.shiftKey &&
+                      !event.altKey &&
+                      !event.metaKey
+                    ) {
+                      event.preventDefault();
+                      location.replace(state.authSwitchHref);
+                    }
+                  }}
+                >
                   {registration ? t.signin : t.newAccount}
                 </a>
               </p>
@@ -464,8 +479,6 @@ function Member({ state }: { state: AccountState }) {
               profile.timeZone,
             ])}
           />
-        ) : screen === "subscription" ? (
-          <Subscription key={profile.id} state={state} />
         ) : screen === "data" ? (
           <DataPage key={profile.id} state={state} />
         ) : screen === "coach" ? (

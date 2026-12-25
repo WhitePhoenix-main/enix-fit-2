@@ -12,6 +12,31 @@ const program =
 export function programRoute(hash: string) {
   return program.exec(hash)?.[1]?.toLowerCase() ?? null;
 }
+// A blank editor is the only supported continuation. Never parse a return URL
+// or import workout values from the public demo.
+export function newPlanRoute(hash: string) {
+  if (hash === "plans/new") return "register";
+  if (hash === "plans/new/login") return "login";
+  return null;
+}
+export function authSwitchHref(hash: string, registration: boolean) {
+  if (newPlanRoute(hash))
+    return registration ? "#plans/new/login" : "#plans/new";
+  return registration ? "#login" : "#register";
+}
+export function canOpenNewPlan(
+  route: string,
+  currentHash: string,
+  owner: string | null | undefined,
+  account: string | undefined,
+) {
+  return (
+    !!newPlanRoute(route) &&
+    currentHash === "#" + route &&
+    !!owner &&
+    owner === account
+  );
+}
 export function engineRoute(hash: string) {
   const match = program.exec(hash);
   return match?.[2] ? match[1]!.toLowerCase() : null;

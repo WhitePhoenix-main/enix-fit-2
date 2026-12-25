@@ -19,6 +19,7 @@ const labels = {
     theme: "Переключить тему",
     login: "Войти",
     register: "Создать аккаунт",
+    plan: "Создать свой план",
     demo: "Открыть демо",
     local: "Локальная версия. Используйте только тестовые данные.",
     footer: "Дополнительные ссылки",
@@ -30,6 +31,7 @@ const labels = {
     theme: "Switch theme",
     login: "Sign in",
     register: "Create account",
+    plan: "Create my plan",
     demo: "Open demo",
     local: "Local preview. Use test data only.",
     footer: "More links",
@@ -40,9 +42,14 @@ const Display = createContext<{ lang: Locale; theme: Theme }>({
   lang: "ru",
   theme: "dark",
 });
-export function Entry({ action }: { action: "register" | "login" | "demo" }) {
+export function Entry({
+  action,
+}: {
+  action: "register" | "login" | "demo" | "plan";
+}) {
   const { lang, theme } = useContext(Display);
   const display = "lang=" + lang + "&theme=" + theme;
+  const destination = action === "plan" ? "plans/new" : action;
   const demo = action === "demo",
     login = action === "login";
   return (
@@ -52,7 +59,9 @@ export function Entry({ action }: { action: "register" | "login" | "demo" }) {
       }
       data-entry={action}
       href={
-        demo ? "/demo?concept=carbon&" + display : "/?" + display + "#" + action
+        demo
+          ? "/demo?concept=carbon&" + display
+          : "/?" + display + "#" + destination
       }
     >
       {labels[lang][action]}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -320,6 +320,7 @@ export function Programs({ state, journal, date }: Props) {
     storage: { local, device },
     offline,
     recheck,
+    takeNewPlan,
   } = state;
   const { id: userId, locale } = profile!;
   const [denied, setDenied] = useState(false);
@@ -355,6 +356,33 @@ export function Programs({ state, journal, date }: Props) {
     )
   );
   const offlineEdit = offline || !!local?.issue || !!local?.data.queue.length;
+  // Keep the link intact through loading and retries. Consume it once the
+  // same local draft as the normal "blank" action can actually be opened.
+  useLayoutEffect(() => {
+    if (
+      book &&
+      library &&
+      journal.data &&
+      !unavailable &&
+      !offlineEdit &&
+      !busy &&
+      takeNewPlan?.()
+    )
+      go({
+        kind: "edit",
+        original: null,
+        initial: template(profile!, library, "blank"),
+      });
+  }, [
+    book,
+    library,
+    journal.data,
+    unavailable,
+    offlineEdit,
+    busy,
+    takeNewPlan,
+    profile,
+  ]);
   useEffect(() => {
     if (isFeatureRequired(query.error)) {
       setDenied(true);

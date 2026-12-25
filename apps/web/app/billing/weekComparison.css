@@ -1,0 +1,85 @@
+.week-example {
+  min-width: 0;
+  container: week-example / inline-size;
+}
+.week-example-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.week-example table {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.week-example th {
+  font-weight: 650;
+}
+.week-example th:first-child {
+  text-align: left;
+  width: 40%;
+  padding-right: 6px;
+}
+.week-example th[scope="col"] {
+  color: var(--muted);
+  padding-bottom: 7px;
+  vertical-align: bottom;
+}
+.week-example th[scope="row"] {
+  vertical-align: middle;
+}
+.week-example tbody tr {
+  border-top: 1px solid var(--line);
+}
+.week-example td {
+  padding: 10px 0;
+  text-align: center;
+  vertical-align: middle;
+  color: var(--muted);
+}
+.week-example tbody tr:last-child td {
+  padding-bottom: 2px;
+}
+.week-example td:last-child {
+  color: var(--accent);
+}
+.week-example strong {
+  display: block;
+  font: 760 clamp(17px, 6.4cqi, 23px)/1.12 var(--title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.week-example td:last-child strong {
+  color: inherit;
+}
+.week-example-track,
+.week-example-track i {
+  display: block;
+  height: 5px;
+  border-radius: 4px;
+}
+.week-example-track {
+  background: var(--chip);
+  margin: 5px 8% 0;
+}
+.week-example-track i {
+  background: currentColor;
+}
+@container week-example (max-width: 270px) {
+  .week-example th[scope="col"] {
+    font-size: 12px;
+  }
+}
+@container week-example (min-width: 350px) {
+  .week-example table {
+    font-size: 14px;
+  }
+}

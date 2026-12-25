@@ -39,6 +39,18 @@ export function rangeState(range: Ranges, comparison = true) {
     different: a !== b,
   };
 }
+// The Free date form has no previous-period fields. If the account gains
+// comparison access, use the matching dates immediately before that selection.
+export function singlePeriod({
+  from,
+  to,
+}: Pick<Ranges, "from" | "to">): Ranges {
+  const length = (Date.parse(to) - Date.parse(from)) / dayMs + 1;
+  const previous = preset(to, length);
+  if (previous.compareFrom >= "1970-01-01") return previous;
+  return { from, to, compareFrom: shift(to, 1), compareTo: shift(to, length) };
+}
+
 export function datePair(locale: "ru" | "en", from: string, to: string) {
   const fmt = new Intl.DateTimeFormat(locale, {
     day: "numeric",

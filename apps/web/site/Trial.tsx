@@ -1,8 +1,10 @@
 "use client";
-import { useState } from "react";
-import { Check, Plus, Minus, RotateCcw } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Check, Plus, Minus, RotateCcw, TrendingUp } from "lucide-react";
 import { Segment } from "@enix/ui";
 import type { Locale } from "@enix/i18n";
+import { Entry } from "./Frame";
+import "./trial.css";
 const labels = {
   ru: {
     min: "Уменьшить",
@@ -17,8 +19,17 @@ const labels = {
     save: "Записать подход",
     again: "Повторить пример",
     set: "Подход",
-    done: "Выполнено",
+    done: "Объём трёх подходов",
     note: "Пример без сохранения. Значения условны.",
+    example: "Двойная прогрессия",
+    source:
+      "Отдельный пример DP-B по двум условным тренировкам. В плане жима 2 подхода по 6–8 повторов.",
+    session: "Тренировка",
+    reason:
+      "Во всех четырёх подходах получилось по 8 повторов. Правило выбирает ближайший больший вес и возвращает цель к 6 повторам.",
+    step: "Шаг в зале",
+    next: "Следующая цель",
+    private: "Пробные подходы и пример не попадут в дневник.",
   },
   en: {
     min: "Decrease",
@@ -33,20 +44,118 @@ const labels = {
     save: "Log set",
     again: "Try again",
     set: "Set",
-    done: "Complete",
+    done: "Three-set volume",
     note: "Sample numbers. Nothing is saved.",
+    example: "Double progression",
+    source:
+      "A separate DP-B example with two sample workouts. The bench press plan calls for 2 sets of 6–8 reps.",
+    session: "Workout",
+    reason:
+      "All four sets reached 8 reps. The rule picks the next available weight and resets the target to 6 reps.",
+    step: "Gym increment",
+    next: "Next target",
+    private: "The trial sets and example stay out of your log.",
   },
 };
+
+type Unit = "kg" | "lb";
+type TrialSet = { weight: number; reps: number };
+type Display = { lang: Locale; unit: Unit };
+const samples = { kg: { weight: 50, step: 2.5 }, lb: { weight: 110, step: 5 } };
+
+function weightText(value: number, lang: Locale, unit: Unit) {
+  return (
+    value.toLocaleString(lang) + " " + (unit === "lb" ? "lb" : labels[lang].kg)
+  );
+}
+
+// A fixed illustration of double progression. It receives no visitor entries.
+function Progression({ lang, unit }: Display) {
+  const t = labels[lang],
+    heading = useId();
+  const { weight, step } = samples[unit];
+  return (
+    <section
+      className="try-progression"
+      data-try-progression
+      aria-labelledby={heading}
+    >
+      <h4 id={heading}>
+        <TrendingUp size={21} />
+        {t.example}
+      </h4>
+      <p data-try-source>{t.source}</p>
+      <ol className="try-sessions">
+        {[1, 2].map((session) => (
+          <li key={session} data-try-session={session}>
+            <span>
+              {t.session} {session}
+            </span>
+            <strong>{weightText(weight, lang, unit)} · 2 × 8</strong>
+          </li>
+        ))}
+      </ol>
+      <p>{t.reason}</p>
+      <div className="try-target">
+        <div>
+          <span>{t.next}</span>
+          <strong data-try-target>
+            {weightText(weight + step, lang, unit)} · 2 × 6
+          </strong>
+        </div>
+        <div>
+          <span>{t.step}</span>
+          <strong data-try-step>+{weightText(step, lang, unit)}</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function TrialSummary({
+  lang,
+  unit,
+  sets,
+}: Display & { sets: readonly TrialSet[] }) {
+  const t = labels[lang];
+  const done = sets.length === 3;
+  const volume = sets.reduce((sum, s) => sum + s.reps * s.weight, 0);
+  return (
+    <>
+      <p role="status" className="try-total">
+        {done ? t.done : t.total}
+        <strong data-volume>{weightText(volume, lang, unit)}</strong>
+      </p>
+      {done && (
+        <>
+          <Progression {...{ lang, unit }} />
+          <Entry action="plan" />
+        </>
+      )}
+    </>
+  );
+}
+
 export function Trial({ lang }: { lang: Locale }) {
-  const [unit, switchUnit] = useState<"kg" | "lb">("kg");
+  const [unit, switchUnit] = useState<Unit>("kg");
   const metric = unit === "kg";
   const t = labels[lang],
     [weight, setWeight] = useState(60),
     [reps, setReps] = useState(8);
-  const [sets, save] = useState<{ weight: number; reps: number }[]>([]);
+  const [sets, save] = useState<TrialSet[]>([]);
   const fmt = (n: number) =>
     n.toLocaleString(lang === "ru" ? "ru-RU" : "en-US");
   const done = sets.length === 3;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const wasDone = useRef(false);
+  useEffect(() => {
+    if (wasDone.current === done) return;
+    wasDone.current = done;
+    heading.current?.focus({ preventScroll: true });
+    heading.current
+      ?.closest("[data-trial]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [done]);
   function counter(
     label: string,
     value: number,
@@ -78,26 +187,30 @@ export function Trial({ lang }: { lang: Locale }) {
     );
   }
   return (
-    <div className="try-box panel" data-trial>
+    <div className="try-box panel" data-trial data-finished={done}>
       <div className="try-heading">
-        <h3>{t.name}</h3>
+        <h3 ref={heading} tabIndex={-1} data-try-result={done || undefined}>
+          {t.name}
+        </h3>
         <span>{sets.length} / 3</span>
       </div>
-      <Segment
-        label={t.units}
-        value={unit}
-        options={[
-          ["kg", t.kg],
-          ["lb", t.lb],
-        ]}
-        disabled={sets.length > 0}
-        choose={(next) => {
-          if (unit !== next) {
-            switchUnit(next);
-            setWeight(next === "kg" ? 60 : 135);
-          }
-        }}
-      />
+      {!done && (
+        <Segment
+          label={t.units}
+          value={unit}
+          options={[
+            ["kg", t.kg],
+            ["lb", t.lb],
+          ]}
+          disabled={sets.length > 0}
+          choose={(next) => {
+            if (unit !== next) {
+              switchUnit(next);
+              setWeight(next === "kg" ? 60 : 135);
+            }
+          }}
+        />
+      )}
       <div className="try-sets">
         {[0, 1, 2].map((i) => {
           const entry = sets[i];
@@ -128,16 +241,9 @@ export function Trial({ lang }: { lang: Locale }) {
           {counter(t.reps, reps, setReps, 1, 30)}
         </div>
       )}
-      <p role="status">
-        {done ? t.done + " · " : ""}
-        {t.total}
-        <strong data-volume>
-          {fmt(sets.reduce((sum, s) => sum + s.reps * s.weight, 0))}{" "}
-          {unit === "lb" ? "lb" : t.kg}
-        </strong>
-      </p>
+      <TrialSummary {...{ lang, unit, sets }} />
       <button
-        className="btn primary"
+        className={done ? "btn quiet try-again" : "btn primary"}
         data-try-save
         onClick={() => {
           if (done) {
@@ -150,7 +256,7 @@ export function Trial({ lang }: { lang: Locale }) {
         {done ? <RotateCcw size={19} /> : <Check size={20} />}
         {done ? t.again : t.save}
       </button>
-      <small>{t.note}</small>
+      <small>{done ? t.private : t.note}</small>
     </div>
   );
 }
