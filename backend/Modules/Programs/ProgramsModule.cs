@@ -44,8 +44,9 @@ internal sealed class ProgramsReadiness(ProgramStore db) : IHealthCheck
             from version in db.Versions
             from cycle in db.Cycles
             from operation in db.Operations
+            from primary in db.PrimaryPrograms
             where false
-            select new { program, version, cycle, operation };
+            select new { program, version, cycle, operation, primary };
         await probe.AsNoTracking().ToArrayAsync(token);
         return HealthCheckResult.Healthy();
     }

@@ -22,7 +22,7 @@ async function freshMember(page: Page) {
   await page.locator("[name=displayName]").fill("Саша");
   await page.locator("form [type=submit]").click();
   await expect(account).toHaveAttribute("data-account", "home");
-  await page.getByRole("link", { name: "К тренировкам", exact: true }).tap();
+  await page.locator('nav [data-section="workout"]').tap();
   await page.getByRole("link", { name: "Открыть упражнения" }).tap();
   await expect(account).toHaveAttribute("data-account", "library");
   await expect(page.locator(".exercise-row")).toHaveCount(8);

@@ -206,6 +206,7 @@ export async function getSession(userId: string, id: string) {
 }
 
 export type ProgramBook = Models["ProgramBook"];
+export type PrimaryProgramCommand = Models["PrimaryProgramCommand"];
 export type ProgramView = Models["ProgramView"];
 export type ProgramPlan = Models["ProgramPlan"];
 export type PlanBlock = Models["PlanBlock"];
@@ -227,6 +228,23 @@ export async function getPrograms(userId: string, signal: AbortSignal) {
   if (book.userId !== userId) throw new AccountError(409, "actor_changed");
   return book;
 }
+export async function setPrimaryProgram(
+  userId: string,
+  body: PrimaryProgramCommand,
+) {
+  const { params, signal } = await mutation(userId);
+  return currentBook(
+    userId,
+    checked(
+      await api.POST("/api/v1/programs/primary", {
+        params: { header: { ...params.header, "X-Expected-Actor": userId } },
+        body,
+        signal,
+      }),
+    ),
+  );
+}
+
 export async function changeProgram(userId: string, body: ProgramCommand) {
   const { params, signal } = await mutation(userId);
   return checked(

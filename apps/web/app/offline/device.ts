@@ -12,6 +12,7 @@ import {
   type Library,
   type Profile,
   type ProgramView,
+  type ProgramBook,
   type WorkoutCommand,
 } from "@enix/api-client";
 import { acceptedOnly } from "../engine/adjustments";
@@ -206,6 +207,38 @@ export class Device {
       return false;
     }
   }
+  async setPrimary(book: ProgramBook) {
+    if (book.userId !== this.id || !canOpenOffline(this.grant)) return false;
+    try {
+      return await this.inOrder(async () => {
+        await this.refresh();
+        const { data, issue } = this.state;
+        const prior = data.book;
+        // The reply may race a queue write or another tab. This operation
+        // changes only the selection. Never overwrite local slots or goals.
+        if (
+          issue ||
+          !prior ||
+          (prior.primaryRevision ?? 0) > (book.primaryRevision ?? 0) ||
+          (book.primaryProgramId &&
+            !prior.programs.some((p) => p.id === book.primaryProgramId))
+        )
+          return false;
+        await this.persist({
+          ...data,
+          book: {
+            ...prior,
+            primaryRevision: book.primaryRevision ?? 0,
+            primaryProgramId: book.primaryProgramId ?? null,
+          },
+        });
+        return true;
+      });
+    } catch (error) {
+      if (!this.blocked(error)) this.update({ phase: "storage" });
+      return false;
+    }
+  }
   async setProgram(program: ProgramView) {
     try {
       await this.inOrder(async () => {
@@ -218,6 +251,7 @@ export class Device {
         await this.persist({
           ...data,
           book: {
+            ...data.book,
             userId: this.id,
             programs: [program, ...programs.filter((p) => p.id !== program.id)],
           },

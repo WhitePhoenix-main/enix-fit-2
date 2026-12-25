@@ -80,6 +80,7 @@ public sealed partial class PostgresTests
         Assert.False(await programs.Cycles.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await programs.Versions.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await programs.Operations.AnyAsync(row => ids.Contains(row.OwnerId), token));
+        Assert.False(await programs.PrimaryPrograms.AnyAsync(row => ids.Contains(row.OwnerId), token));
         var progression = scope.ServiceProvider.GetRequiredService<ProgressionStore>();
         Assert.False(await progression.States.AnyAsync(row => ids.Contains(row.OwnerId), token));
         Assert.False(await progression.Cards.AnyAsync(row => ids.Contains(row.OwnerId), token));

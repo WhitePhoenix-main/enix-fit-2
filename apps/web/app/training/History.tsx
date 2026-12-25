@@ -208,6 +208,64 @@ export function SessionDetails({
   );
 }
 
+export function HistorySheet({
+  current,
+  locale,
+  theme,
+  close,
+  children,
+}: {
+  current: HistoryRow;
+  locale: Locale;
+  theme: "dark" | "light";
+  close: () => void;
+  children?: React.ReactNode;
+}) {
+  const t = copy[locale],
+    labels = dates(locale);
+  return (
+    <Sheet
+      title={current.session.data.title || t.workout}
+      locale={locale}
+      theme={theme}
+      label={libraryText[locale].close}
+      onClose={close}
+    >
+      <div className="history-detail">
+        <p className="history-meta">
+          <time
+            dateTime={current.time ? current.session.startedAt : current.date}
+          >
+            {labels.day(current.date)}
+            {current.time && " · " + current.time}
+          </time>{" "}
+          · {current.timeZone}
+        </p>
+        {current.session.timeZone !== current.timeZone && (
+          <p className="history-meta">{t.noZone}</p>
+        )}
+        <dl className="history-stats">
+          <div>
+            <dt>{t.done}</dt>
+            <dd>{current.done}</dd>
+          </div>
+          <div>
+            <dt>{t.skipped}</dt>
+            <dd>{current.skipped}</dd>
+          </div>
+          <div>
+            <dt>{t.duration}</dt>
+            <dd>{current.duration ?? "—"}</dd>
+          </div>
+        </dl>
+        {children}
+        <PlanStamp session={current.session} locale={locale} />
+        <SessionDetails session={current.session} locale={locale} />
+      </div>
+    </Sheet>
+  );
+}
+
 export function History({
   history,
   locale,
@@ -366,70 +424,37 @@ export function History({
         </Panel>
       </div>
       {current && (
-        <Sheet
-          title={current.session.data.title || t.workout}
+        <HistorySheet
+          current={current}
           locale={locale}
           theme={theme}
-          label={libraryText[locale].close}
-          onClose={() => open(null)}
+          close={() => open(null)}
         >
-          <div className="history-detail">
-            <p className="history-meta">
-              <time
-                dateTime={
-                  current.time ? current.session.startedAt : current.date
-                }
-              >
-                {labels.day(current.date)}
-                {current.time && " · " + current.time}
-              </time>{" "}
-              · {current.timeZone}
-            </p>
-            {current.session.timeZone !== current.timeZone && (
-              <p className="history-meta">{t.noZone}</p>
-            )}
-            <dl className="history-stats">
-              <div>
-                <dt>{t.done}</dt>
-                <dd>{current.done}</dd>
-              </div>
-              <div>
-                <dt>{t.skipped}</dt>
-                <dd>{current.skipped}</dd>
-              </div>
-              <div>
-                <dt>{t.duration}</dt>
-                <dd>{current.duration ?? "—"}</dd>
-              </div>
-            </dl>
-            <div className="history-actions">
-              <Button
-                disabled={busy || active}
-                onClick={() => {
-                  open(null);
-                  onRepeat(current.session);
-                }}
-              >
-                <Repeat2 size={17} />
-                {t.repeat}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy || active}
-                onClick={() => {
-                  open(null);
-                  onEdit(current.session);
-                }}
-              >
-                <Pencil size={16} />
-                {t.edit}
-              </Button>
-            </div>
-            {active && <p className="history-meta">{t.active}</p>}
-            <PlanStamp session={current.session} locale={locale} />
-            <SessionDetails session={current.session} locale={locale} />
+          <div className="history-actions">
+            <Button
+              disabled={busy || active}
+              onClick={() => {
+                open(null);
+                onRepeat(current.session);
+              }}
+            >
+              <Repeat2 size={17} />
+              {t.repeat}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy || active}
+              onClick={() => {
+                open(null);
+                onEdit(current.session);
+              }}
+            >
+              <Pencil size={16} />
+              {t.edit}
+            </Button>
           </div>
-        </Sheet>
+          {active && <p className="history-meta">{t.active}</p>}
+        </HistorySheet>
       )}
     </section>
   );

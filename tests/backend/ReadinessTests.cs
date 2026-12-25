@@ -60,6 +60,7 @@ public sealed partial class PostgresTests
     [InlineData("versions")]
     [InlineData("cycles")]
     [InlineData("programOperations")]
+    [InlineData("primaryPrograms")]
     [InlineData("restricted")]
     public Task ReadinessFailsClosedWhenProgramStorageIsUnavailable(string condition) =>
         CheckUnavailableStorageAsync<ProgramStore>(condition);
@@ -169,6 +170,7 @@ public sealed partial class PostgresTests
                 "versions" => """ALTER TABLE programs."Versions" RENAME TO missing_versions""",
                 "cycles" => """ALTER TABLE programs."Cycles" RENAME TO missing_cycles""",
                 "programOperations" => """ALTER TABLE programs."Operations" RENAME TO missing_operations""",
+                "primaryPrograms" => """ALTER TABLE programs."PrimaryPrograms" RENAME TO missing_primary""",
                 "engineHistory" => """ALTER TABLE progression."__EFMigrationsHistory" RENAME TO missing_history""",
                 "engineStates" => """ALTER TABLE progression."States" RENAME TO missing_states""",
                 "engineCards" => """ALTER TABLE progression."Cards" RENAME TO missing_cards""",

@@ -12,9 +12,9 @@ export type Action =
   "start" | "save" | "finish" | "pause" | "resume" | "discard" | "revise";
 const uuid = () => crypto.randomUUID();
 
-export function freshSet(): WorkoutSet {
+export function freshSet(id: string = uuid()): WorkoutSet {
   return {
-    id: uuid(),
+    id,
     done: false,
     weight: null,
     reps: null,
@@ -73,7 +73,10 @@ function sameType(a: WorkoutSet, b: WorkoutSet) {
   );
 }
 
-function snapshot(session: WorkoutSession, entry: WorkoutEntry) {
+function snapshot(
+  session: Pick<WorkoutSession, "snapshots">,
+  entry: WorkoutEntry,
+) {
   return session.snapshots.find(
     (s) => s.entryId === entry.id && s.exerciseId === entry.exerciseId,
   );
@@ -174,7 +177,7 @@ function previousRows(
 
 export function previous(
   earlier: readonly WorkoutSession[],
-  current: WorkoutSession,
+  current: Pick<WorkoutSession, "unit" | "plan" | "data" | "snapshots">,
   entry: WorkoutEntry,
 ) {
   const info = snapshot(current, entry);

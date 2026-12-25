@@ -450,11 +450,15 @@ for (const lang of ["ru", "en"] as const) {
       ),
     );
     await prepare(page, { ...profile, locale: lang, theme }, viewport);
+    await page.route("**/api/v1/programs", (r) =>
+      r.fulfill({ json: { userId: profile.id, programs: [] } }),
+    );
     await page.route(endpoint, (route) =>
       route.fulfill({ json: { userId: profile.id, history, active: null } }),
     );
     await page.goto("/#home");
     await expect(page.locator(".last-workout")).toBeVisible();
+    await expect(page.locator("[data-home-start=free]")).toBeEnabled();
     await page.evaluate(async () => {
       await document.fonts.ready;
     });

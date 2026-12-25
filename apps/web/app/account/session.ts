@@ -48,6 +48,8 @@ function currentScreen(
   if (!profile.onboarded) return "setup";
   if (friendsRoute(hash)) return "friends";
   if (programRoute(hash)) return "plans";
+  if (hash === "profile/device") return "profile";
+  if (hash === "data/import") return "data";
   switch (hash) {
     case "workout":
     case "library":
@@ -151,7 +153,11 @@ export function useAccount() {
   const editing = screen === "profile" || screen === "setup";
   const friends = friendsRoute(route);
   const programId = programRoute(route);
+  const deviceRoute = screen === "profile" && route === "profile/device";
+  const importRoute = screen === "data" && route === "data/import";
   const destination =
+    deviceRoute ||
+    importRoute ||
     screen === "friends" ||
     (screen === "login" && friends?.focusId) ||
     (screen === "plans" && programId)
@@ -301,6 +307,8 @@ export function useAccount() {
     screen,
     friends,
     programId,
+    deviceRoute,
+    importRoute,
     t,
     guest,
     prefs,

@@ -1,0 +1,63 @@
+.primary-select,
+.primary-choice {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: var(--button-radius);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.primary-select {
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.primary-select strong {
+  color: var(--ink);
+}
+.primary-select.compact {
+  font-size: 13px;
+  margin: 0;
+}
+.primary-select:hover,
+.primary-choice:hover {
+  background: var(--chip);
+}
+.primary-select svg,
+.primary-choice svg {
+  flex-shrink: 0;
+}
+.primary-options {
+  display: grid;
+  gap: 10px;
+}
+.primary-options p,
+.primary-options small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.primary-choice {
+  padding: 14px;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  font-size: 16px;
+}
+.primary-choice small {
+  display: block;
+  font-weight: 600;
+  margin-top: 3px;
+}
+.primary-choice[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+.primary-choice:disabled {
+  opacity: 0.72;
+  cursor: default;
+}

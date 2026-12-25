@@ -229,13 +229,16 @@ function Online({ state, profile, onDelete }: Session) {
   const t = transferText[profile.locale],
     { storage, recheck } = state;
   const [view, setView] = useState<"home" | "import" | "export" | "denied">(
-    "home",
+    state.importRoute ? "import" : "home",
   );
   const deny = useCallback(() => {
     setView("denied");
     recheck();
   }, [recheck]);
-  const close = () => setView("home");
+  const close = () => {
+    if (state.importRoute) location.hash = "data";
+    else setView("home");
+  };
   useEffect(() => {
     if (view !== "export" && view !== "import") return;
     const controller = new AbortController();
@@ -346,7 +349,11 @@ export function Transfer(props: Props) {
           </div>
         </>
       ) : (
-        <Online key={profile.id} profile={profile} {...props} />
+        <Online
+          key={profile.id + String(props.state.importRoute)}
+          profile={profile}
+          {...props}
+        />
       )}
     </div>
   );

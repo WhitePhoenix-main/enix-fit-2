@@ -126,6 +126,11 @@ internal static class ApiContract
             }
             if (context.JsonTypeInfo.Type == typeof(ProgramCommand))
                 AddChoices(schema, "action", "publish", "copy", "move", "skip");
+            if (context.JsonTypeInfo.Type == typeof(ProgramBook))
+            {
+                schema.Required?.Remove("primaryProgramId");
+                schema.Required?.Remove("primaryRevision");
+            }
             if (context.JsonTypeInfo.Type == typeof(PlanSlot))
                 AddChoices(schema, "status", "pending", "started", "done", "skipped");
             if (context.JsonTypeInfo.Type == typeof(PlanGoal))
@@ -209,6 +214,7 @@ internal static class ApiContract
                 || type == typeof(ProgressPeriod) || type == typeof(ActivitySession)
                 || type == typeof(VolumeRow) || type == typeof(StrengthPoint)
                 || type == typeof(PlanGoal) || type == typeof(PlanDay) || type == typeof(AppliedTarget)
+                || type == typeof(ProgramBook) || type == typeof(PrimaryProgramCommand)
                 || type == typeof(PlannerRequest) || type == typeof(PlannerPreview)
                 || type == typeof(PlannerDay) || type == typeof(PlannerPatch)
                 || type == typeof(EngineCommand) || type == typeof(RuleOptions) || type == typeof(EngineCard)

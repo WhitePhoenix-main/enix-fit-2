@@ -24,6 +24,7 @@ import { billingText } from "@enix/i18n";
 import { DataPage, PendingDeletion } from "./DataPage";
 import { useAccount, type AccountState } from "./session";
 import { Dashboard, Navigation } from "./Dashboard";
+import { HomeHelp } from "./HomeHelp";
 import { Coach } from "../coach/Coach";
 import { Friends } from "../social/Friends";
 import { timeZones } from "./calendar";
@@ -277,6 +278,7 @@ export function Preferences({ state }: { state: AccountState }) {
             <ArrowRight size={17} />
           </a>
         )}
+        {!setup && <HomeHelp profile={profile!} />}
       </aside>
       <Panel className="preferences">
         <form

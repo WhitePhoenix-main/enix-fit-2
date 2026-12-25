@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Field, Panel, Sheet, Notice, Wordmark } from "@enix/ui";
 import {
   Check,
@@ -123,9 +123,18 @@ export function DeviceSettings({ state }: Props) {
   const t = offlineText[prefs.locale];
   const [setup, show] = useState(false);
   const [removing, confirm] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!state.deviceRoute) return;
+    const frame = requestAnimationFrame(() => {
+      title.current?.focus({ preventScroll: true });
+      title.current?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [state.deviceRoute]);
   return (
     <Panel className="device-panel">
-      <h2>
+      <h2 ref={title} tabIndex={-1} data-device-heading>
         <ShieldCheck size={22} />
         {t.title}
       </h2>

@@ -1,0 +1,431 @@
+.today-title,
+.home-device,
+.today-row,
+.today-meta,
+.today-meta span,
+.home-paths a,
+.home-help summary,
+.home-help a,
+.focus-links,
+.focus-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.today-title,
+.today-row {
+  justify-content: space-between;
+}
+.today-title > div,
+.home-board > *,
+.today-row > *,
+.today-meta span {
+  min-width: 0;
+}
+.today-title .home-device {
+  gap: 7px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  border-radius: var(--button-radius);
+}
+.home-device span {
+  display: grid;
+  gap: 2px;
+}
+.home-device b {
+  color: var(--ink);
+}
+.home-device :is(time, small) {
+  font-size: 12px;
+  max-width: 11em;
+}
+.home-device[data-home-offline="ready"] svg:first-child {
+  color: var(--accent);
+}
+.home-device:hover b,
+.focus-links a:hover,
+.home-paths a:hover {
+  color: var(--accent);
+}
+.home-board {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+  font-variant-numeric: tabular-nums;
+}
+.home-board .today-alert,
+.home-board > .notice,
+.home-board > .home-help {
+  grid-column: 1/-1;
+}
+.home-board .today-cover {
+  grid-column: auto;
+  min-height: 218px;
+  padding: clamp(20px, 2.4vw, 36px);
+  background-image:
+    linear-gradient(90deg, #090b0ef7 0%, #090b0ebd 44%, #090b0e05 87%),
+    url(/carbon.webp);
+  background-position: 55% 32%;
+}
+.account .today-cover h2 {
+  margin: 11px 0 0;
+  max-width: 9.1em;
+  font-size: clamp(32px, 3.8vw, 60px);
+  text-wrap: balance;
+  line-height: 1.02;
+}
+.account .today-cover h2[data-long] {
+  max-width: 95%;
+  font-size: clamp(23px, 2.4vw, 36px);
+  line-height: 1.12;
+  text-shadow: 0 1px 5px #000;
+}
+.today-cover .kicker {
+  max-width: 90%;
+}
+.today-cover .btn {
+  min-height: 46px;
+  min-width: 145px;
+  margin-top: 22px;
+  gap: 16px;
+  justify-content: space-between;
+  max-width: 100%;
+  padding-block: 10px;
+}
+.today-meta,
+.today-note {
+  margin-top: 10px;
+  font-size: 13px;
+  max-width: 83%;
+  color: #f5f7fb;
+  text-shadow: 0 1px 5px #000;
+  line-height: 1.45;
+}
+.today-note {
+  max-width: 22em;
+  text-wrap: pretty;
+}
+.today-meta,
+.focus-links {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.today-meta span {
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.today-row > span,
+.today-focus > p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.today-row > .today-link {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin: -8px -5px -8px 0;
+  background: var(--chip);
+  border-radius: var(--button-radius);
+}
+.today-focus,
+.today-last,
+.home-paths {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.today-focus dl {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.today-focus dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.today-focus dt,
+.today-metrics dt,
+.today-focus > p {
+  color: var(--muted);
+}
+.today-focus dd {
+  margin-inline-start: auto;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.today-focus .focus-goal dd {
+  color: var(--accent);
+  font-size: clamp(17px, 1.4vw, 22px);
+  letter-spacing: -0.03em;
+}
+.today-focus .focus-links {
+  margin-top: auto;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+  margin-bottom: -6px;
+}
+.focus-links a,
+.focus-links .btn {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 0;
+  gap: 8px;
+  text-align: left;
+}
+.focus-links .btn {
+  justify-content: flex-start;
+}
+.home-board .today-week {
+  gap: 20px;
+  justify-content: space-between;
+}
+.today-week .account-weekdays time[data-done] b {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.today-week .account-weekdays [data-planned] b {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--accent);
+}
+.today-metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.today-metrics dt {
+  font-size: 12px;
+}
+.today-metrics dd {
+  font-weight: 800;
+  font-size: clamp(19px, 1.55vw, 25px);
+  letter-spacing: -0.035em;
+  margin-top: 3px;
+}
+.today-metrics small {
+  font-size: 13px;
+}
+.account .today-week p {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.today-last .today-row,
+.home-paths h2 {
+  margin-bottom: 3px;
+}
+.today-records {
+  display: grid;
+  align-content: center;
+  flex: 1;
+}
+.today-records button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  padding-block: 12px;
+  min-height: 64px;
+  border-radius: 4px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.today-records button + button {
+  border-top: 1px solid var(--line);
+}
+.today-records button > span {
+  display: grid;
+  justify-content: start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink);
+}
+.today-records strong {
+  font-size: clamp(16px, 1.3vw, 20px);
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+}
+.today-records button small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.today-records button:hover strong {
+  color: var(--accent);
+}
+.today-records button svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.today-records time {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  flex: 0 0 64px;
+  text-align: center;
+  border-radius: var(--button-radius);
+  background: var(--chip);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.today-records button:last-child {
+  padding-bottom: 4px;
+}
+.home-paths a {
+  border-top: 1px solid var(--line);
+  min-height: 56px;
+  padding-top: 12px;
+  font-weight: 800;
+}
+.home-paths a svg:first-child {
+  color: var(--accent);
+}
+.home-paths a svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.home-help {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 560px;
+}
+.home-help summary,
+.home-help a {
+  width: fit-content;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-help summary {
+  list-style: none;
+}
+.home-help summary::-webkit-details-marker {
+  display: none;
+}
+.home-help a {
+  color: var(--accent);
+}
+.home-help p {
+  line-height: 1.6;
+}
+.profile-summary .home-help {
+  margin-top: 12px;
+}
+.profile-summary .home-help p {
+  font-size: 14px;
+}
+[data-device-heading] {
+  scroll-margin-top: 24px;
+}
+@media (min-width: 740px) {
+  .home-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-board
+    > .today-cover:first-child:not(:has(+ .today-focus, + .home-paths)) {
+    grid-column: 1/-1;
+  }
+  .home-board > .today-cover {
+    min-height: 280px;
+  }
+  .today-cover .btn {
+    min-height: 50px;
+  }
+  .today-cover .today-note {
+    max-width: 70%;
+  }
+  .today-focus,
+  .today-last,
+  .home-paths {
+    justify-content: center;
+    gap: 18px;
+  }
+  .today-focus dl {
+    gap: 13px;
+  }
+  .home-paths a {
+    min-height: 65px;
+  }
+  .home-board > .today-last {
+    min-height: 221px;
+  }
+}
+@media (min-width: 1000px) {
+  .home-board {
+    grid-template-columns: minmax(0, 1.38fr) minmax(366px, 1fr);
+  }
+  .home-board > .today-cover {
+    min-height: clamp(300px, 23vw, 370px);
+  }
+  .today-cover .btn {
+    min-width: 164px;
+  }
+  .today-meta,
+  .today-note {
+    font-size: 15px;
+  }
+  .account .today-focus h2 {
+    font-size: clamp(22px, 1.85vw, 30px);
+  }
+  .today-focus dl {
+    font-size: 15px;
+  }
+  .today-metrics dt {
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .account[data-account="home"] .account-main {
+    padding-top: 17px;
+  }
+  .today-title .home-device {
+    font-size: 12px;
+    gap: 5px;
+    flex-shrink: 0;
+    max-width: 122px;
+  }
+  .home-device svg:last-child {
+    display: none;
+  }
+  .home-device time {
+    font-size: 11px;
+  }
+  .account .today-title h1 {
+    font-size: clamp(23px, 6.6vw, 29px);
+  }
+  .today-title p {
+    font-size: 13px;
+  }
+  .today-title {
+    margin-bottom: 16px;
+  }
+  .account .today-cover h2 {
+    max-width: 8.2em;
+  }
+  .today-cover .today-note {
+    max-width: 74%;
+  }
+  .home-board .today-week {
+    gap: 14px;
+  }
+  .home-board .today-focus {
+    gap: 10px;
+  }
+  .today-focus dl {
+    font-size: 13px;
+  }
+}

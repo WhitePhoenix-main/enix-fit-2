@@ -3,9 +3,9 @@ import base from "./playwright.config";
 
 // All live accounts share one loopback address. Split the real API batches
 // with layout suites, especially the multi-client coach and offline recovery.
-const plans = /[\\/](account|library|programs|engine|planner)\.spec\.ts$/;
+const plans = /[\\/](account|library|programs|engine|planner|home)\.spec\.ts$/;
 const reference =
-  /[\\/](account-layout|account-navigation|analytics-layout|concepts|carbon)\.spec\.ts$/;
+  /[\\/](account-layout|account-navigation|analytics-layout|home-layout|concepts|carbon)\.spec\.ts$/;
 const cycle = /[\\/](analytics|body|social|transfer|billing)\.spec\.ts$/;
 const coaching = /[\\/](training-advanced|coach)\.spec\.ts$/;
 const layouts =

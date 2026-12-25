@@ -20,6 +20,7 @@ internal sealed class ProgramsData(ProgramStore db) : IProgramsData
     public async Task WriteAsync(DbTransaction tx, Guid owner, Stream output, CancellationToken token)
     {
         await JoinAsync(tx, token);
+        var primary = await db.PrimaryPrograms.AsNoTracking().SingleOrDefaultAsync(p => p.OwnerId == owner, token);
         var plans = new
         {
             Programs = db.Programs.AsNoTracking().Where(p => p.OwnerId == owner).OrderBy(p => p.Id)
@@ -37,6 +38,8 @@ internal sealed class ProgramsData(ProgramStore db) : IProgramsData
         };
         await using var json = new ArchiveJson(output, token);
         json.Start();
+        json.Value("primaryProgramId", primary?.SelectedId);
+        json.Value("primaryRevision", primary?.Revision ?? 0);
         await json.RowsAsync("programs", plans.Programs);
         await json.RowsAsync("versions", plans.Versions);
         await json.RowsAsync("cycles", plans.Cycles);

@@ -23,6 +23,31 @@ namespace EnixFit.Programs.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EnixFit.Programs.PrimaryProgramRow", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("OwnerId");
+
+                    b.HasIndex("OwnerId", "ProgramId");
+
+                    b.ToTable("PrimaryPrograms", "programs", t =>
+                        {
+                            t.HasCheckConstraint("CK_PrimaryRevision", "\"Revision\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("EnixFit.Programs.ProgramCycle", b =>
                 {
                     b.Property<Guid>("OwnerId")
@@ -113,6 +138,15 @@ namespace EnixFit.Programs.Migrations
                     b.HasKey("OwnerId", "ProgramId", "Number");
 
                     b.ToTable("Versions", "programs");
+                });
+
+            modelBuilder.Entity("EnixFit.Programs.PrimaryProgramRow", b =>
+                {
+                    b.HasOne("EnixFit.Programs.ProgramRow", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "ProgramId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EnixFit.Programs.ProgramCycle", b =>

@@ -26,7 +26,7 @@ async function account(page: Page) {
   await page.locator("[name=displayName]").fill("Саша");
   await page.locator('[name="timeZone"]').selectOption("Asia/Irkutsk");
   await page.locator('form [type="submit"]').click();
-  await page.getByRole("link", { name: "К тренировкам", exact: true }).tap();
+  await page.locator('nav [data-section="workout"]').tap();
   await saved(page, page.locator("[data-start]"));
   await expect(page.locator("[data-session]")).toHaveAttribute(
     "data-session",

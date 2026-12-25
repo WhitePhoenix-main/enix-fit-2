@@ -7,8 +7,10 @@ import type {
   ProgramView,
   PlanItem,
   PlanGoal,
+  PlanSnapshot,
   ProgramCommand,
   WorkoutCommand,
+  WorkoutData,
 } from "@enix/api-client";
 import { programText } from "../../../../packages/i18n/programs";
 import { command, freshSet } from "../training/model";
@@ -154,6 +156,32 @@ export function editCommand(
     date,
   };
 }
+// A preview must show the exact same rows as a start without issuing a command.
+export function plannedData(
+  plan: PlanSnapshot,
+  targets: AppliedTarget[] = [],
+): WorkoutData {
+  const { day } = plan;
+  const values = draftValues(plan, targets);
+  const entries = day.items.map(({ id, exerciseId, group, sets }, index) => ({
+    id,
+    exerciseId,
+    group,
+    notes: "",
+    sets: sets.map((target, n) => ({
+      ...freshSet(target.id),
+      ...values[index]![n]!,
+      kind: target.kind,
+    })),
+  }));
+  return {
+    title: day.name,
+    notes: "",
+    entries,
+    restUntil: null,
+    restLeftMs: 0,
+  };
+}
 export function plannedStart(
   profile: Profile,
   program: ProgramView,
@@ -162,31 +190,12 @@ export function plannedStart(
   const slot = program.next;
   if (!slot || slot.status !== "pending") throw new Error("Missing session");
   const plan = planSnapshot(program, slot);
-  const { reference, day } = plan;
-  const values = draftValues(plan, targets);
-  const entries = day.items.map(({ id, exerciseId, group, sets }, index) => ({
-    id,
-    exerciseId,
-    group,
-    notes: "",
-    sets: sets.map((target, n) => ({
-      ...freshSet(),
-      ...values[index]![n]!,
-      kind: target.kind,
-    })),
-  }));
-  const request = command(profile, "start", {
-    title: day.name,
-    notes: "",
-    entries,
-    restUntil: null,
-    restLeftMs: 0,
-  });
+  const request = command(profile, "start", plannedData(plan, targets));
   return {
     ...request,
     unit: program.plan.unit,
     timeZone: program.plan.timeZone,
-    plan: reference,
+    plan: plan.reference,
     ...(targets.length ? { adjustmentIds: targets.map((t) => t.cardId) } : {}),
   };
 }

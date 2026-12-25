@@ -4,7 +4,23 @@
 // Для нового экрана можно опустить before. Полную страницу указывайте отдельно
 // в fullBefore и fullAfter. differentSize: true допустимо при разборе неверного размера.
 window.enixReview = {
-  homes: [],
+  homes: [
+    {
+      id: "a",
+      phone: "r01/home-a-390.webp",
+      desktop: "r01/home-a-1440.webp",
+    },
+    {
+      id: "b",
+      phone: "r01/home-b-390.webp",
+      desktop: "r01/home-b-1440.webp",
+    },
+    {
+      id: "c",
+      phone: "r01/home-c-390.webp",
+      desktop: "r01/home-c-1440.webp",
+    },
+  ],
   pairs: [
     {
       id: "warmup",
@@ -75,6 +91,65 @@ window.enixReview = {
         "The previous and new weights use the program unit. Past workouts retain their original target.",
       ],
       after: "r00/base-light-en-1440.webp",
+    },
+    {
+      id: "today",
+      stage: "R01",
+      title: ["План и прошлый результат", "Next workout and previous result"],
+      note: [
+        "Одно нажатие запускает занятие с уже принятой целью. Исходные 50 кг можно оставить и сейчас.",
+        "One tap starts a previously accepted target. The original 50 kg remains available.",
+      ],
+      before: "r01/before-plan-dark-ru-390.webp",
+      fullBefore: "r01/before-plan-dark-ru-390-full.webp",
+      after: "r01/after-plan-dark-ru-390.webp",
+      fullAfter: "r01/after-plan-dark-ru-390-full.webp",
+    },
+    {
+      id: "today-lb",
+      stage: "R01",
+      title: ["День A и история дня B", "Day A and history from day B"],
+      note: [
+        "Веса в фунтах. Цель сравнивается с днём A, а последняя запись отдельно открывает день B.",
+        "Pounds. The target compares day A with A. The latest workout opens day B.",
+      ],
+      before: "r01/before-plan-light-en-1440.webp",
+      fullBefore: "r01/before-plan-light-en-1440-full.webp",
+      after: "r01/after-plan-light-en-1440.webp",
+      fullAfter: "r01/after-plan-light-en-1440-full.webp",
+    },
+    {
+      id: "first-steps",
+      stage: "R01",
+      title: ["Первый вход", "First visit"],
+      note: [
+        "Свободная тренировка, программа и перенос из CSV доступны с первого экрана. Демо вынесено в справку.",
+        "Start a workout, choose a program or import a CSV from the first screen. The demo lives under Help.",
+      ],
+      before: "r01/before-new-dark-ru-390.webp",
+      fullBefore: "r01/before-new-dark-ru-390-full.webp",
+      after: "r01/after-new-dark-ru-390.webp",
+      fullAfter: "r01/after-new-dark-ru-390-full.webp",
+    },
+    {
+      id: "rest",
+      stage: "R01",
+      title: ["День отдыха", "Rest day"],
+      note: [
+        "Следующая дата указана явно. Ранний старт добровольный, пропущенная дата исключена из очереди.",
+        "The next date is explicit. Starting early is optional. The missed slot stays skipped.",
+      ],
+      after: "r01/rest-light-en-390.webp",
+    },
+    {
+      id: "offline-start",
+      stage: "R01",
+      title: ["Запуск без сети", "Starting offline"],
+      note: [
+        "После перезапуска подготовленной PWA доступен день закреплённой программы. Снимок реального локального прогона на Free.",
+        "The pinned day survives an offline restart on a prepared device. Captured on the local Free account.",
+      ],
+      after: "r01/offline-dark-ru-390.webp",
     },
   ],
 };

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   CalendarDays,
@@ -15,8 +15,6 @@ import {
   isFeatureRequired,
   type AppliedTarget,
   changeProgram,
-  getLibrary,
-  getPrograms,
   type ProgramBook,
   type ProgramCommand,
   type ProgramPlan,
@@ -33,7 +31,9 @@ import { Builder } from "./Builder";
 import { needsPro } from "./tier";
 import { PlanDetail } from "./PlanDetail";
 import { Planner } from "../planner/Planner";
-import { asOf, hasCoachEdits, planSnapshot } from "./schedule";
+import { useProgramBook } from "./useProgramBook";
+import { PrimaryProgram } from "./PrimaryProgram";
+import { hasCoachEdits, planSnapshot } from "./schedule";
 import {
   editCommand,
   plannedStart,
@@ -117,6 +117,7 @@ function ProgramCard({
   );
 }
 function Book({
+  state,
   book,
   pro,
   locale,
@@ -126,6 +127,7 @@ function Book({
   generate,
   blocked,
 }: {
+  state: AccountState;
   book: ProgramBook;
   pro: boolean;
   locale: Locale;
@@ -178,6 +180,7 @@ function Book({
         </div>
         {!empty && actions}
       </div>
+      <PrimaryProgram state={state} book={book} />
       {empty ? (
         <Panel className="book-empty">
           <svg viewBox="0 0 310 200" aria-hidden="true">
@@ -309,46 +312,10 @@ export function Programs({ state, journal, date }: Props) {
   const [busy, wait] = useState(false);
   const lock = useRef(false);
   const client = useQueryClient();
-  const key = ["programs", userId] as const;
-  const query = useQuery({
-    queryKey: key,
-    queryFn: async ({ signal }) => {
-      const [book, library] = await Promise.all([
-        getPrograms(userId, signal),
-        getLibrary(userId, signal),
-      ]);
-      return { book, library };
-    },
-    enabled: !device,
-    retry: false,
-    networkMode: "always",
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-  const stored = device ? local?.data.book : query.data?.book;
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const update = () => setNow(new Date());
-    const timer = setInterval(update, 60_000);
-    window.addEventListener("focus", update);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", update);
-    };
-  }, []);
-  const activeReference = journal.data?.active?.plan?.reference;
-  const book = useMemo(
-    () =>
-      stored && {
-        ...stored,
-        programs: stored.programs.map((p) =>
-          activeReference?.programId === p.id ? p : asOf(p, now),
-        ),
-      },
-    [stored, now, activeReference],
+  const { key, query, book, library } = useProgramBook(
+    state,
+    journal.data?.active?.plan?.reference.programId,
   );
-  const library = device ? local?.data.library : query.data?.library;
   const selected =
     view.kind === "detail"
       ? book?.programs.find((p) => p.id === view.id)
@@ -694,6 +661,7 @@ export function Programs({ state, journal, date }: Props) {
         />
       ) : (
         <Book
+          state={state}
           pro={pro}
           date={date}
           locale={locale}

@@ -2,7 +2,15 @@ using System.Text.Json.Serialization;
 
 namespace EnixFit.Programs;
 
-public sealed record ProgramBook(Guid UserId, ProgramView[] Programs);
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record ProgramBook(Guid UserId, ProgramView[] Programs, Guid? PrimaryProgramId, int PrimaryRevision);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+[JsonNumberHandling(JsonNumberHandling.Strict)]
+public sealed record PrimaryProgramCommand(
+    [property: JsonRequired] Guid OperationId,
+    [property: JsonRequired] int BaseRevision,
+    [property: JsonRequired] Guid? ProgramId);
 
 [JsonNumberHandling(JsonNumberHandling.Strict)]
 public sealed record ProgramView(Guid Id, int Revision, int Version, ProgramPlan Plan, PlanSlot? Next,

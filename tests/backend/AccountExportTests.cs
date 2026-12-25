@@ -47,6 +47,7 @@ public sealed partial class PostgresTests
             await a.SaveAsync<Gym>("gyms", new NewGym("Home", [new GymItem("dumbbell", "kg", [5, 10])]), ct);
             var movement = (await a.ReadAsync(ct)).Exercises.First(e => e.Load == "bodyweight");
             var ownedPlan = await ApplyProgramAsync(a, Publish(ExamplePlan(movement)), ct);
+            await SelectPrimaryAsync(a, new(Guid.NewGuid(), 0, ownedPlan.Id), ct);
             await ApplyProgramAsync(a, Publish(ownedPlan.Plan with { Name = "Updated plan" }, ownedPlan), ct);
             await BefriendAsync(a, b, ct);
             await ApplySocialAsync(b, SocialAction((await SocialAsync(b, ct)).Revision, "visibility") with
@@ -55,6 +56,7 @@ public sealed partial class PostgresTests
             }, ct);
             var link = await ConnectCoachAsync(b, a, ct);
             var source = await ApplyProgramAsync(b, Publish(ExamplePlan(movement)), ct);
+            await SelectPrimaryAsync(b, new(Guid.NewGuid(), 0, source.Id), ct);
             var taken = await AssignCoachAsync(b, a, link, source.Id, 1, ct);
             var assigned = Assert.Single(await ProgramsAsync(a, ct), item => item.Id == taken.CopyId);
             var opened = await ApplyWorkoutAsync(a, Launch(assigned), ct);
@@ -106,6 +108,9 @@ public sealed partial class PostgresTests
             Assert.Contains("Own note", library);
             Assert.Contains("dumbbell", library);
             var plans = await EntryTextAsync(zip, "programs.json", ct);
+            using var selected = JsonDocument.Parse(plans);
+            Assert.Equal(ownedPlan.Id, selected.RootElement.GetProperty("primaryProgramId").GetGuid());
+            Assert.Equal(1, selected.RootElement.GetProperty("primaryRevision").GetInt32());
             Assert.Contains("Updated plan", plans);
             Assert.Contains(ownedPlan.Id.ToString(), plans);
             var journal = await EntryTextAsync(zip, "training.json", ct);

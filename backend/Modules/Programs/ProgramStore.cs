@@ -11,6 +11,7 @@ internal sealed class ProgramStore(DbContextOptions<ProgramStore> options) : DbC
     public DbSet<ProgramVersion> Versions => Set<ProgramVersion>();
     public DbSet<ProgramCycle> Cycles => Set<ProgramCycle>();
     public DbSet<ProgramReceipt> Operations => Set<ProgramReceipt>();
+    public DbSet<PrimaryProgramRow> PrimaryPrograms => Set<PrimaryProgramRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +34,12 @@ internal sealed class ProgramStore(DbContextOptions<ProgramStore> options) : DbC
         var receipt = builder.Entity<ProgramReceipt>();
         receipt.HasKey(row => new { row.OwnerId, row.OperationId });
         receipt.HasOne<ProgramRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.ProgramId });
+
+        var primary = builder.Entity<PrimaryProgramRow>();
+        primary.HasKey(row => row.OwnerId);
+        primary.HasOne<ProgramRow>().WithMany().HasForeignKey(row => new { row.OwnerId, row.ProgramId });
+        primary.Property(row => row.Revision).IsConcurrencyToken();
+        primary.ToTable(table => table.HasCheckConstraint("CK_PrimaryRevision", "\"Revision\" > 0"));
     }
 
     // Both program edits and workout transitions hold this transaction-scoped
@@ -105,4 +112,15 @@ internal sealed class ProgramReceipt
     public Guid OperationId { get; set; }
     public int Revision { get; set; }
     public required byte[] Fingerprint { get; set; }
+}
+
+internal sealed class PrimaryProgramRow
+{
+    public Guid OwnerId { get; set; }
+    // Keep the last owned reference after clearing the pin so account deletion still cascades
+    // and an old device cannot reuse the initial revision of the preference.
+    public Guid ProgramId { get; set; }
+    public bool IsPinned { get; set; }
+    public int Revision { get; set; }
+    public Guid? SelectedId => IsPinned ? ProgramId : null;
 }
