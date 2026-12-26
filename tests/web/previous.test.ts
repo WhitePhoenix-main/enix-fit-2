@@ -63,7 +63,7 @@ function column(session: WorkoutSession, ...history: WorkoutSession[]) {
       session,
       history,
       busy: false,
-      queued: false,
+      hasSyncStatus: false,
       blocked: false,
       send: async () => undefined,
       onClose: () => {},

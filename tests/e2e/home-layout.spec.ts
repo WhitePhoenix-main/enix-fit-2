@@ -109,6 +109,12 @@ for (const locale of ["ru", "en"] as const)
         const btn = page.locator("[data-home-start=plan]");
         await expect(btn).toBeEnabled();
         await audit(page, e, "plan", true);
+        const offlineEntry = page.locator("[data-home-offline=setup]");
+        await expect(offlineEntry.locator("b")).toHaveText(
+          locale === "ru" ? "Офлайн-доступ" : "Offline access",
+          { timeout: 900 },
+        );
+        await expect(offlineEntry.locator(".lucide-wifi-off")).toHaveCount(0);
         await expect(page.locator("[data-home-target]")).toContainText(
           locale === "ru" ? "52,5 кг" : "115 lb",
         );
@@ -175,6 +181,10 @@ for (const locale of ["ru", "en"] as const)
         await expect(page.locator("[data-week-skipped]")).toContainText("1");
         await expect(page.locator("[data-home-start=plan]")).toBeEnabled();
         await audit(page, e, "rest");
+        await expect(page.locator("[data-home-previous]")).toContainText(
+          ru ? "20 кг" : "45 lb",
+          { timeout: 900 },
+        );
         await page.locator("[data-primary-program]").click();
         const chooser = page.getByRole("dialog");
         await expect(chooser.locator("[aria-pressed=true]")).toHaveText(

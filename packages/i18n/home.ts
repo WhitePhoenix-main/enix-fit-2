@@ -81,7 +81,7 @@ const en: typeof ru = {
   another: "Start a free workout",
   missed: "Skipped this week",
   wait: "Sync the log for this workout first.",
-  offline: "Offline",
+  offline: "Offline access",
   setup: "Set up",
   locked: "Unlock to use",
   expired: "Expired",

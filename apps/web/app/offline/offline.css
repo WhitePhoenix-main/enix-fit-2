@@ -79,6 +79,20 @@
   background: var(--surface);
   border: 1px solid var(--line);
 }
+.sync-status:is(
+    [data-sync="unsaved"],
+    [data-sync="unconfirmed"],
+    [data-sync="storage"],
+    [data-sync="conflict"]
+  )
+  [role="status"]
+  > svg {
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.sync-status [role="status"] > span {
+  font-weight: 700;
+}
 .sync-status small:not(:empty) {
   display: block;
   font-size: 13px;

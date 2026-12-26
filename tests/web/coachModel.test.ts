@@ -15,6 +15,7 @@ import { Book, Scopes } from "../../apps/web/app/coach/Book";
 import { Room } from "../../apps/web/app/coach/Room";
 import {
   activity,
+  workoutOrder,
   allowedRoom,
   authorize,
   civilDay,
@@ -35,6 +36,22 @@ import {
 
 const id = () => crypto.randomUUID();
 const at = "2026-12-09T05:30:00Z";
+test("same-day appointments are numbered within the permitted response without reordering it", () => {
+  const workouts = [
+    { date: "2026-12-09", id: "a" },
+    { date: "2026-12-08", id: "b" },
+    { date: "2026-12-09", id: "c" },
+    { date: "2026-12-09", id: "d" },
+  ];
+  const order = workoutOrder(workouts);
+  expect(workouts.map((w) => order.get(w.id))).toEqual([
+    { index: 3, total: 3 },
+    undefined,
+    { index: 2, total: 3 },
+    { index: 1, total: 3 },
+  ]);
+  expect(workoutOrder(workouts.slice(0, 2)).size).toBe(0);
+});
 function sample(asCoach = true, locale: "ru" | "en" = "ru") {
   const { profile, program, library } = example(locale),
     userId = profile.id;

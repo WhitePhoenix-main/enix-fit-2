@@ -1,6 +1,14 @@
 const ru = {
   open: "Итог и следующая цель",
   measured: "Рабочий объём",
+  formula: "Вес × повторы",
+  volume: {
+    total: "По общему весу",
+    perDumbbell: "По одной гантели",
+    added: "По добавочному весу",
+    assisted: "С противовесом",
+    bodyweight: "С собственным весом",
+  },
   noVolume: "Нет рабочих подходов с измеряемой нагрузкой.",
   time: "Без пауз",
   change: "С прошлой тренировки",
@@ -40,6 +48,14 @@ const ru = {
 const en: typeof ru = {
   open: "Summary and next target",
   measured: "Working volume",
+  formula: "Weight × reps",
+  volume: {
+    total: "Total load",
+    perDumbbell: "Per dumbbell",
+    added: "Added load",
+    assisted: "With assistance",
+    bodyweight: "Body weight",
+  },
   noVolume: "No measurable working sets.",
   time: "Excluding pauses",
   change: "Since the last session",

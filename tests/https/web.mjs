@@ -48,8 +48,9 @@ const server = createServer(JSON.parse(material.toString()), (req, res) => {
     res.end();
     return;
   }
-  // The only write scenario on this isolated server is S01–S02. WebKit
-  // can bypass Playwright route interception after a service worker takes control.
+  // S01–S02 runs before the pilot. WebKit can bypass Playwright route
+  // interception after a service worker takes control. A standalone pilot
+  // also exercises the uploader's retry after this initial 503.
   if (
     firstOperation &&
     req.method === "POST" &&

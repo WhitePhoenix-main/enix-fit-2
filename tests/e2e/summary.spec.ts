@@ -194,6 +194,15 @@ for (const locale of ["ru", "en"] as const)
               .toEqual([]);
           }
         }
+        await expect(dialog.locator(".summary-volume h3")).toContainText(
+          locale === "ru" ? "Вес × повторы" : "Weight × reps",
+          { timeout: 900 },
+        );
+        await expect(
+          dialog.locator("[data-summary-volume=total] dt"),
+        ).toHaveText(locale === "ru" ? "По общему весу" : "Total load", {
+          timeout: 900,
+        });
         await expect(dialog.locator("[data-summary-time]")).toHaveText("18:12");
         await expect(
           dialog.locator('[data-summary-volume="total"]'),
@@ -250,6 +259,9 @@ test("R03 · the period's total, body weight and one dumbbell stay separate, inc
     width: 360,
     height: 800,
   });
+  await expect(
+    dialog.locator("[data-summary-volume=perDumbbell] dt"),
+  ).toHaveText("По одной гантели", { timeout: 900 });
   await dialog.getByRole("button", { name: workoutText.ru.closeEdit }).click();
   const row = page.locator(".history-row");
   await expect(row).toHaveCount(1);

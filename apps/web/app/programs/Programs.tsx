@@ -545,7 +545,9 @@ export function Programs({ state, journal, date }: Props) {
                 if (await journal.retry()) location.hash = "workout";
               }}
             >
-              {t.retrySave}
+              {journal.failure.kind === "localError"
+                ? workoutText[locale].retryLocal
+                : t.retrySave}
             </Button>
           ) : (
             <Button onClick={reload}>{t.refresh}</Button>

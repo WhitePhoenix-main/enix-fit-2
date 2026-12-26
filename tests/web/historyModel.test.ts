@@ -234,6 +234,10 @@ test("S03 shows each pending draft only in the comparison, without turning it in
   }
   const completed = session(draft);
   expect(compare(completed)).toContain("Пропущен · Черновик");
+  const skipped = structuredClone(local);
+  skipped.data.entries[0]!.sets[0]!.skipped = true;
+  expect(compare(skipped)).toContain("Пропущен · Черновик");
+  expect(compare(skipped)).toContain("40 кг × 8");
   const normal = renderToStaticMarkup(
     createElement(SessionDetails, {
       session: completed,

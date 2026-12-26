@@ -66,7 +66,7 @@ export function Training({ state, offline, date, journal }: Props) {
               disabled={busy || offline}
               onClick={() => void journal.retry()}
             >
-              {t.retry}
+              {failure.kind === "localError" ? t.retryLocal : t.retry}
             </Button>
           )}
           {failure.kind !== "localError" && (
@@ -95,7 +95,7 @@ export function Training({ state, offline, date, journal }: Props) {
           session={current}
           profile={profile}
           busy={busy}
-          queued={journal.queued}
+          hasSyncStatus={journal.protected}
           blocked={blocked}
           history={data.history}
           onClose={() => edit(null)}

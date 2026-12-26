@@ -69,7 +69,7 @@ test("T07 · group exercises and persist advanced sets, pauses and a draft", asy
   const saved = async () => {
     await expect(sheet).toHaveCount(0);
     await expect(page.locator('.record-status [role="status"]')).toHaveText(
-      "Сохранено",
+      "Синхронизировано",
     );
   };
   const names = [

@@ -49,6 +49,27 @@ export type Draft = {
 export type Side = "trainer" | "client";
 export type Begin = (intent: Intent) => void;
 
+// The API returns permitted workouts newest first. Number only those in this
+// response, without requesting times, private workouts or additional details.
+export function workoutOrder(
+  workouts: Pick<CoachRoom["workouts"][number], "date" | "id">[],
+) {
+  const groups = new Map<string, string[]>();
+  for (const { date, id } of workouts) {
+    const ids = groups.get(date);
+    if (ids) ids.push(id);
+    else groups.set(date, [id]);
+  }
+  const numbers = new Map<string, { index: number; total: number }>();
+  for (const ids of groups.values()) {
+    if (ids.length === 1) continue;
+    ids.forEach((id, i) =>
+      numbers.set(id, { index: ids.length - i, total: ids.length }),
+    );
+  }
+  return numbers;
+}
+
 // Missing flags on existing links never represent permission to view sets.
 export function hasSetDetails(link: CoachLink) {
   return link.status === "active" && link.results && link.setDetails === true;

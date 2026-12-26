@@ -65,6 +65,15 @@ async function validate({ pairs, homes }) {
         continue;
       }
       const [width, height] = await size(image);
+      const pixels = image.match(/-(\d+)x(\d+)(?:-([\d.]+)x)?(?:-|\.webp)/);
+      if (pixels) {
+        const dpr = Number(pixels[3] ?? 1);
+        assert.deepEqual(
+          [width, height],
+          pixels.slice(1, 3).map((n) => Math.round(Number(n) * dpr)),
+          image,
+        );
+      }
       if (image === row.after || !row.differentSize) {
         const viewport = viewports.find(([w]) =>
           image.endsWith("-" + w + ".webp"),
@@ -125,6 +134,77 @@ try {
     ])
       cases.push({ id, images: data.homes.map((row) => row[key]), full: [] });
 
+  if (process.argv.includes("--complete")) {
+    const flow = data.pairs.filter((row) => row.id.startsWith("pilot-"));
+    assert.equal(flow.length, 13);
+    const pounds = data.pairs.filter((row) => row.id.startsWith("pounds-"));
+    assert.deepEqual(
+      pounds.map((row) => row.id),
+      flow.map((row) => row.id.replace("pilot-", "pounds-")),
+    );
+    for (const [i, step] of pounds.entries()) {
+      assert.notEqual(step.after, flow[i].after);
+      assert.deepEqual(await size(step.after), [390, 844]);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const target = flow[8];
+    await page.goto(url + "#" + target.id);
+    await page.locator('main[data-view="' + target.id + '"]').waitFor();
+    const active = page.locator("#cases a[aria-current]");
+    assert.equal(
+      await active.evaluate((a) => {
+        const box = a.getBoundingClientRect();
+        const nav = a.parentElement.getBoundingClientRect();
+        return (
+          box.top >= nav.top && box.bottom <= Math.min(nav.bottom, innerHeight)
+        );
+      }),
+      true,
+      "Прямая ссылка открывает видимый пункт сценария",
+    );
+    const walkthrough = async (item) => {
+      await page.locator('main[data-view="' + item.id + '"]').waitFor();
+      assert.equal(await page.locator("#note").textContent(), item.note[0]);
+      assert.equal(await page.locator("#pick").inputValue(), item.id);
+      assert.equal(
+        await page.locator("#cases a[aria-current]").getAttribute("href"),
+        "#" + item.id,
+      );
+      assert.equal(
+        await page.locator("#position").textContent(),
+        Number(item.id.split("-")[1]) + " / 13",
+      );
+      assert.equal(
+        await page.locator("figure img").last().getAttribute("src"),
+        item.after,
+      );
+    };
+    await page.locator("#pounds").press("Enter");
+    await walkthrough(pounds[8]);
+    await page.locator("#next").press("Enter");
+    await walkthrough(pounds[9]);
+    await page.locator("#kilograms").press("Enter");
+    await walkthrough(flow[9]);
+    await page.locator("#prev").press("Enter");
+    await page.locator('main[data-view="' + target.id + '"]').waitFor();
+    await page.locator("#changes").press("Enter");
+    await page.locator('main[data-view="' + cases[0].id + '"]').waitFor();
+    await page.locator("#stage").selectOption("R08");
+    await page.locator('main[data-view="sync-choose"]').waitFor();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.locator("#flow").press("Enter");
+    await page.locator('main[data-view="' + flow[0].id + '"]').waitFor();
+    await page.locator("#pick").selectOption(flow[12].id);
+    await page.locator('main[data-view="' + flow[12].id + '"]').waitFor();
+    await page.locator("#pounds").press("Enter");
+    await walkthrough(pounds[12]);
+    await page.locator("#pick").selectOption(pounds[0].id);
+    await walkthrough(pounds[0]);
+    await page.locator("#kilograms").press("Enter");
+    await walkthrough(flow[0]);
+    await page.locator("#changes").press("Enter");
+    await page.locator('main[data-view="sync-choose"]').waitFor();
+  }
   let views = 0;
   for (const lang of ["ru", "en"]) {
     if (lang === "en") await page.locator("#language").press("Enter");
@@ -209,7 +289,7 @@ try {
           views++;
           if (
             [390, 1440].includes(width) &&
-            [cases[0].id, "homes"].includes(id)
+            [cases[0].id, "homes", "pounds-09-applied"].includes(id)
           ) {
             const { violations } = await new AxeBuilder({ page })
               .withTags([
@@ -231,7 +311,13 @@ try {
           if (
             process.env.ENIX_SHOTS === "1" &&
             [390, 1440].includes(width) &&
-            [cases[0].id, "homes", "homes-desktop"].includes(id)
+            [
+              cases[0].id,
+              "homes",
+              "homes-desktop",
+              "pilot-09-applied",
+              "pounds-09-applied",
+            ].includes(id)
           ) {
             const dir = resolve(qa, "../../.local/review-gallery");
             await mkdir(dir, { recursive: true });

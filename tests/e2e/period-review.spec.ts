@@ -157,6 +157,16 @@ for (const style of styles) {
         onSize: async () => {
           await expect(result).toBeInViewport({ ratio: 1 });
           await expect(series).toBeInViewport({ ratio: 1 });
+          const lines = await page
+            .locator("[data-analytics-stat=recovery] th")
+            .evaluate((th) => {
+              const text = document.createRange();
+              text.selectNodeContents(th);
+              return text.getClientRects().length;
+            });
+          expect
+            .soft(lines, "no split inside the recovery label on Free")
+            .toBe(1);
           const box = await openStrength.boundingBox(),
             input = await series.boundingBox();
           expect

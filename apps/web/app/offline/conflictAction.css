@@ -1,0 +1,33 @@
+.conflict-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.conflict-actions .btn {
+  min-width: 44px;
+  min-height: 46px;
+  height: auto;
+  padding: 11px 14px;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: center;
+}
+.conflict-actions svg {
+  flex: none;
+}
+.conflict-actions :is(.btn, [tabindex]) {
+  scroll-margin-block: 92px 14px;
+}
+.conflict-actions p[tabindex] {
+  border-radius: 6px;
+}
+.conflict-actions :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.conflict-actions .conflict-row {
+  color: var(--ink);
+  font-weight: 720;
+}

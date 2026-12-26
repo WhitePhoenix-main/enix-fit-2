@@ -1,5 +1,6 @@
 // Keep only the two anonymous postbuild snapshots in .local.
-// node tests/release/rollback.mjs save 17 | save 18 | check
+// node tests/release/rollback.mjs save 17 | save 18 | check | review
+// review compares the immutable Stage 18 snapshot to the local build in memory.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -91,7 +92,7 @@ function validate({ build, assets }) {
   };
 }
 
-function save(stage) {
+function snapshot() {
   const read = (file) => readFileSync(join(root, file));
   const assets = {};
   const build = read(".next/BUILD_ID").toString("utf8").trim();
@@ -120,13 +121,17 @@ function save(stage) {
     assets[path] = read("public" + path).toString("base64");
   assert.equal(assets[table], index.toString("base64"));
   assert.equal(build, read(".next/BUILD_ID").toString("utf8").trim());
-  const payload = { build, assets };
-  const { id } = validate(payload);
+  return { build, assets };
+}
+
+function save(stage) {
+  const payload = snapshot();
+  const { id, build, digests } = validate(payload);
   const sha256 = hash(JSON.stringify(payload));
   writeFileSync(archive(stage), JSON.stringify({ sha256, payload }), {
     flag: "wx",
   });
-  console.log({ stage, build, id, files: files.length, sha256 });
+  console.log({ stage, build, id, files: Object.keys(digests).length, sha256 });
 }
 
 function load(stage) {
@@ -277,9 +282,9 @@ async function checkOffline(context, origin, release, route) {
   }
 }
 
-async function check() {
-  const old = load("17");
-  const candidate = load("18");
+async function check(review = false) {
+  const old = load(review ? "18" : "17");
+  const candidate = review ? validate(snapshot()) : load("18");
   assert.notEqual(old.id, candidate.id, "Use distinct postbuild releases");
   assert.notEqual(
     old.digests[shell],
@@ -423,7 +428,11 @@ async function check() {
     }
     await active.close();
     await context.close();
-    console.log("OK · anonymous PWA 17 → 18 → 17");
+    console.log(
+      review
+        ? "OK · anonymous PWA 18 → review → 18"
+        : "OK · anonymous PWA 17 → 18 → 17",
+    );
   } finally {
     try {
       await browser?.close();
@@ -437,4 +446,5 @@ async function check() {
 const [action, stage] = process.argv.slice(2);
 if (action === "save" && ["17", "18"].includes(stage)) save(stage);
 else if (action === "check" && !stage) await check();
-else throw new Error("Expected save 17, save 18, or check");
+else if (action === "review" && !stage) await check(true);
+else throw new Error("Expected save 17, save 18, check or review");

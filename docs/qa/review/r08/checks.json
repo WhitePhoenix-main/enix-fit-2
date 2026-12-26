@@ -1,0 +1,194 @@
+{
+  "review": "R00–R08",
+  "date": "2026-12-26",
+  "base": "7b6e79b9",
+  "scope": "Локальный Development API, синтетические записи и изолированные хранилища. Закрытая проверка владельцем и физические устройства в подсчёты не входят.",
+  "build": {
+    "dotnet": "Debug и Release",
+    "openapi": "генерация и сравнение контракта",
+    "web": "Next.js с оболочкой из 34 ресурсов",
+    "typecheck": true,
+    "storybook": true
+  },
+  "dotnet": {
+    "passed": 331,
+    "failed": 0,
+    "skipped": 0,
+    "postgres": "18.7",
+    "s3": "rclone"
+  },
+  "vitest": {
+    "passed": 494,
+    "failed": 0,
+    "skipped": 0,
+    "files": 39
+  },
+  "chromium": {
+    "command": "npm run e2e:full",
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0,
+    "durationMinutesRounded": 7.2,
+    "png": 2387,
+    "groups": {
+      "live": {
+        "passed": 39,
+        "failed": 0,
+        "skipped": 0,
+        "files": {
+          "account.spec.ts": 1,
+          "analytics.spec.ts": 2,
+          "billing.spec.ts": 1,
+          "body.spec.ts": 1,
+          "coach.spec.ts": 2,
+          "engine.spec.ts": 6,
+          "home.spec.ts": 2,
+          "library.spec.ts": 1,
+          "offline.spec.ts": 8,
+          "pilot.spec.ts": 2,
+          "planner.spec.ts": 1,
+          "programs.spec.ts": 4,
+          "social.spec.ts": 1,
+          "status.spec.ts": 1,
+          "training.spec.ts": 2,
+          "training-advanced.spec.ts": 1,
+          "transfer.spec.ts": 1,
+          "visitor.spec.ts": 2
+        }
+      },
+      "liveAssert": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "files": {
+          "pwa.spec.ts": 1
+        }
+      },
+      "fixture": {
+        "passed": 145,
+        "failed": 0,
+        "skipped": 0,
+        "files": {
+          "account.spec.ts": 1,
+          "account-layout.spec.ts": 12,
+          "account-navigation.spec.ts": 6,
+          "analytics-layout.spec.ts": 4,
+          "billing-layout.spec.ts": 4,
+          "body-layout.spec.ts": 4,
+          "catalog-review.spec.ts": 9,
+          "coach-layout.spec.ts": 4,
+          "engine-layout.spec.ts": 8,
+          "engine-states.spec.ts": 11,
+          "home-layout.spec.ts": 12,
+          "library-layout.spec.ts": 8,
+          "offline-layout.spec.ts": 9,
+          "period-review.spec.ts": 8,
+          "planner-layout.spec.ts": 4,
+          "programs-layout.spec.ts": 4,
+          "pwa.spec.ts": 1,
+          "social-layout.spec.ts": 4,
+          "status.spec.ts": 1,
+          "summary.spec.ts": 8,
+          "training-board.spec.ts": 4,
+          "training-editor.spec.ts": 5,
+          "training-layout.spec.ts": 9,
+          "transfer-layout.spec.ts": 4,
+          "visitor.spec.ts": 1
+        }
+      },
+      "web": {
+        "passed": 58,
+        "failed": 0,
+        "skipped": 0,
+        "files": {
+          "concepts.spec.ts": 32,
+          "home-concepts.spec.ts": 7,
+          "pwa.spec.ts": 4,
+          "seo.spec.ts": 3,
+          "visitor.spec.ts": 6,
+          "website.spec.ts": 6
+        }
+      },
+      "carbon": {
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "files": {
+          "carbon.spec.ts": 12
+        }
+      }
+    },
+    "explanation": {
+      "live": "Сценарии с реальным API, включая управляемые сбои и локальный имитатор прав",
+      "liveAssert": "Проверка PWA с ответами реальных CSRF, профиля и liveness",
+      "fixture": "Подставленные ответы и контрольные состояния",
+      "web": "Публичные страницы, демонстрации, оболочка и SEO без проверки фактов аккаунта через API",
+      "carbon": "Сравнение с исходными эталонами"
+    }
+  },
+  "mobile": {
+    "physical": false,
+    "iphone13WebKitHttps": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "source": "API"
+    },
+    "iphone13WebKitOffline": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "source": "Подставленные начальные GET"
+    },
+    "pixel5Chromium": {
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "source": "API"
+    }
+  },
+  "gallery": {
+    "cases": 122,
+    "views": 3416,
+    "originals": 186,
+    "external": 0,
+    "homeViews": 6,
+    "comparisons": 51,
+    "walkthrough": {
+      "kg": 13,
+      "lb": 13
+    },
+    "profilesPerCase": 28
+  },
+  "liveFree": [
+    {
+      "locale": "ru",
+      "theme": "dark",
+      "unit": "kg",
+      "plan": 50,
+      "singleUse": 52.5,
+      "workouts": 3,
+      "workingSets": 6,
+      "volume": 2230
+    },
+    {
+      "locale": "en",
+      "theme": "light",
+      "unit": "lb",
+      "plan": 110,
+      "singleUse": 115,
+      "workouts": 3,
+      "workingSets": 6,
+      "volume": 4900
+    }
+  ],
+  "coachRevocationObservedMs": 2332,
+  "stand": {
+    "command": "pwsh -NoProfile -File ./infrastructure/review.ps1 -Check",
+    "probeWindowSeconds": 75,
+    "successfulFreshConnections": 24,
+    "ready200": 24
+  },
+  "populationMetric": null
+}

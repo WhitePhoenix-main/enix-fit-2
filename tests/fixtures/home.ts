@@ -42,12 +42,20 @@ export function homeExample(
     s.status = "completed";
     s.finishedAt = new Date(Date.parse(at) + 52 * 60000).toISOString();
     s.revision = 7;
-    s.data.entries.forEach((e) =>
-      e.sets.forEach((set) => {
+    // The sample day's goals have no weight. Only its completed facts do.
+    for (const entry of s.data.entries) {
+      const exercise = library.exercises.find(
+        (ex) => ex.id === entry.exerciseId,
+      );
+      for (const set of entry.sets) {
         set.done = true;
         set.reps = 8;
-      }),
-    );
+        if (exercise?.media === "goblet")
+          set.weight = s.unit === "kg" ? 20 : 45;
+        if (exercise?.media === "dumbbellRdl")
+          set.weight = s.unit === "kg" ? 12.5 : 25;
+      }
+    }
     return s;
   }
   const a = session(0, "2026-12-07T10:00:00Z");

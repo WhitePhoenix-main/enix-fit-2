@@ -17,6 +17,7 @@ import {
 import { Button, Field, Notice, Panel, Sheet } from "@enix/ui";
 import {
   libraryText,
+  offlineText,
   workoutText,
   programText,
   reportText,
@@ -58,7 +59,7 @@ type Props = {
   session: WorkoutSession;
   history: WorkoutSession[];
   busy: boolean;
-  queued: boolean;
+  hasSyncStatus: boolean;
   blocked: boolean;
   send: (cmd: WorkoutCommand) => Promise<WorkoutSession | undefined>;
   onClose: () => void;
@@ -154,7 +155,7 @@ export function Active({
   history,
   profile,
   busy,
-  queued,
+  hasSyncStatus,
   blocked,
   send,
   onClose,
@@ -398,10 +399,10 @@ export function Active({
             t.pending
           ) : paused ? (
             t.paused
-          ) : !blocked ? (
+          ) : !blocked && !hasSyncStatus ? (
             <>
               <Check size={15} />
-              {queued ? t.local : t.saved}
+              {offlineText[locale].synced}
             </>
           ) : null}
         </span>

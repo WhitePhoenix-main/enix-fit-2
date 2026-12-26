@@ -26,6 +26,7 @@ export { workoutText, type WorkoutText } from "./training";
 export { summaryText } from "./summary";
 export { editorText } from "./editor";
 export { offlineText } from "./offline";
+export { conflictActionText } from "./conflictAction";
 export { programText } from "./programs";
 export { builderText } from "./builder";
 export { scheduleText } from "./schedule";

@@ -5,7 +5,7 @@ import {
   ChevronRight,
   CloudCheck,
   CloudOff,
-  WifiOff,
+  Smartphone,
 } from "lucide-react";
 import { Panel } from "@enix/ui";
 import type { Profile, ProgramView } from "@enix/api-client";
@@ -23,7 +23,7 @@ export function DeviceAccess({ state }: { state: AccountState }) {
   const t = homeText[locale],
     o = offlineText[locale];
   const ready = !!device && canOpenOffline(device.grant);
-  const Icon = ready ? CloudCheck : device ? CloudOff : WifiOff;
+  const Icon = ready ? CloudCheck : device ? CloudOff : Smartphone;
   return (
     <a
       className="home-device"

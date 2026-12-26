@@ -7,7 +7,7 @@ export default defineConfig(base, {
   projects: [
     {
       name: "pixel",
-      testMatch: "offline.spec.ts",
+      testMatch: /[\\/](offline|pilot)\.spec\.ts$/,
       use: { ...devices["Pixel 5"] },
     },
     {

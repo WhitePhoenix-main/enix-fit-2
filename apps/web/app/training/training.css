@@ -666,3 +666,65 @@
     padding-block: 4px;
   }
 }
+
+/* Short phone viewports include the browser chrome. Keep the next working
+   set above the fixed navigation even while the rest timer is running. */
+@media (max-width: 739px) and (max-height: 779px) {
+  .account-frame:has(.active-session[data-session="active"]) {
+    & .mobile-header {
+      min-height: 52px;
+    }
+    & .account-main {
+      padding-top: 10px;
+    }
+    & .sync-status {
+      margin-bottom: 10px;
+    }
+    & .sync-status[data-sync="queued"] {
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    & .sync-status[data-sync="queued"] [role="status"] > span {
+      display: flex;
+      align-items: baseline;
+      gap: 2px 12px;
+      flex-wrap: wrap;
+    }
+    & .training-head > div {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 3px 8px;
+    }
+    & .training-head p {
+      font-size: 13px;
+      margin-bottom: 0;
+    }
+    & .training-head h1 {
+      order: -1;
+      font-size: 24px;
+    }
+    & .work-controls {
+      min-height: 56px;
+      padding-block: 5px;
+      row-gap: 4px;
+    }
+    & .rest-clock {
+      min-height: 44px;
+      padding-block: 0;
+    }
+    & .record-status {
+      margin: 6px 0 9px;
+    }
+    & .set-board {
+      padding-block: 10px;
+      gap: 5px;
+    }
+    & .plan-targets {
+      padding-block: 3px;
+    }
+  }
+}

@@ -15,7 +15,13 @@ import {
 } from "@enix/i18n";
 import { Panel, Button } from "@enix/ui";
 import { duration, message, goalRows } from "../planner/plannerModel";
-import { activity, civilDay, hasSetDetails, type Begin } from "./coachModel";
+import {
+  activity,
+  civilDay,
+  hasSetDetails,
+  workoutOrder,
+  type Begin,
+} from "./coachModel";
 import { SetDetails } from "./SetDetails";
 import { stamp, Scopes, Identity } from "./Book";
 import { Proposal, Upcoming } from "./Proposal";
@@ -122,7 +128,8 @@ function Results({ room, profile, begin, focusWorkout, reload }: Props) {
   const { locale } = profile,
     t = coachText[locale],
     s = scheduleText[locale],
-    stats = activity(room);
+    stats = activity(room),
+    order = workoutOrder(room.workouts);
   const { link } = room;
   const [expanded, expand] = useState<string | null>(focusWorkout);
   return (
@@ -155,6 +162,7 @@ function Results({ room, profile, begin, focusWorkout, reload }: Props) {
           {room.workouts.map((w) => {
             const a = room.assignments.find((row) => row.id === w.assignmentId);
             if (!a) return null;
+            const ordinal = order.get(w.id);
             const comments = room.messages.filter((m) => m.workoutId === w.id);
             return (
               <details
@@ -175,6 +183,13 @@ function Results({ room, profile, begin, focusWorkout, reload }: Props) {
                       <time dateTime={w.date}>{civilDay(w.date, locale)}</time>{" "}
                       · <bdi>{a.name}</bdi>
                     </strong>
+                    {ordinal && (
+                      <span data-coach-ordinal>
+                        {t.ordinal
+                          .replace("{index}", String(ordinal.index))
+                          .replace("{total}", String(ordinal.total))}
+                      </span>
+                    )}
                     <span className="cw-sub">
                       {t.done} {w.completedSets} / {w.plannedSets} · {t.reps}{" "}
                       {w.reps}

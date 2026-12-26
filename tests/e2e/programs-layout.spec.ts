@@ -178,6 +178,30 @@ async function layout(
         );
         const doc = document.documentElement;
         const issues: string[] = [];
+        for (const motion of document.querySelectorAll(
+          ".pb-thumb .motion.compact",
+        )) {
+          const box = motion.parentElement!.getBoundingClientRect();
+          const item = motion.getBoundingClientRect();
+          if (
+            item.left < box.left - 1 ||
+            item.right > box.right + 1 ||
+            item.top < box.top - 1 ||
+            item.bottom > box.bottom + 1
+          ) {
+            issues.push(
+              "cropped motion " +
+                item.width +
+                "×" +
+                item.height +
+                " in " +
+                box.width +
+                "×" +
+                box.height,
+            );
+            break;
+          }
+        }
         if (doc.scrollWidth > doc.clientWidth)
           issues.push(
             "document +" + (doc.scrollWidth - doc.clientWidth) + "px",
@@ -320,6 +344,9 @@ for (const locale of ["ru", "en"] as const) {
         catalog.length,
       );
       await layout(page, info, user, "picker");
+      await expect(
+        page.locator(".pb-thumb .motion.compact").first(),
+      ).toBeVisible();
       expect(errors).toEqual([]);
     });
   }

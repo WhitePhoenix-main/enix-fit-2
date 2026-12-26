@@ -66,7 +66,23 @@
       #cases span { color: var(--muted); white-space: nowrap; flex: none }
       #cases [aria-current] { background: var(--accent-bg) }
       #cases [aria-current], #cases [aria-current] span { color: var(--accent); font-weight: 800 }
-      #pick { width: 100%; min-width: 0; text-overflow: ellipsis }
+      #stage, #pick { width: 100%; min-width: 0; text-overflow: ellipsis }
+      #stage { margin-bottom: 12px }
+      .line, #pager { display: flex; align-items: center; gap: 12px }
+      .line { justify-content: space-between }
+      #pager a {
+        min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 11px;
+        background: var(--surface); display: grid; place-items: center;
+        font: 700 21px/1 "Segoe UI", sans-serif;
+      }
+      #pager a:not([href]) { visibility: hidden }
+      #position { font-size: 13px; font-weight: 700; color: var(--muted) }
+      #cases span:empty { display: none }
+      @media (max-width: 520px) {
+        #modes a { padding-inline: 5px; font-size: 13px }
+        #pager { gap: 8px }
+        .line { min-height: 32px }
+      }
       h1 {
         font: 800 clamp(28px, 3.2vw, 48px)/1.13 "Roboto Condensed Variable", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
         letter-spacing: -.035em; margin: 7px 0;
@@ -75,7 +91,7 @@
       article, figure, aside { min-width: 0 }
       p, .meta { color: var(--muted) }
       p { max-width: 76ch }
-      #devices, #compare { margin-top: 16px }
+      #devices, #runs, #compare { margin-top: 16px }
       #compare { width: 100% }
       #compare button { flex: 1; background: transparent; border: 0; color: var(--muted) }
       #compare button[aria-pressed="true"] { background: var(--surface); color: var(--accent) }
@@ -105,7 +121,7 @@
         #modes { order: 1; width: 100% }
         .switch a { flex: 1 1 auto; padding: 6px 10px }
       }
-      @media (max-width: 999px) { #cases { display: none } }
+      @media (max-width: 999px) { #cases, #stage { display: none } }
       @media (max-width: 679px) {
         .pair[data-current="before"] figure:last-child,
         .pair[data-current="after"] figure:first-child { display: none }
@@ -124,6 +140,7 @@
         main:not(.homes) { grid-template-columns: clamp(240px, 21vw, 300px) minmax(0, 1fr) }
         aside { position: sticky; top: var(--gap); border-right: 1px solid var(--line); padding-right: 12px }
         #pick { display: none }
+        #stage:not([hidden]) + #cases { max-height: calc(100dvh - 2 * var(--gap) - 60px) }
       }
     </style>
     <script src="shots.js"></script>
@@ -139,6 +156,7 @@
       <nav class="switch" id="modes">
         <a id="changes"></a>
         <a href="#homes" id="options"></a>
+        <a id="flow"></a>
       </nav>
       <div class="actions">
         <button id="language"></button>
@@ -152,18 +170,30 @@
     </header>
     <main>
       <aside>
+        <select id="stage"></select>
         <nav id="cases"></nav>
         <select id="pick"></select>
       </aside>
       <article>
         <div aria-live="polite">
-          <div id="step"></div>
+          <div class="line">
+            <div id="step"></div>
+            <nav id="pager">
+              <a id="prev">←</a>
+              <span id="position"></span>
+              <a id="next">→</a>
+            </nav>
+          </div>
           <h1 id="title"></h1>
           <p id="note"></p>
         </div>
         <nav class="switch" id="devices">
           <a id="phone" href="#homes"></a>
           <a id="desktop" href="#homes-desktop"></a>
+        </nav>
+        <nav class="switch" id="runs" hidden>
+          <a id="kilograms"></a>
+          <a id="pounds">EN · lb</a>
         </nav>
         <div class="switch" id="compare" role="group">
           <button id="before"></button>
@@ -193,7 +223,18 @@
       const search = new URLSearchParams(location.search);
       let language = search.get("lang") === "en" ? 1 : 0;
       let light = search.has("theme") ? search.get("theme") === "light" : matchMedia("(prefers-color-scheme: light)").matches;
-      let selected = pairs[0];
+      const pilot = pairs.filter((row) => row.id.startsWith("pilot-"));
+      const pounds = pairs.filter((row) => row.id.startsWith("pounds-"));
+      const changes = pairs.filter((row) => !pilot.includes(row) && !pounds.includes(row));
+      const names = {
+        R00: ["Сравнение", "Comparison"], R01: ["Главная", "Home"],
+        R02: ["Запись", "Logging"], R03: ["Итог", "Summary"],
+        R04: ["Программы", "Programs"], R05: ["Прогресс", "Progress"],
+        R06: ["Тренер", "Coach"], R07: ["Сайт и тарифы", "Site and plans"],
+        R08: ["Проверки", "Checks"],
+      };
+      let selected = changes[0];
+      let lastChange = changes[0];
       const t = (ru, en) => language ? en : ru;
       const active = (node, selected) => selected ? node.setAttribute("aria-current", "page") : node.removeAttribute("aria-current");
       const label = (id, name) => $(id).setAttribute("aria-label", name);
@@ -245,7 +286,8 @@
         img.alt = caption;
         img.onload = () => {
           size.textContent = img.naturalWidth + " × " + img.naturalHeight;
-          figure.style.maxWidth = img.naturalWidth + "px";
+          const mobile = /\/(iphone|pixel)-/.test(image);
+          figure.style.maxWidth = (mobile ? Math.min(img.naturalWidth, 490) : img.naturalWidth) + "px";
         };
         img.onerror = () => { size.textContent = t("Нет файла", "Missing file"); };
         img.src = image;
@@ -272,19 +314,39 @@
         const hash = location.hash.slice(1);
         const desktop = hash === "homes-desktop";
         const home = !!homes.length && (hash === "homes" || desktop || !pairs.length);
-        if (!home) selected = pairs.find((pair) => pair.id === hash) || pairs[0];
+        if (!home) selected = pairs.find((pair) => pair.id === hash) || changes[0];
         const row = selected;
+        const lb = pounds.includes(row);
+        const story = !home && (lb || pilot.includes(row));
+        if (!story && !home) lastChange = row;
+        const list = !story ? changes : lb ? pounds : pilot;
+        const at = list.indexOf(row);
+        $("pager").hidden = home || list.length < 2;
+        $("position").textContent = (at + 1) + " / " + list.length;
+        for (const [id, target] of [["prev", list[at-1]], ["next", list[at+1]]]) {
+          if (target) $(id).href = "#" + target.id;
+          else $(id).removeAttribute("href");
+        }
         const title = home ? t("Три варианта главной", "Three home screens") : row?.title[language] ?? t("Снимков пока нет", "No screenshots yet");
         document.title = title + " · Enix Fit";
         $("title").textContent = title;
         $("step").textContent = "CARBON · " + (home ? "R01" : row?.stage ?? "ENIX FIT");
         $("note").textContent = home ? t("Во всех вариантах одни и те же тестовые данные.", "All three layouts use the same test data.") : row?.note[language] ?? "";
-        active($("changes"), !home);
+        active($("changes"), !home && !story);
+        active($("flow"), story);
+        $("flow").hidden = !pilot.length;
         active($("options"), home);
-        $("changes").href = "#" + (row?.id ?? "");
+        $("changes").href = "#" + (lastChange?.id ?? "");
         $("modes").hidden = !homes.length || !pairs.length;
         document.querySelector("aside").hidden = home || !pairs.length;
         $("devices").hidden = !home;
+        $("runs").hidden = !story || !pounds[at] || !pilot[at];
+        if (!$("runs").hidden) {
+          active($("kilograms"), !lb);
+          active($("pounds"), lb);
+          $("kilograms").href = "#" + pilot[at].id;
+          $("pounds").href = "#" + pounds[at].id;
+        }
         $("compare").hidden = home || !row?.before;
         if (row?.id !== main.dataset.view) compare("after");
         main.classList.toggle("homes", home || !pairs.length);
@@ -301,8 +363,34 @@
             shot(item[key], null, name, name + " · " + $(key).textContent);
           }
         } else if (row) {
+          $("stage").hidden = story;
+          $("stage").value = row.stage;
+          const group = !story ? row.stage : lb ? "pounds" : "pilot";
+          if ($("cases").dataset.group !== group) {
+            $("cases").dataset.group = group;
+            $("cases").replaceChildren();
+            $("pick").replaceChildren();
+            for (const item of list) {
+              const name = item.title[language];
+              $("pick").add(new Option(story ? name : item.stage + " · " + name, item.id));
+              if (!story && item.stage !== row.stage) continue;
+              const a = create("a");
+              a.href = "#" + item.id;
+              a.append(create("span", story ? "" : item.stage), name);
+              $("cases").append(a);
+            }
+          }
           $("pick").value = row.id;
           for (const a of $("cases").children) active(a, a.hash === "#" + row.id);
+          const nav = $("cases");
+          const current = nav.querySelector("[aria-current]");
+          if (current && nav.clientHeight) {
+            const box = current.getBoundingClientRect();
+            const top = nav.getBoundingClientRect().top;
+            const bottom = Math.min(innerHeight, top + nav.clientHeight);
+            if (box.top < top + 6 || box.bottom > bottom - 6)
+              nav.scrollTop += box.top - top - (bottom - top - box.height) / 2;
+          }
           if (row.before) {
             $("images").className = "pair";
             const before = t("До", "Before");
@@ -321,29 +409,32 @@
         label("cases", t("Изменения", "Changes"));
         label("pick", t("Экран", "Screen"));
         label("devices", t("Устройство", "Device"));
+        label("runs", t("Язык и единицы в тестовом дневнике", "Test journal language and units"));
+        $("kilograms").textContent = t("RU · кг", "RU · kg");
         label("frame", t("Снимок", "Screenshot"));
         label("compare", t("Сравнить снимки", "Compare screenshots"));
         $("before").textContent = t("До", "Before");
         $("after").textContent = t("После", "After");
         $("changes").textContent = t("Изменения", "Changes");
-        $("options").textContent = t("Варианты главной", "Home layouts");
+        $("options").textContent = t("Главная", "Home layouts");
+        $("flow").textContent = t("Сценарий", "Walkthrough");
+        if (pilot.length) $("flow").href = "#" + pilot[0].id;
+        label("stage", t("Этап ревью", "Review stage"));
+        label("pager", t("Листать экраны", "Browse screens"));
+        label("prev", t("Предыдущий экран", "Previous screen"));
+        label("next", t("Следующий экран", "Next screen"));
         $("phone").textContent = t("Телефон", "Phone");
         $("desktop").textContent = t("Компьютер", "Desktop");
         $("close").textContent = t("Закрыть", "Close");
         $("open").textContent = t("Файл ↗", "File ↗");
-        $("cases").replaceChildren();
-        $("pick").replaceChildren();
-        for (const row of pairs) {
-          const name = row.title[language];
-          const a = create("a");
-          a.href = "#" + row.id;
-          a.append(create("span", row.stage), name);
-          $("cases").append(a);
-          $("pick").add(new Option(row.stage + " · " + name, row.id));
-        }
+        delete $("cases").dataset.group;
+        $("stage").replaceChildren();
+        for (const stage of new Set(changes.map((row) => row.stage)))
+          $("stage").add(new Option(stage + " · " + names[stage][language], stage));
         theme();
         show();
       }
+      $("stage").onchange = () => { location.hash = changes.find((row) => row.stage === $("stage").value).id; };
       $("pick").onchange = () => { location.hash = $("pick").value; };
       $("before").onclick = () => compare("before");
       $("after").onclick = () => compare("after");

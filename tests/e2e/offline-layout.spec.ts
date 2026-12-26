@@ -1,3 +1,8 @@
+import { capture } from "./capture";
+import { checkCurrent } from "./current-set";
+import { reviewMatrix, styles } from "./review-layout";
+import { offlineText } from "../../packages/i18n/offline";
+import { workout, profile } from "./training-fixture";
 import { AxeBuilder } from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -317,3 +322,191 @@ test("S01 · offline mobile shell keeps encrypted sets across windows with synth
     }),
   ).toBe(true);
 });
+
+// Use the actual encrypted store and uploader. Only the API replies are fixtures.
+// The first write runs out of space. The retry stays offline until a server edit
+// arrives on the same row, alongside a warm-up and other, unchanged exercises.
+for (const style of styles) {
+  test(
+    "R08 · sync states and a named choice · " +
+      style.locale +
+      " · " +
+      style.theme,
+    async ({ page, context }, info) => {
+      const { locale, unit } = style,
+        ru = locale === "ru";
+      const text = offlineText[locale];
+      const user = { ...profile, ...style };
+      const date = "2026-12-26T10:18:12.000Z";
+      const until = "2026-12-27T10:00:00.000Z";
+      await page.clock.setFixedTime(new Date(date));
+      const local = workout(
+        "active",
+        ru
+          ? "Силовая тренировка · первое занятие"
+          : "Strength training · first workout",
+        "2026-12-26T10:10:00.000Z",
+      );
+      local.unit = unit;
+      local.data.restUntil = null;
+      const bench = local.data.entries[0]!;
+      bench.sets[0]!.kind = "warmup";
+      bench.sets[0]!.weight = 20;
+      bench.sets[1]!.weight = 30;
+      const remote = structuredClone(local);
+      remote.revision++;
+      remote.data.entries[0]!.sets[1]!.weight = 60;
+      let active = local;
+      const errors: string[] = [];
+      const calls: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.name));
+      await mockAccount(page, user);
+      await page.route("**/api/v1/offline/access", (route) =>
+        route.fulfill({
+          json: {
+            userId: user.id,
+            signedInAt: "2026-12-26T10:00:00.000Z",
+            validUntil: until,
+            serverTime: date,
+          },
+        }),
+      );
+      await page.route("**/api/v1/auth/csrf", (route) =>
+        route.fulfill({ json: { id: user.id, token: "fixture" } }),
+      );
+      await page.route("**/api/v1/training", (route) =>
+        route.fulfill({ json: { userId: user.id, active, history: [] } }),
+      );
+      await page.route("**/api/v1/training/" + local.id, (route) =>
+        route.fulfill({ json: remote }),
+      );
+      await page.route("**/api/v1/training/operations", (route) => {
+        calls.push(route.request().method());
+        return route.fulfill({ status: 409, json: { code: "stale_revision" } });
+      });
+      const check = reviewMatrix({ page, info, group: "sync", style });
+      await page.goto("/#home");
+      const status = page.locator("[data-sync]");
+      const access = page.locator("[data-home-offline]");
+      await expect(access).toHaveAttribute("data-home-offline", "setup");
+      await access.press("Enter");
+      await expect(page).toHaveURL(/#profile\/device$/);
+      await page.locator("[data-enable-offline]").click();
+      const phrase = randomUUID();
+      await page.locator("[name=passphrase]").fill(phrase);
+      await page.locator("[name=repeatPhrase]").fill(phrase);
+      await page.locator("[data-create-vault]").click();
+      await expect(page.locator("[data-device-ready]")).toBeVisible({
+        timeout: 35000,
+      });
+      await page.locator("nav [data-section=home]").click();
+      await expect(page.locator("[name=passphrase]")).toHaveCount(0);
+      await expect(access).toHaveAttribute("data-home-offline", "ready");
+      await expect(access.locator("time")).toHaveAttribute("datetime", until);
+      await expect(access).toContainText(text.until);
+      await expect(status).toHaveAttribute("data-sync", "ready");
+      await expect(status).toContainText(text.synced);
+      await check("ready", {
+        root: page.getByRole("main"),
+        controls: "[data-home-offline],[data-home-resume]",
+        onSize: async () => {
+          await expect(access).toBeInViewport({ ratio: 1 });
+          await expect(page.locator("[data-home-resume]")).toBeInViewport({
+            ratio: 1,
+          });
+        },
+      });
+      await page.locator("[data-home-resume]").click();
+      const draft = page.locator(".working-set").nth(1);
+      await expect(draft).toContainText("30");
+      await context.setOffline(true);
+      await expect(status).toContainText(text.offline);
+      await draft.locator(".edit-line").click();
+      const sheet = page.getByRole("dialog");
+      await sheet.locator("[name=weight]").fill("40");
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (
+          this: IDBObjectStore,
+          value: unknown,
+          key?: IDBValidKey,
+        ) {
+          if (this.name === "entries") {
+            IDBObjectStore.prototype.put = put;
+            throw new DOMException("Test quota", "QuotaExceededError");
+          }
+          return put.apply(this, key === undefined ? [value] : [value, key]);
+        };
+      });
+      await sheet
+        .getByRole("button", { name: ru ? "Черновик" : "Draft", exact: true })
+        .click();
+      const warning = page.getByRole("main").getByRole("alert");
+      await expect(warning).toBeVisible();
+      await expect(status).toHaveAttribute("data-pending", "0");
+      await expect(draft).toContainText("30");
+      await check("failed", {
+        root: page.getByRole("main"),
+        controls: '[role="alert"] button',
+        onSize: async () =>
+          await expect(warning.getByRole("button")).toBeInViewport({
+            ratio: 1,
+          }),
+      });
+      await expect
+        .soft(status)
+        .toContainText(ru ? "Не сохранено" : "Not saved", { timeout: 900 });
+      await warning.getByRole("button").click();
+      await expect(status).toHaveAttribute("data-pending", "1");
+      await expect(status).toContainText(text.offline);
+      await expect(status).not.toContainText(text.synced);
+      await expect(draft).toContainText("40");
+      await expect(warning).toHaveCount(0);
+      expect(calls).toEqual([]);
+      await check("queued", {
+        root: page.getByRole("main"),
+        controls: ".edit-line,.check-line",
+      });
+      for (const [width, height] of [
+        [390, 664],
+        [393, 727],
+      ] as const) {
+        const name = `queued-${style.theme}-${style.locale}-${width}x${height}`;
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await capture(page, `test-results/sync/${name}`, { width, height });
+        await checkCurrent(page, name);
+      }
+      active = remote;
+      await context.setOffline(false);
+      await expect(status).toHaveAttribute("data-sync", "conflict", {
+        timeout: 15000,
+      });
+      await status.getByRole("button").press("Enter");
+      const choice = page.locator("[data-keep-remote]");
+      const mine = page.locator("[data-keep-local]");
+      const value = ru ? /60\s*кг.*сервер/i : /60\s*lb.*server/i;
+      const own = ru ? /40\s*кг.*устройств/i : /40\s*lb.*device/i;
+      await expect(page.locator(".conflict-version")).toHaveCount(2);
+      await check("compare", { root: sheet, controls: "button" });
+      await expect.soft(mine).toHaveAccessibleName(own, { timeout: 850 });
+      await expect.soft(choice).toHaveAccessibleName(value, { timeout: 850 });
+      await choice.press("Enter");
+      const confirm = page.locator("[data-confirm-version]");
+      await expect.soft(confirm).toHaveAccessibleName(value, { timeout: 850 });
+      await check("confirm", { root: sheet, controls: "button" });
+      await confirm.press("Enter");
+      await expect(sheet).toHaveCount(0);
+      await expect(status).toHaveAttribute("data-sync", "ready");
+      await expect(status).toHaveAttribute("data-pending", "0");
+      await expect(status).toContainText(text.synced);
+      await expect(draft).toContainText("60");
+      await check("synced", {
+        root: page.getByRole("main"),
+        controls: ".edit-line,.check-line",
+      });
+      expect(calls).toEqual(["POST"]);
+      expect(errors).toEqual([]);
+    },
+  );
+}

@@ -1,3 +1,4 @@
+import { checkCurrent } from "./current-set";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { Profile, WorkoutSession } from "@enix/api-client";
@@ -246,6 +247,21 @@ for (const locale of ["ru", "en"] as const) {
       const edit = sets.nth(1).locator(".edit-line");
       await expect(edit).toHaveAccessibleName(new RegExp(t.set + " 2"));
       await layout(page, info, "active", user);
+      for (const [width, height] of [
+        [390, 664],
+        [393, 727],
+      ] as const) {
+        const name = `short-${theme}-${locale}-${width}x${height}`;
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await capture(page, `test-results/training/${name}`, { width, height });
+        await checkCurrent(page, name);
+        if (width === 390) await audit(page, info, name);
+      }
+      await expect(page.locator('.record-status [role="status"]')).toHaveText(
+        locale === "ru" ? "Синхронизировано" : "Synced",
+        { timeout: 900 },
+      );
 
       await edit.click();
       await expect(dialog).toHaveAccessibleName(t.set + " 2");

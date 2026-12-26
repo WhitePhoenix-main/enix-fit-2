@@ -38,7 +38,7 @@ function repLabel(value: number, locale: Locale) {
 }
 
 function loadLabel(load: string, locale: Locale) {
-  const loads = libraryText[locale].loads;
+  const loads = summaryText[locale].volume;
   return loads[load as keyof typeof loads];
 }
 
@@ -250,7 +250,12 @@ export function Summary({ session, journal, state, close }: Props) {
           </div>
         </dl>
         <section className="summary-volume">
-          <h3>{label.measured}</h3>
+          <h3>
+            {label.measured}
+            {result.volumes.some((row) => row.work !== null) && (
+              <small>{label.formula}</small>
+            )}
+          </h3>
           {result.volumes.length ? (
             <dl>
               {result.volumes.map((row) => (

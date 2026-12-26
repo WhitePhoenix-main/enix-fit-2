@@ -178,6 +178,9 @@
   font-weight: 640;
   width: 34%;
 }
+.stats-table:has(thead th:nth-child(2):last-child) th:first-child {
+  width: 52%;
+}
 .stats-table thead th,
 .stats-bin {
   font-size: 12px;

@@ -96,6 +96,20 @@
 .summary-next-goal {
   align-items: center;
 }
+.summary-volume h3 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 8px;
+}
+.summary-volume h3 small {
+  color: var(--muted);
+  font:
+    600 12px / 1.4 "Manrope Variable",
+    sans-serif;
+  letter-spacing: normal;
+}
 .summary-volume dd,
 .summary-next-goal strong,
 .summary-comparison strong {

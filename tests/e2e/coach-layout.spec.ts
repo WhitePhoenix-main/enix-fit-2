@@ -135,11 +135,11 @@ for (const locale of ["ru", "en"] as const)
               id: id(),
               assignmentId,
               revision: 5,
-              date: "2026-12-07",
+              date: "2026-12-09",
               unit: profile.unit,
               plannedSets: 2,
-              completedSets: 1,
-              reps: 8,
+              completedSets: 2,
+              reps: 15,
             },
           ],
           messages: [
@@ -345,6 +345,13 @@ for (const locale of ["ru", "en"] as const)
         await audit("propose", dialog);
         await cancel();
         await audit("stats", "[data-coach-stats]");
+        await expect(s("ordinal")).toHaveText(
+          ru
+            ? ["Занятие 2 из 2", "Занятие 1 из 2"]
+            : ["Workout 2 of 2", "Workout 1 of 2"],
+          { timeout: 1100 },
+        );
+        await expect(s("stats")).not.toContainText(ru ? "52,5 кг" : "115 lb");
         const workout = s('workout="' + workoutId + '"');
         await workout.locator("[data-coach-session]").click();
         await expect(s("message")).toBeVisible();

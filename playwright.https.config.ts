@@ -5,8 +5,9 @@ export default defineConfig({
   outputDir: ".local/mobile-tls",
   workers: 1,
   timeout: 90000,
-  testMatch: /[\\/](account|offline)\.spec\.ts$/,
-  grep: /register, configure|S01–S02/,
+  projects: [{ name: "iphone" }],
+  testMatch: /[\\/](account|offline|pilot)\.spec\.ts$/,
+  grep: /register, configure|S01–S02|S03 · compare the actual draft|R08 · @live Free/,
   use: {
     ...devices["iPhone 13"],
     baseURL,

@@ -593,6 +593,12 @@ test("R06 · two loads, one summary, revocable facts on an accepted assignment",
     await ui(a, "session").first().click();
     await expect(ui(a, "read-sets")).toHaveCount(0);
     await photo(a, "aggregates", "[data-coach-stats]");
+    if (observed.workouts[0]!.date === observed.workouts[1]!.date)
+      await expect(ui(a, "ordinal")).toHaveText([
+        "Занятие 2 из 2",
+        "Занятие 1 из 2",
+      ]);
+    await expect(ui(a, "stats")).not.toContainText(/(?:40|60)\s*кг/);
     await coaching(b);
     await open(b, id);
     await click(b, "permissions");

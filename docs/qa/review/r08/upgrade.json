@@ -1,0 +1,26 @@
+{
+  "result": "passed",
+  "postgres": "18.7",
+  "original": "7b6e79b9",
+  "rows": {
+    "assignment": 1,
+    "card": 2,
+    "coaching-command": 5,
+    "engine-command": 6,
+    "link": 1,
+    "program": 3,
+    "program-command": 2,
+    "schedule": 6,
+    "session": 6,
+    "version": 3,
+    "workout-command": 12
+  },
+  "unchangedSnapshotsAndReceipts": true,
+  "oldGrantExcludesSets": true,
+  "newGrantRequiredStatus": 404,
+  "oldDecisionReplay": true,
+  "oldAdjustmentStartStatus": 409,
+  "appliedVersion": "ENIX-PROG-01",
+  "planWeight": 50,
+  "actualWeight": 52.5
+}

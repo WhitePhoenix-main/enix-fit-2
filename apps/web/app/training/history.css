@@ -184,6 +184,9 @@
 .history-detail {
   overflow-wrap: anywhere;
 }
+.history-detail > .plan-stamp {
+  margin-top: 12px;
+}
 .history-stats {
   display: grid;
   grid-template-columns: 1fr 1fr minmax(0, 1.1fr);

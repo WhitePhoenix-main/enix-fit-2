@@ -460,7 +460,7 @@ function Member({ state }: { state: AccountState }) {
     <div className="account-frame">
       <Navigation state={state} />
       <main className="account-main">
-        <SyncStatus state={state} />
+        <SyncStatus state={state} journal={journal} />
         {journal.failure && screen !== "workout" && screen !== "plans" && (
           <Notice kind="error">
             {workoutText[profile.locale][journal.failure.kind]}{" "}

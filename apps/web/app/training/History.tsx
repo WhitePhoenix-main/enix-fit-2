@@ -182,7 +182,8 @@ export function SessionDetails({
                         <span className="sr-only">{t.done}</span>
                       ) : draft ? (
                         <span className="history-meta">
-                          {session.status === "completed" && t.skip + " · "}
+                          {(session.status === "completed" || set.skipped) &&
+                            t.skip + " · "}
                           {workoutText[locale].draft}
                         </span>
                       ) : (

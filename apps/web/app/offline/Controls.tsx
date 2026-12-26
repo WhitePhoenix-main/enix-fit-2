@@ -16,7 +16,10 @@ import type { WorkoutSession } from "@enix/api-client";
 import type { AccountState } from "../account/session";
 import { SessionDetails } from "../training/History";
 import { localStart } from "../training/historyModel";
-import { canKeepFree, canReplace, type Collision } from "./queue";
+import { canKeepFree, type Collision } from "./queue";
+import type { Journal } from "../training/useJournal";
+import { ConflictAction } from "./ConflictAction";
+import { syncState } from "./syncState";
 import { canOpenOffline } from "./vault";
 import "./offline.css";
 
@@ -252,7 +255,10 @@ function Version({
     </div>
   );
 }
-export function SyncStatus({ state }: Props) {
+export function SyncStatus({
+  state,
+  journal,
+}: Props & { journal: Pick<Journal, "busy" | "failure"> }) {
   const {
     storage,
     offline,
@@ -272,61 +278,49 @@ export function SyncStatus({ state }: Props) {
   const pending = data.queue.length;
   const t = offlineText[locale];
   const expired = !canOpenOffline(device.grant);
-  const problem = issue
-    ? issue.code === "invalid"
-      ? t.invalid
-      : t.conflict
-    : phase === "storage"
-      ? t.storage
-      : null;
-  const label =
-    problem ??
-    (pending
-      ? t.pending + " · " + pending
-      : offline
-        ? t.cached
-        : phase === "waiting"
-          ? t.waiting
-          : phase === "syncing"
-            ? t.sending
-            : t.synced);
-  const Icon = problem
+  const {
+    state: status,
+    label,
+    detail,
+    problem,
+    alert,
+    retry,
+  } = syncState({
+    locale,
+    offline,
+    phase,
+    issue: issue?.code,
+    pending,
+    saving: journal.busy,
+    failure: journal.failure?.kind,
+  });
+  const Icon = alert
     ? TriangleAlert
-    : offline || pending
+    : offline || pending || phase === "waiting"
       ? CloudOff
-      : phase === "syncing"
+      : phase === "syncing" || journal.busy
         ? LoaderCircle
         : CloudCheck;
   return (
     <>
       <div
         className="sync-status"
-        data-sync={issue ? "conflict" : pending ? "queued" : phase}
+        data-sync={status}
         data-pending={pending}
-        data-alert={!!problem || !!pending}
+        data-alert={alert || !!pending}
       >
         <div role="status">
           <Icon size={18} />
           <span>
             {label}
-            {offline && <small>{t.offline}</small>}
-            {!offline && pending > 0 && (
-              <small>
-                {phase === "syncing"
-                  ? t.sending
-                  : phase === "waiting"
-                    ? t.waiting
-                    : ""}
-              </small>
-            )}
+            {detail && <small>{detail}</small>}
           </span>
         </div>
         {issue ? (
           <Button variant="outline" onClick={() => change("compare")}>
             {t.compare}
           </Button>
-        ) : !offline &&
-          (pending > 0 || phase === "waiting" || phase === "storage") ? (
+        ) : retry ? (
           <Button
             variant="quiet"
             disabled={phase === "syncing"}
@@ -352,66 +346,34 @@ export function SyncStatus({ state }: Props) {
         )}
       {issue && view && (
         <Sheet
-          title={problem ?? t.conflict}
+          title={problem}
           theme={theme}
           locale={locale}
           label={t.back}
           onClose={() => change(null)}
         >
           <div className="work-sheet conflict-comparison">
-            {view === "compare" ? (
+            {view === "compare" && allowFree && (
+              <p>
+                {issue.code === "adjustment_changed"
+                  ? t.adjustmentRejected
+                  : t.planRejected}
+              </p>
+            )}
+            <ConflictAction
+              {...{ issue, locale, allowFree, view, change }}
+              choose={(i, v) => void device.choose(i, v)}
+            />
+            {view === "compare" && (
               <>
                 <Version side="local" session={issue.local} locale={locale} />
-                {allowFree ? (
-                  <>
-                    <p>
-                      {issue.code === "adjustment_changed"
-                        ? t.adjustmentRejected
-                        : t.planRejected}
-                    </p>
-                    <Button data-keep-free onClick={() => change("free")}>
-                      {t.chooseFree}
-                    </Button>
-                  </>
-                ) : (
+                {!allowFree && (
                   <Version
                     side="server"
                     session={issue.remote}
                     locale={locale}
                   />
                 )}
-                {canReplace(issue) && (
-                  <Button data-keep-local onClick={() => change("local")}>
-                    {t.chooseLocal}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  data-keep-remote
-                  onClick={() => change("server")}
-                >
-                  {allowFree ? t.dropWorkout : t.chooseRemote}
-                </Button>
-              </>
-            ) : (
-              <>
-                {view === "free" ? (
-                  <p data-free-warning>{t.freeWarning}</p>
-                ) : (
-                  <p>{view === "local" ? t.replaceRemote : t.replaceLocal}</p>
-                )}
-                <Button
-                  data-confirm-version
-                  onClick={() => {
-                    void device.choose(issue, view);
-                    change(null);
-                  }}
-                >
-                  {t.apply}
-                </Button>
-                <Button variant="quiet" onClick={() => change("compare")}>
-                  {t.back}
-                </Button>
               </>
             )}
           </div>

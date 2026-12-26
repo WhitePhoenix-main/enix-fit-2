@@ -1,4 +1,5 @@
 import { expect, test, type Page, type BrowserContext } from "@playwright/test";
+import { capture } from "./capture";
 import { randomUUID } from "node:crypto";
 import type { TrainingLog } from "@enix/api-client";
 test.use({
@@ -138,6 +139,9 @@ test("S01–S02 · encrypted restart, paused timer, unavailable service and lost
   await lift(first, "8");
   await first.locator("[data-pause]").tap();
   await expect(sync(first)).toHaveAttribute("data-pending", "4");
+  await expect
+    .soft(sync(first))
+    .toContainText("На устройстве", { timeout: 1000 });
   const remaining = await first.locator("[data-rest]").textContent();
   await first.close();
   // Install before the API client captures fetch when the offline shell hydrates.
@@ -166,12 +170,10 @@ test("S01–S02 · encrypted restart, paused timer, unavailable service and lost
   );
   await expect(second.locator("[data-rest]")).toHaveText(remaining!);
   await expect(second.locator(".working-set")).toContainText("× 8");
-  if (process.env.ENIX_SHOTS === "1")
-    await second.screenshot({
-      path: "test-results/offline/paused-dark-ru-390.png",
-      animations: "disabled",
-      scale: "css",
-    });
+  await capture(second, "test-results/offline/paused-dark-ru-390", {
+    width: 390,
+    height: 844,
+  });
   await second.locator("[data-pause]").tap();
   await second.locator("[data-finish]").tap();
   await second.locator("[data-confirm]").tap();
@@ -210,6 +212,11 @@ test("S01–S02 · encrypted restart, paused timer, unavailable service and lost
   await expect(sync(second)).toContainText("Нет ответа сервера");
   await second.locator("[data-sync-retry]").click();
   await synced(second);
+  await expect(sync(second)).toContainText("Синхронизировано");
+  await capture(second, "test-results/offline/synced-dark-ru-390", {
+    width: 390,
+    height: 844,
+  });
   expect(events).toHaveLength(7);
   expect(events[0] === events[1]).toBe(true);
   const log = await read(second);
@@ -272,12 +279,10 @@ test("S03 · concurrent set, deliberate replacement and no resurrection after ca
     await expect(versions).toHaveCount(2);
     await expect(versions.first()).toContainText("10");
     await expect(versions.last()).toContainText("9");
-    if (process.env.ENIX_SHOTS === "1")
-      await page.screenshot({
-        path: "test-results/offline/compare-dark-ru-390.png",
-        animations: "disabled",
-        scale: "css",
-      });
+    await capture(page, "test-results/offline/compare-dark-ru-390", {
+      width: 390,
+      height: 844,
+    });
     await page.locator("[data-keep-local]").click();
     await page.locator("[data-confirm-version]").click();
     await synced(page);
@@ -360,22 +365,29 @@ test("S04 · defer worker, retry failed local commit and recover only server dat
   await expect(page.locator('[data-account="profile"]')).toBeVisible();
   await section(page, "workout");
   await expect(page.locator('[data-session="active"]')).toBeVisible();
-  if (process.env.ENIX_SHOTS === "1") {
-    await page.screenshot({
-      path: "test-results/offline/retry-after-navigation-dark-ru-390.png",
-      animations: "disabled",
-      scale: "css",
-    });
-  }
+  await capture(
+    page,
+    "test-results/offline/retry-after-navigation-dark-ru-390",
+    { width: 390, height: 844 },
+  );
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Запись не сохранилась",
   );
+  await expect.soft(sync(page)).toContainText("Не сохранено", { timeout: 950 });
+  await expect(sync(page)).not.toContainText("Синхронизировано");
+  await expect(
+    page.getByRole("main").getByRole("alert").getByRole("button"),
+  ).toHaveText("Повторить сохранение", { timeout: 1000 });
   await page.getByRole("main").getByRole("alert").getByRole("button").click();
   await expect(page.locator("[data-session]")).toHaveAttribute(
     "data-session",
     "paused",
   );
   await expect(sync(page)).toHaveAttribute("data-pending", "1");
+  await expect
+    .soft(sync(page))
+    .toContainText("На устройстве", { timeout: 950 });
+  await expect(sync(page)).not.toContainText("Не сохранено");
   expect(
     await page.evaluate(
       async () =>
@@ -527,77 +539,138 @@ test("S02 · two offline tabs reject a stale form and elect a single uploader", 
   expect(current.data.entries[0]!.sets[0]!.reps).toBe(9);
 });
 
-test("S03 · compare the actual draft loads before choosing a whole session", async ({
-  page,
-  context,
-  browser,
-  baseURL,
-}) => {
-  const person = user();
-  await prepare(page, person);
-  await page.locator("[data-start]").click();
-  await expect(page.locator("[data-add-exercise]")).toBeVisible();
-  await synced(page);
-  await append(page);
-  await synced(page);
-  const another = await browser.newContext({
-    baseURL,
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    serviceWorkers: "block",
-  });
-  const draft = async (target: Page, weight: string) => {
-    await target.locator(".working-set .edit-line").click();
-    const form = target.getByRole("dialog");
-    await form.locator("[name=weight]").fill(weight);
-    await form.locator("[name=reps]").fill("8");
-    await form.getByRole("button", { name: "Черновик", exact: true }).click();
-    await expect(form).toHaveCount(0);
-    await expect(target.locator(".working-set")).toHaveAttribute(
-      "data-done",
-      "false",
-    );
-  };
-  try {
-    const other = await another.newPage();
-    await auth(other, person);
-    await section(other, "workout");
-    await expect(other.locator(".working-set")).toHaveCount(1);
-    await context.setOffline(true);
-    await draft(page, "40");
-    await expect(sync(page)).toHaveAttribute("data-pending", "1");
-    const save = other.waitForResponse(operation);
-    await draft(other, "60");
-    expect((await save).status()).toBe(200);
-    await context.setOffline(false);
-    await expect(sync(page)).toHaveAttribute("data-sync", "conflict");
-    await sync(page).getByRole("button").click();
-    const versions = page.locator(".conflict-version");
-    await expect(versions).toHaveCount(2);
-    if (process.env.ENIX_SHOTS === "1") {
-      await page.screenshot({
-        path: "test-results/offline/draft-conflict-dark-ru-390.png",
-        animations: "disabled",
-        scale: "css",
+for (const choice of ["local", "server"] as const)
+  test(
+    "S03 · compare the actual draft loads before choosing a whole session · " +
+      choice,
+    async ({ page, context, browser, baseURL }) => {
+      const person = user();
+      await prepare(page, person);
+      await page.locator("[data-start]").click();
+      await expect(page.locator("[data-add-exercise]")).toBeVisible();
+      await synced(page);
+      await append(page);
+      await synced(page);
+      const another = await browser.newContext({
+        baseURL,
+        ignoreHTTPSErrors: baseURL === "https://127.0.0.1:35443",
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        serviceWorkers: "block",
       });
-    }
-    for (const [side, weight] of [
-      ["local", "40"],
-      ["server", "60"],
-    ] as const) {
-      const entry = page.locator(
-        '[data-conflict-version="' + side + '"] [data-conflict-draft]',
-      );
-      await expect(entry).toHaveAttribute("data-done", "false");
-      await expect(entry).toContainText(weight);
-      await expect(entry).toContainText("Черновик");
-    }
-    await page.locator("[data-keep-local]").click();
-    await page.locator("[data-confirm-version]").click();
-    await synced(page);
-    const retained = (await read(page)).active?.data.entries[0]?.sets[0];
-    expect(retained).toMatchObject({ weight: 40, reps: 8, done: false });
-  } finally {
-    await another.close();
-  }
-});
+      const draft = async (target: Page, weight: string) => {
+        await target.locator(".working-set .edit-line").click();
+        const form = target.getByRole("dialog");
+        await form.locator("[name=weight]").fill(weight);
+        await form.locator("[name=reps]").fill("8");
+        await form
+          .getByRole("button", { name: "Черновик", exact: true })
+          .click();
+        await expect(form).toHaveCount(0);
+        await expect(target.locator(".working-set")).toHaveAttribute(
+          "data-done",
+          "false",
+        );
+      };
+      try {
+        const other = await another.newPage();
+        await auth(other, person);
+        await section(other, "workout");
+        await expect(other.locator(".working-set")).toHaveCount(1);
+        await context.setOffline(true);
+        await draft(page, "40");
+        await expect(sync(page)).toHaveAttribute("data-pending", "1");
+        const save = other.waitForResponse(operation);
+        await draft(other, "60");
+        expect((await save).status()).toBe(200);
+        await context.setOffline(false);
+        await expect(sync(page)).toHaveAttribute("data-sync", "conflict");
+        await sync(page).getByRole("button").click();
+        const versions = page.locator(".conflict-version");
+        await expect(versions).toHaveCount(2);
+        if (choice === "local")
+          await capture(
+            page,
+            "test-results/offline/draft-conflict-dark-ru-390",
+            { width: 390, height: 844 },
+          );
+        for (const [side, weight] of [
+          ["local", "40"],
+          ["server", "60"],
+        ] as const) {
+          const entry = page.locator(
+            '[data-conflict-version="' + side + '"] [data-conflict-draft]',
+          );
+          await expect(entry).toHaveAttribute("data-done", "false");
+          await expect(entry).toContainText(weight);
+          await expect(entry).toContainText("Черновик");
+        }
+        const own = page.locator("[data-keep-local]"),
+          remote = page.locator("[data-keep-remote]");
+        const confirm = page.locator("[data-confirm-version]");
+        const mine = /40\s*кг.*устройств/i,
+          theirs = /60\s*кг.*сервер/i;
+        await expect.soft(own).toHaveAccessibleName(mine, { timeout: 900 });
+        await expect
+          .soft(remote)
+          .toHaveAccessibleName(theirs, { timeout: 900 });
+        const serverCopy = (await read(page)).active!;
+        expect(serverCopy.data.entries[0]!.sets[0]).toMatchObject({
+          weight: 60,
+          reps: 8,
+          done: false,
+        });
+        const keepMine = choice === "local";
+        const weight = keepMine ? 40 : 60;
+        const label = keepMine ? mine : theirs;
+        const backTo = keepMine ? remote : own;
+        await backTo.press("Enter");
+        await expect(confirm).toHaveAccessibleName(keepMine ? theirs : mine);
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: "Вернуться", exact: true })
+          .last()
+          .click();
+        await expect(backTo).toBeFocused();
+        await (keepMine ? own : remote).click();
+        await capture(
+          page,
+          "test-results/offline/confirm-" + choice + "-dark-ru-390",
+          {
+            width: 390,
+            height: 844,
+          },
+        );
+        await expect(confirm).toHaveAccessibleName(label);
+        await confirm.click();
+        await synced(page);
+        const retained = await read(page);
+        expect(retained.history).toEqual([]);
+        expect(retained.active?.id).toBe(serverCopy.id);
+        expect(retained.active?.revision).toBe(
+          serverCopy.revision + (keepMine ? 1 : 0),
+        );
+        expect(retained.active?.data.entries[0]?.sets).toMatchObject([
+          { weight, reps: 8, done: false },
+        ]);
+        // Verify the encrypted copy on a cold open without a network refresh.
+        await context.setOffline(true);
+        await page.close();
+        const restarted = await reopen(context, person);
+        await expect(sync(restarted)).toHaveAttribute("data-pending", "0");
+        await expect(restarted.locator(".working-set")).toHaveCount(1);
+        await expect(restarted.locator(".working-set")).toContainText(
+          weight + " кг × 8",
+        );
+        await expect(restarted.locator(".working-set")).toHaveAttribute(
+          "data-done",
+          "false",
+        );
+        await context.setOffline(false);
+        await synced(restarted);
+        expect((await read(restarted)).active).toEqual(retained.active);
+      } finally {
+        await another.close();
+      }
+    },
+  );
