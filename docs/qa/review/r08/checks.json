@@ -190,5 +190,11 @@
     "successfulFreshConnections": 24,
     "ready200": 24
   },
+  "upgrade": {
+    "base": "7b6e79b9",
+    "application": "c74aa93",
+    "migration": { "passed": 1, "failed": 0, "skipped": 0 },
+    "busyPort": { "passed": 1, "failed": 0, "skipped": 0 }
+  },
   "populationMetric": null
 }

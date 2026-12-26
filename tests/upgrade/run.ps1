@@ -12,6 +12,14 @@ foreach ($tool in 'pg_ctl.exe','initdb.exe') {
 $previous = '7b6e79b9f053dbecdb2181e85079e34fb065457d'
 $current = git -C $root rev-parse --verify HEAD
 if ($LASTEXITCODE -or $current -notmatch '^[a-f0-9]{40}$') { throw 'Нет текущего коммита.' }
+# Быстрый отказ до распаковки двух версий. LocalCluster снова проверит порт перед initdb.
+$probe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 45439)
+try {
+    $probe.ExclusiveAddressUse = $true
+    $probe.Start(1)
+} catch [Net.Sockets.SocketException] {
+    throw 'Порт 127.0.0.1:45439 для репетиции обновления недоступен. Повторите запуск, когда он освободится.'
+} finally { $probe.Dispose() }
 $review = Join-Path $root '.local/review26'
 $build = Join-Path $review ('upgrade-' + [Guid]::NewGuid().ToString('N').Substring(0,12))
 $null = New-Item -ItemType Directory -Path $build

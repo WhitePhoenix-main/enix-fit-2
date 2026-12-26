@@ -10,6 +10,12 @@ using static EnixFit.Api.Tests.BrowserSecurityTests;
 
 namespace EnixFit.Load
 {
+    // Both web hosts run in memory. Keep the database outside the Windows dynamic port range.
+    internal sealed partial class LocalCluster
+    {
+        internal const int PgPort = 45439;
+    }
+
     internal sealed class CheckFailed(string reason) : Exception(reason);
     internal static class Guard
     {

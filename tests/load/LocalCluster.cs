@@ -10,11 +10,10 @@ namespace EnixFit.Load;
 
 // Never attach to an existing server. A new random role, password, directory,
 // process identity, address and database name must all match before migration.
-internal sealed class LocalCluster : IAsyncDisposable
+internal sealed partial class LocalCluster : IAsyncDisposable
 {
-    internal const int PgPort = 55439;
-    internal const int ApiPort = 55187;
-    internal const string Origin = "https://127.0.0.1:55187";
+    // Each harness pins PgPort at compile time. Only Kestrel needs a second port.
+    static partial void CheckServerPort();
     internal static readonly string Root = Path.GetFullPath(Path.Combine(".local", "load"));
     private static readonly string PgBin = Path.GetFullPath(Path.Combine(".local", "postgres", "pgsql", "bin"));
 
@@ -32,7 +31,8 @@ internal sealed class LocalCluster : IAsyncDisposable
     private static void FreePort(int port)
     {
         using var probe = new TcpListener(IPAddress.Loopback, port) { ExclusiveAddressUse = true };
-        probe.Start(1);
+        try { probe.Start(1); }
+        catch (SocketException) { throw new CheckFailed($"loopback-port-{port}-unavailable"); }
     }
 
     private static bool Plain(string path) => Directory.Exists(path) &&
@@ -140,7 +140,7 @@ internal sealed class LocalCluster : IAsyncDisposable
         Guard.That(Plain(Root), "unsafe-load-directory");
         lease = new FileStream(Path.Combine(Root, "run.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         FreePort(PgPort);
-        FreePort(ApiPort);
+        CheckServerPort();
         Guard.That(new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace >= 1024L * 1024 * 1024, "low-disk");
         await RunToolAsync("initdb", ["--version"], token);
         await RunToolAsync("pg_ctl", ["--version"], token);

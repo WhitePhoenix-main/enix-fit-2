@@ -18,7 +18,7 @@ public sealed partial class PostgresTests
         Assert.Equal("enix_load_" + nonce + "_test", db.Database);
         Assert.Equal("load_" + nonce, db.Username);
         Assert.Equal("127.0.0.1", db.Host);
-        Assert.Equal(55439, db.Port);
+        Assert.Equal(45439, db.Port);
         Assert.Equal("ENIX-PROG-01", EnixEngine.RuleVersion);
         await using var app = await MigratedAppAsync(token, environment: Environments.Development);
         using var first = Browser(app);

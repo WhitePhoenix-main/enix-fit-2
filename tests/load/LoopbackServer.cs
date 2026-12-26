@@ -24,6 +24,14 @@ using Npgsql;
 
 namespace EnixFit.Load;
 
+internal sealed partial class LocalCluster
+{
+    internal const int PgPort = 55439;
+    internal const int ApiPort = 55187;
+    internal const string Origin = "https://127.0.0.1:55187";
+    static partial void CheckServerPort() => FreePort(ApiPort);
+}
+
 // A separate child process runs the existing Release API assembly over Kestrel.
 // No browser or user data, shared Data Protection keyring, external exporter or test-tier override.
 internal sealed class LoopbackServer : IAsyncDisposable
